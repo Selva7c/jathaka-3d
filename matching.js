@@ -105,6 +105,139 @@ window.JMatching = (function () {
     }));
   }
 
+  function computeMoorthi(chart, ingressJd) {
+    const mSign = E.sg(E.sky(ingressJd).L[1]);
+    const h = chart.hm(mSign);
+    if ([1, 6, 11].includes(h)) return { key: 'gold', en: 'Gold Moorthi (Swarna)', ta: 'தங்க மூர்த்தி', mod: 0.5 };
+    if ([2, 5, 9].includes(h)) return { key: 'silver', en: 'Silver Moorthi (Rajata)', ta: 'வெள்ளி மூர்த்தி', mod: 0.25 };
+    if ([3, 7, 10].includes(h)) return { key: 'copper', en: 'Copper Moorthi (Tamra)', ta: 'செம்பு மூர்த்தி', mod: 0 };
+    return { key: 'iron', en: 'Iron Moorthi (Loha)', ta: 'இரும்பு மூர்த்தி', mod: -0.45 };
+  }
+
+  function buildPersonalTransit(chart, ix, sign, ketuSign, a, b, hMoon, hLag, info, isRahu) {
+    const midY = E.jdToYear((a + b) / 2);
+    const dd = E.getDashaAt(chart, midY);
+    const mdIdx = E.pi(dd[0]), adIdx = E.pi(dd[1]);
+    const mdName = E.OR[dd[0]], adName = E.OR[dd[1]];
+    const mdTa = E.NMT[mdIdx], adTa = E.NMT[adIdx];
+
+    const role = E.lagnaRole(chart, ix);
+    const natDig = ix < 7 ? E.dignityOf(ix, chart.L[ix]) : ['Shadow Node', 'சாயா கிரகம்', 'ne'];
+
+    // Ashtakavarga personal bindu strength in transiting sign
+    const av = chart.ashtakavarga;
+    const bav = ix < 7 ? av.bav[ix][sign] : null;
+    const sav = av.sav[sign];
+    const savKetu = isRahu ? av.sav[ketuSign] : null;
+    const binduStrong = isRahu ? sav >= 30 : bav >= 5;
+    const binduLow = isRahu ? sav < 25 : bav <= 3;
+    const binduLabelEn = isRahu
+      ? `SAV ${sav} (Rahu) / ${savKetu} (Ketu)`
+      : `Ashtakavarga ${bav}/8 (SAV ${sav})`;
+    const binduLabelTa = isRahu
+      ? `சர்வாஷ்டகவர்க்கம் ${sav} / ${savKetu}`
+      : `அஷ்டகவர்க்கம் ${bav}/8 (SAV ${sav})`;
+
+    // Natal planets & Lagna situated inside the transiting sign
+    const natalHits = [];
+    const natalHitsTa = [];
+    if (chart.LS === sign) { natalHits.push('Lagna'); natalHitsTa.push('லக்னம்'); }
+    chart.L.forEach((l, p) => {
+      if (E.sg(l) === sign) { natalHits.push(E.NM[p]); natalHitsTa.push(E.NMT[p]); }
+    });
+    const ketuHits = [];
+    const ketuHitsTa = [];
+    if (isRahu) {
+      if (chart.LS === ketuSign) { ketuHits.push('Lagna'); ketuHitsTa.push('லக்னம்'); }
+      chart.L.forEach((l, p) => {
+        if (E.sg(l) === ketuSign) { ketuHits.push(E.NM[p]); ketuHitsTa.push(E.NMT[p]); }
+      });
+    }
+
+    // Moorthi Nirnaya for Sani & Guru
+    const moorthi = !isRahu ? computeMoorthi(chart, a) : null;
+
+    // Dasha synergy with transiting planet
+    const directDasha = mdIdx === ix || adIdx === ix;
+    let dashaTone = 'neutral';
+    if (ix < 7 && mdIdx < 7) {
+      if (E.FRN[ix].includes(mdIdx) || mdIdx === ix || !E.MALEF[mdIdx]) dashaTone = 'supportive';
+      else if (E.ENM[ix].includes(mdIdx)) dashaTone = 'testing';
+    } else if (!E.MALEF[mdIdx]) {
+      dashaTone = 'supportive';
+    }
+
+    // Net Personal Score (1..5 golden stars)
+    let raw = info.st === 'good' ? 3.8 : info.st === 'mixed' ? 3.0 : 2.1;
+    if (binduStrong) raw += 0.85;
+    else if (binduLow) raw -= 0.7;
+    if (role.code === 'yk') raw += 0.6;
+    else if (role.code === 'ben') raw += 0.35;
+    else if (role.code === 'dust') raw -= 0.3;
+    if (natDig[2] === 'ex' || natDig[2] === 'own') raw += 0.35;
+    else if (natDig[2] === 'de') raw -= 0.3;
+    if (moorthi) raw += moorthi.mod;
+    if (dashaTone === 'supportive') raw += 0.35;
+    else if (dashaTone === 'testing') raw -= 0.35;
+
+    const score = Math.max(1, Math.min(5, Math.round(raw)));
+    const st = score >= 4 ? 'good' : score <= 2 ? 'care' : 'mixed';
+    const verdictEn = st === 'good'
+      ? (info.st === 'care' ? 'Softened & Protected for You' : 'Strongly Boosted for You')
+      : st === 'mixed'
+      ? (info.st === 'care' ? 'Cushioned / Manageable for You' : 'Moderate for Your Chart')
+      : 'Extra Personal Care Advised';
+    const verdictTa = st === 'good'
+      ? (info.st === 'care' ? 'உங்கள் ஜாதக பலத்தால் பாதிப்பு குறையும்' : 'உங்களுக்கு மிகச் சிறப்பான பலன்')
+      : st === 'mixed'
+      ? (info.st === 'care' ? 'உங்களுக்கு சமாளிக்கக்கூடிய காலம்' : 'உங்களுக்கு நடுத்தர பலன்')
+      : 'உங்களுக்கு கூடுதல் கவனம் அவசியம்';
+
+    // Build clear plain-language personal synthesis
+    const lagThemeEn = E.TH[hLag - 1];
+    const lagThemeTa = E.THT[hLag - 1];
+    const partsEn = [];
+    const partsTa = [];
+
+    partsEn.push(`For your ${E.S[chart.LS]} Lagna, this activates your ${E.ord(hLag)} house (${lagThemeEn})${role.code !== 'node' ? ` as your ${role.en.split(' (')[0]}` : ''}.`);
+    partsTa.push(`உங்கள் ${E.ST[chart.LS]} லக்னத்திற்கு இது ${hLag}ஆம் வீட்டை (${lagThemeTa}) செயல்படுத்துகிறது.`);
+
+    if (binduStrong) {
+      partsEn.push(`Your high personal ${binduLabelEn} gives strong cushioning and productive results.`);
+      partsTa.push(`உங்கள் உயர்ந்த ${binduLabelTa} நல்ல பாதுகாப்பும் பலனும் தரும்.`);
+    } else if (binduLow) {
+      partsEn.push(`Your lower personal ${binduLabelEn} means steady patience and planning work best here.`);
+      partsTa.push(`உங்கள் ${binduLabelTa} குறைவாக உள்ளதால் நிதானமும் திட்டமிடலும் அவசியம்.`);
+    } else {
+      partsEn.push(`Your personal ${binduLabelEn} gives balanced, effort-based outcomes.`);
+      partsTa.push(`உங்கள் ${binduLabelTa} முயற்சிக்கு ஏற்ற சமநிலையான பலனைத் தரும்.`);
+    }
+
+    if (natalHits.length) {
+      partsEn.push(`Transits directly over your natal ${natalHits.join(', ')} — making personal events in this area noticeably active.`);
+      partsTa.push(`உங்கள் பிறப்பு ${natalHitsTa.join(', ')} மீது நகர்வதால் இந்தத் துறையில் நேரடி மாற்றங்கள் தெரியும்.`);
+    }
+    if (isRahu && ketuHits.length) {
+      partsEn.push(`Ketu also crosses your natal ${ketuHits.join(', ')}.`);
+      partsTa.push(`கேது உங்கள் பிறப்பு ${ketuHitsTa.join(', ')} மீது நகர்கிறார்.`);
+    }
+
+    partsEn.push(`Runs during your ${mdName}–${adName} Dasha${directDasha ? ' (direct Dasha trigger!)' : dashaTone === 'supportive' ? ' (supportive backdrop)' : dashaTone === 'testing' ? ' (stay measured)' : ''}.`);
+    partsTa.push(`இது உங்கள் ${mdTa} தசை – ${adTa} புக்தி காலத்தில் வருகிறது.`);
+
+    return {
+      score, st, verdictEn, verdictTa,
+      hLag, lagThemeEn, lagThemeTa,
+      role, natDig,
+      bav, sav, savKetu, binduStrong, binduLow, binduLabelEn, binduLabelTa,
+      natalHits, natalHitsTa, ketuHits, ketuHitsTa,
+      moorthi,
+      mdName, adName, mdTa, adTa, dashaTone, directDasha,
+      summaryEn: partsEn.join(' '),
+      summaryTa: partsTa.join(' ')
+    };
+  }
+
   function computePeyarchiBundle(chart, startYear, endYear) {
     const dobYear = parseInt(chart.profile.dob.slice(0, 4), 10) || Math.floor(chart.tb);
     const sYear = Number.isFinite(startYear) ? startYear : dobYear;
@@ -119,6 +252,7 @@ window.JMatching = (function () {
       return raw.map((v, i) => {
         const hMoon = chart.hm(v.s);
         const hLag = chart.hl(v.s);
+        const ketuSign = isRahu ? (v.s + 6) % 12 : -1;
         const info = infoTable[hMoon - 1];
         const retroDip = !isRahu && i > 0 && v.s === (raw[i - 1].s - 1 + 12) % 12;
         const status = nowJ < v.a ? 'future' : nowJ > v.b ? 'past' : 'now';
@@ -127,18 +261,20 @@ window.JMatching = (function () {
           : ix === 6
           ? [((hMoon - 1 + 2) % 12) + 1, ((hMoon - 1 + 6) % 12) + 1, ((hMoon - 1 + 9) % 12) + 1]
           : [];
+        const personal = buildPersonalTransit(chart, ix, v.s, ketuSign, v.a, v.b, hMoon, hLag, info, isRahu);
         return {
           sign: v.s,
-          ketuSign: isRahu ? (v.s + 6) % 12 : -1,
+          ketuSign,
           a: v.a,
           b: v.b,
           hMoon,
           hLag,
-          ketuHMoon: isRahu ? chart.hm((v.s + 6) % 12) : -1,
+          ketuHMoon: isRahu ? chart.hm(ketuSign) : -1,
           retroDip,
           status,
           aspects,
-          info
+          info,
+          personal
         };
       });
     };

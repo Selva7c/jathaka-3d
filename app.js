@@ -20,7 +20,8 @@
     const dot = st === 'good' || st === 'yes' ? '🟢' : st === 'mixed' || st === 'mid' ? '🟡' : '🔴';
     return `<span class="badge ${cls}">${dot} ${S2(en, ta)}</span>`;
   };
-  const starStr = (v) => '★'.repeat(v) + '☆'.repeat(5 - v);
+  const plainStars = (v) => '★'.repeat(v) + '☆'.repeat(5 - v);
+  const starStr = (v) => `<span class="stars" aria-label="${v} out of 5 stars"><span class="sf">${'★'.repeat(v)}</span><span class="se">${'☆'.repeat(5 - v)}</span></span>`;
 
   /* ---------- Application State ---------- */
   let profiles = [];
@@ -247,16 +248,31 @@
     const curGuru = py.guru.find((x) => x.status === 'now') || py.guru[0];
     const curRK = py.rahuKetu.find((x) => x.status === 'now') || py.rahuKetu[0];
 
-    const summaryCard = (icon, titleEn, titleTa, item, extraEn, extraTa) => `
+    const summaryCard = (icon, titleEn, titleTa, item, extraEn, extraTa) => {
+      const per = item.personal;
+      return `
       <div class="subcard">
         <div class="row" style="justify-content:space-between;margin-bottom:6px">
           <strong>${icon} ${S2(titleEn, titleTa)}</strong>
-          ${badgeHtml(item.info.st, item.info.st === 'good' ? 'Favourable' : item.info.st === 'mixed' ? 'Mixed' : 'Needs Care', item.info.st === 'good' ? 'சாதகம்' : item.info.st === 'mixed' ? 'கலப்பு' : 'கவனம்')}
+          ${badgeHtml(per.st, per.st === 'good' ? 'Personal: Strong' : per.st === 'mixed' ? 'Personal: Balanced' : 'Personal: Care', per.st === 'good' ? 'தனிப்பட்ட: சாதகம்' : per.st === 'mixed' ? 'தனிப்பட்ட: சமநிலை' : 'தனிப்பட்ட: கவனம்')}
         </div>
+        <div class="pey-tag" style="color:var(--acc)">🌐 ${S2(`General · ${E.S[c.MS]} Rasi`, `பொது · ${E.ST[c.MS]} ராசி`)}</div>
         <p style="font-weight:700;margin:0">${S2(item.info.t, item.info.tt)}</p>
-        <p class="mut" style="font-size:0.84rem">${S2(extraEn, extraTa)}</p>
-        ${L2(`<p style="font-size:0.88rem">${item.info.e}</p>`, `<p style="font-size:0.88rem">${item.info.ta}</p>`)}
+        <p class="mut" style="font-size:0.82rem">${S2(extraEn, extraTa)}</p>
+        <div class="home-per-bar">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:4px">
+            <span class="pey-tag" style="color:var(--gold);margin:0">⭐ ${S2(`Personal · ${c.name}`, `தனிப்பட்ட · ${c.name}`)}</span>
+            ${starStr(per.score)}
+          </div>
+          <div class="pey-pills" style="margin:2px 0">
+            <span class="pey-pill">Lagna ${E.ord(per.hLag)}</span>
+            <span class="pey-pill">${per.binduLabelEn}</span>
+            ${per.moorthi ? `<span class="pey-pill">${per.moorthi.en.split(' (')[0]}</span>` : ''}
+          </div>
+          ${L2(`<p style="font-size:0.82rem;margin:0">${per.summaryEn}</p>`, `<p style="font-size:0.82rem;margin:0">${per.summaryTa}</p>`)}
+        </div>
       </div>`;
+    };
 
     $('#homeSummary').innerHTML = `
       <div class="row" style="justify-content:space-between;flex-wrap:wrap;margin-bottom:10px">
@@ -384,9 +400,22 @@
     const sS = E.sg(P.sat), jS = E.sg(P.jup), rS = E.sg(P.rah), kS = E.sg(P.ket);
     const sInfo = M.SANI_INFO[c.hm(sS) - 1], gInfo = M.GURU_INFO[c.hm(jS) - 1], rkInfo = M.RK_INFO[c.hm(rS) - 1];
 
+    // Find Chandrashtama days (Moon in 8th from Janma Rasi) in this month
+    const daysInMonth = new Date(selYear, selMonth + 1, 0).getDate();
+    const chandraDays = [];
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ds = E.dayScoresFor(c, selYear, selMonth, d, dayLoc.lat, dayLoc.lon, dayLoc.tz);
+      if (ds.h === 8) chandraDays.push(d);
+    }
+
     $('#predBody').innerHTML = `
       <h3 style="margin-top:0">${E.MO[selMonth]} ${selYear} · ${E.MOT[selMonth]} ${selYear}</h3>
       <p class="mut">${E.OR[dd[0]]} Dasha · ${E.OR[dd[1]]} Antardasha · ${E.OR[dd[2]]} Pratyantar</p>
+      ${chandraDays.length ? `<div class="subcard" style="margin-top:8px;border-left:3.5px solid var(--care);background:var(--care-bg)">
+        <strong>⚠️ ${S2('Chandrashtama Days This Month', 'இந்த மாத சந்திராஷ்டம நாட்கள்')}</strong>:
+        <b>${chandraDays.map((d) => `${d} ${E.MO[selMonth]}`).join(', ')}</b>
+        <span class="mut" style="display:block;font-size:0.82rem">${S2('Moon transits the 8th sign from your Janma Rasi — keep routines calm and postpone major new launches or heated talks.', 'சந்திரன் உங்கள் ராசிக்கு 8ல் சஞ்சரிக்கும் நாட்கள் — முக்கிய புதிய தொடக்கங்கள் மற்றும் அவசர முடிவுகளைத் தவிர்க்கவும்.')}</span>
+      </div>` : ''}
       <div class="grid2" style="margin-top:10px">
         <div class="subcard">
           <strong>${S2('Monthly Area Meters', 'மாதாந்திர மதிப்பீடு')}</strong>
@@ -394,8 +423,8 @@
         </div>
         <div class="subcard">
           <strong>${S2('Transits from Moon Sign', 'ராசியிலிருந்து கோச்சாரம்')}</strong>
-          <p>⛓️ <b>Saturn (${E.S[sS]}, ${E.ord(c.hm(sS))}):</b> ${S2(sInfo.t, sInfo.tt)}</p>
-          <p>🪔 <b>Jupiter (${E.S[jS]}, ${E.ord(c.hm(jS))}):</b> ${S2(gInfo.t, gInfo.tt)}</p>
+          <p>⛓️ <b>Saturn (${E.S[sS]}, ${E.ord(c.hm(sS))} Moon · ${E.ord(c.hl(sS))} Lagna):</b> ${S2(sInfo.t, sInfo.tt)}</p>
+          <p>🪔 <b>Jupiter (${E.S[jS]}, ${E.ord(c.hm(jS))} Moon · ${E.ord(c.hl(jS))} Lagna):</b> ${S2(gInfo.t, gInfo.tt)}</p>
           <p>🌑 <b>Rahu/Ketu (${E.S[rS]}/${E.S[kS]}):</b> ${S2(rkInfo.t, rkInfo.tt)}</p>
         </div>
       </div>`;
@@ -419,7 +448,8 @@
       const ti = Math.floor(s.el / 12);
       const mk = ti === 14 ? '🌕' : ti === 29 ? '🌑' : ti % 15 === 10 ? 'Ek' : '';
       const tc = s.tone >= 4 ? 't-good' : s.tone <= 2 ? 't-care' : '';
-      calHtml += `<button type="button" data-day="${i}" class="${i === d ? 'on ' : ''}${tc}"><b>${i}</b><small>${mk || starStr(s.tone).slice(0, 1)}</small></button>`;
+      const cellMark = s.h === 8 ? '⚠️' : (mk || `<span class="sf">★</span>${s.tone}`);
+      calHtml += `<button type="button" data-day="${i}" class="${i === d ? 'on ' : ''}${tc}"><b>${i}</b><small>${cellMark}</small></button>`;
     }
     calHtml += '</div>';
 
@@ -517,7 +547,7 @@
       const nx = new Date(Date.UTC(y, m, d + 1));
       const a = `${y}${p2(m + 1)}${p2(d)}`, b = `${nx.getUTCFullYear()}${p2(nx.getUTCMonth() + 1)}${p2(nx.getUTCDate())}`;
       lines.push('BEGIN:VEVENT', `UID:j3d-${a}-${c.id}@local`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${a}`, `DTEND;VALUE=DATE:${b}`,
-        `SUMMARY:${starStr(s.tone)} Jathaka Day`,
+        `SUMMARY:${plainStars(s.tone)} Jathaka Day`,
         `DESCRIPTION:Moon in ${E.S[s.ms]} (${E.NK[s.nk]}). Chandra Bala house ${s.h}. Tara: ${E.TARAE[s.tb]}.`,
         'END:VEVENT');
     }
@@ -632,6 +662,57 @@
     $('#yogasGrid').innerHTML = c.yogas.length
       ? c.yogas.map(([k, why]) => `<div class="subcard"><h3 style="margin:0 0 4px">✨ ${S2(E.YT[k][0], E.YT[k][1])}</h3><p class="mut" style="font-size:0.84rem">${why}</p>${L2(`<p>${E.YT[k][2]}</p>`, `<p>${E.YT[k][3]}</p>`)}</div>`).join('')
       : `<div class="subcard"><p>No major classical Yogas matched the standard checklist; subtle planetary yogas may still exist.</p></div>`;
+
+    // Personal Jyotish Essentials & Jaimini Chara Karakas
+    const es = c.essentials;
+    if ($('#essentialsGrid')) {
+      $('#essentialsGrid').innerHTML = `
+        <div class="subcard">
+          <h3 style="margin:0 0 6px">🧭 ${S2('Jaimini Chara Karakas (Soul & Life Drivers)', 'ஜைமினி சர காரகர்கள்')}</h3>
+          <p><b>Atmakaraka (Soul Planet):</b> ${E.PICO[es.ak]} ${E.NM[es.ak]} (${E.NMT[es.ak]}) — ${E.fmtDeg(c.L[es.ak])} in ${E.S[E.sg(c.L[es.ak])]}</p>
+          <p><b>Amatyakaraka (Career Planet):</b> ${E.PICO[es.amk]} ${E.NM[es.amk]} (${E.NMT[es.amk]}) — ${E.fmtDeg(c.L[es.amk])} in ${E.S[E.sg(c.L[es.amk])]}</p>
+          <p><b>Darakaraka (Spouse/Partner):</b> ${E.PICO[es.dk]} ${E.NM[es.dk]} (${E.NMT[es.dk]}) — ${E.fmtDeg(c.L[es.dk])} in ${E.S[E.sg(c.L[es.dk])]}</p>
+          <p><b>Lagna Lord &amp; Yogakaraka:</b> ${E.NM[es.lagLord]} (${E.NMT[es.lagLord]})${es.yk >= 0 ? ` · <b>Yogakaraka:</b> ${E.NM[es.yk]} (${E.NMT[es.yk]})` : ''}</p>
+        </div>
+        <div class="subcard">
+          <h3 style="margin:0 0 6px">💎 ${S2('Personal Lucky Profile (For Your Lagna)', 'உங்கள் லக்ன அதிர்ஷ்ட விவரங்கள்')}</h3>
+          <p><b>Favourable Days:</b> ${S2(es.daysEn.join(', '), es.daysTa.join(', '))}</p>
+          <p><b>Lucky Colours:</b> ${S2(es.coloursEn.join(' · '), es.coloursTa.join(' · '))}</p>
+          <p><b>Lucky Numbers:</b> ${es.luckyNums.join(', ')}</p>
+          <p><b>Guiding Deity:</b> ${S2(es.deityEn, es.deityTa)}</p>
+          <p><b>Traditional Ratna (Gem):</b> ${S2(es.gemEn, es.gemTa)} <small class="mut">(Always verify with a Jyotishi before wearing)</small></p>
+          <p><b>Strongest Sign (SAV):</b> ${E.S[es.topSign.s]} (${E.ord(es.topSign.h)} house · ${es.topSign.pts} bindus)</p>
+        </div>`;
+    }
+
+    // Personal Ashtakavarga Strength (SAV 12-Sign Bars + BAV Table)
+    const av = c.ashtakavarga;
+    if ($('#ashtakavargaBox')) {
+      const savCards = Array.from({ length: 12 }, (_, hi) => {
+        const s = (c.LS + hi) % 12;
+        const pts = av.sav[s];
+        const cls = pts >= 30 ? 'sav-hi' : pts < 25 ? 'sav-lo' : '';
+        const pct = Math.min(100, Math.round((pts / 44) * 100));
+        return `<div class="sav-row ${cls}">
+          <div class="row" style="justify-content:space-between">
+            <b>H${hi + 1} · ${E.S[s]} (${E.ST[s]})</b>
+            <span><b>${pts}</b> <small class="mut">${pts >= 30 ? 'Strong' : pts < 25 ? 'Care' : 'Avg'}</small></span>
+          </div>
+          <div class="sav-bar-bg"><div class="sav-bar-fill" style="width:${pct}%"></div></div>
+        </div>`;
+      }).join('');
+      const bavTable = `<details class="drawer" style="margin-top:8px">
+        <summary>📋 ${S2('View Full Bhinna Ashtakavarga (BAV) Table by Planet', 'கிரக வாரியான பின்ன அஷ்டகவர்க்க அட்டவணை')}</summary>
+        <div class="tbl-wrap" style="margin-top:8px"><table class="jt">
+          <thead><tr><th>Graha</th>${E.S.map((s) => `<th>${s.slice(0, 3)}</th>`).join('')}<th>Total</th></tr></thead>
+          <tbody>
+            ${av.bav.map((row, pIdx) => `<tr><td><b>${E.NM[pIdx]}</b></td>${row.map((v) => `<td${v >= 5 ? ' style="color:var(--good);font-weight:700"' : v <= 2 ? ' style="color:var(--care)"' : ''}>${v}</td>`).join('')}<td><b>${row.reduce((a, b) => a + b, 0)}</b></td></tr>`).join('')}
+            <tr style="background:var(--gold-soft)"><td><b>SAV</b></td>${av.sav.map((v) => `<td><b>${v}</b></td>`).join('')}<td><b>${av.total}</b></td></tr>
+          </tbody>
+        </table></div>
+      </details>`;
+      $('#ashtakavargaBox').innerHTML = `<div class="sav-grid">${savCards}</div>${bavTable}`;
+    }
   }
 
   function renderPlanetExplain(idx) {
@@ -678,6 +759,46 @@
       return `${y}y ${mo}m`;
     };
 
+    const legendBar = `
+      <div class="pey-legend">
+        <div class="pey-leg-item pey-leg-gen">
+          <div class="pey-tag" style="color:var(--acc);margin-bottom:2px">🌐 ${S2(`General · Moon Sign (${E.S[c.MS]} Rasi)`, `பொது · சந்திர ராசி (${E.ST[c.MS]})`)}</div>
+          <span class="mut">${S2('Standard Gochar results that apply to everyone born in your Moon Rasi.', 'உங்கள் ராசியில் பிறந்த அனைவருக்கும் பொதுவான கோச்சார பலன்.')}</span>
+        </div>
+        <div class="pey-leg-item pey-leg-per">
+          <div class="pey-tag" style="color:var(--gold);margin-bottom:2px">⭐ ${S2(`Personal · ${c.name} (${E.S[c.LS]} Lagna)`, `தனிப்பட்ட · ${c.name} (${E.ST[c.LS]} லக்னம்)`)}</div>
+          <span class="mut">${S2('Tailored to your exact birth chart: Lagna house, Ashtakavarga bindus, Moorthi, natal planets & running Dasha.', 'உங்கள் லக்ன வீடு, அஷ்டகவர்க்கம், மூர்த்தி, பிறப்பு கிரகங்கள் மற்றும் தசா-புக்தியைக் கொண்டு தனிப்பட்ட முறையில் கணிக்கப்பட்டது.')}</span>
+        </div>
+      </div>`;
+
+    const renderDualPeyarchiBody = (v, extraGenEn = '', extraGenTa = '') => {
+      const per = v.personal;
+      return `
+        <div class="pey-split">
+          <div class="pey-box pey-gen">
+            <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:4px">
+              <span class="pey-tag">🌐 ${S2(`General · ${E.S[c.MS]} Rasi`, `பொது · ${E.ST[c.MS]} ராசி`)}</span>
+              ${badgeHtml(v.info.st, v.info.t, v.info.tt)}
+            </div>
+            ${L2(`<p style="margin:4px 0 0">${extraGenEn}${v.info.e}</p>`, `<p style="margin:4px 0 0">${extraGenTa}${v.info.ta}</p>`)}
+          </div>
+          <div class="pey-box pey-per">
+            <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:4px">
+              <span class="pey-tag">⭐ ${S2(`Personal · ${c.name}`, `தனிப்பட்ட · ${c.name}`)}</span>
+              <span>${starStr(per.score)} ${badgeHtml(per.st, per.verdictEn, per.verdictTa)}</span>
+            </div>
+            <div class="pey-pills">
+              <span class="pey-pill">🏠 Lagna ${E.ord(per.hLag)} (${per.lagThemeEn.split(',')[0]})</span>
+              <span class="pey-pill">📊 ${per.binduLabelEn}</span>
+              ${per.moorthi ? `<span class="pey-pill">🏅 ${S2(per.moorthi.en, per.moorthi.ta)}</span>` : ''}
+              <span class="pey-pill">⏳ ${per.mdName}–${per.adName}</span>
+              ${per.natalHits.length ? `<span class="pey-pill">🎯 Over Natal ${per.natalHits.join(', ')}</span>` : ''}
+            </div>
+            ${L2(`<p style="margin:4px 0 0">${per.summaryEn}</p>`, `<p style="margin:4px 0 0">${per.summaryTa}</p>`)}
+          </div>
+        </div>`;
+    };
+
     const scopeBar = `
       <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin:10px 0 6px">
         <span class="mut" style="font-size:0.82rem">${S2(`Showing ${peyarchiScope === 'all' ? `full 100-year span (${py.startYear}–${py.endYear})` : `current & upcoming transits (to ${py.endYear})`}`, `${peyarchiScope === 'all' ? `முழு 100 ஆண்டுகள் (${py.startYear}–${py.endYear})` : `தற்போதைய & வரவிருக்கும் பெயர்ச்சிகள் (${py.endYear} வரை)`}`)}</span>
@@ -705,21 +826,22 @@
           <ul class="tl-list">${cy.phases.map((ph) => {
             const pNames = ['Phase 1: Viraya Sani (12th)', 'Phase 2: Janma Sani (1st)', 'Phase 3: Paadha Sani (2nd)'];
             const pSign = (c.MS + (ph.p === 1 ? 11 : ph.p === 2 ? 0 : 1)) % 12;
+            const bPts = c.ashtakavarga.bav[6][pSign];
             const hasDip = ph.sa - ph.fa > 25;
-            return `<li class="st-care"><b>${pNames[ph.p - 1]} — ${E.S[pSign]} (${E.ST[pSign]})</b><br>${E.dtxt(ph.fa)} → ${E.dtxt(ph.eb)}${hasDip ? ` <span class="badge b-mixed">↩ Retrograde re-entry: ${E.dtxt(ph.sa)}</span>` : ''}</li>`;
+            return `<li class="st-care"><b>${pNames[ph.p - 1]} — ${E.S[pSign]} (${E.ST[pSign]})</b> <span class="pey-pill">Sani BAV ${bPts}/8</span><br>${E.dtxt(ph.fa)} → ${E.dtxt(ph.eb)}${hasDip ? ` <span class="badge b-mixed">↩ Retrograde re-entry: ${E.dtxt(ph.sa)}</span>` : ''}</li>`;
           }).join('')}</ul>
         </div>`;
       }).join('');
 
       const saniRows = filterList(py.sani);
       $('#peyarchiContent').innerHTML = `
+        ${legendBar}
         <div class="subcard now" style="margin-bottom:12px">
-          <div class="row" style="justify-content:space-between">
-            <h3 style="margin:0">⛓️ ${S2('Current Saturn Status', 'தற்போதைய சனி நிலை')}</h3>
-            ${badgeHtml(cur.info.st, cur.info.t, cur.info.tt)}
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
+            <h3 style="margin:0">⛓️ ${S2(`Current Sani Peyarchi: ${E.S[cur.sign]} until ${E.dtxt(cur.b)}`, `தற்போதைய சனி பெயர்ச்சி: ${E.ST[cur.sign]} (${E.dtxt(cur.b)} வரை)`)}</h3>
+            <span class="badge b-gold">NOW</span>
           </div>
-          ${L2(`<p>Saturn is in <b>${E.S[cur.sign]}</b> (${E.ord(cur.hMoon)} from your Moon ${E.S[c.MS]}) until <b>${E.dtxt(cur.b)}</b>. ${cur.info.e}</p>`,
-               `<p>சனி <b>${E.LOC[cur.sign]}</b> (உங்கள் ${E.ST[c.MS]} ராசிக்கு ${cur.hMoon}ஆம் இடம்) <b>${E.dtxt(cur.b)}</b> வரை. ${cur.info.ta}</p>`)}
+          ${renderDualPeyarchiBody(cur, `Saturn in <b>${E.S[cur.sign]}</b> (${E.ord(cur.hMoon)} from Moon ${E.S[c.MS]}). `, `சனி <b>${E.LOC[cur.sign]}</b> (${cur.hMoon}ஆம் இடம்). `)}
         </div>
         <h3>${S2('Sade Sati (Ezharai Sani) Life Timeline (Age 0–100)', 'ஏழரை சனி வாழ்க்கை கால வரிசை (வயது 0–100)')}</h3>
         <div class="sb">${barSegs}<u style="left:${na}%"></u></div>
@@ -727,57 +849,56 @@
         <div class="grid2" style="margin:10px 0">${ssCards}</div>
         <h3>${S2(`Sani Peyarchi Timeline (${py.startYear}–${py.endYear} · Age 0–100)`, `சனி பெயர்ச்சி அட்டவணை (${py.startYear}–${py.endYear} · 100 ஆண்டுகள்)`)}</h3>
         ${scopeBar}
-        <ul class="tl-list">${saniRows.map((v) => `<li class="st-${v.info.st}${v.status === 'now' ? ' now' : ''}">
-          <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+        <ul class="tl-list">${saniRows.map((v) => `<li class="st-${v.personal.st}${v.status === 'now' ? ' now' : ''}">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
             <b>${E.dtxt(v.a)} → ${E.dtxt(v.b)} <small class="mut">(${ageTxt(v.a)} – ${ageTxt(v.b)})</small> · ${E.S[v.sign]} (${E.ST[v.sign]})</b>
-            <span>${v.status === 'now' ? '<span class="badge b-gold">NOW</span> ' : ''}${v.retroDip ? '<span class="badge b-mixed">↩ Retrograde Dip</span> ' : ''}${badgeHtml(v.info.st, E.ord(v.hMoon) + ' from Moon', v.hMoon + 'ஆம் இடம்')}</span>
+            <span>${v.status === 'now' ? '<span class="badge b-gold">NOW</span> ' : ''}${v.retroDip ? '<span class="badge b-mixed">↩ Retrograde Dip</span> ' : ''}<span class="badge b-info">${E.ord(v.hMoon)} Moon · ${E.ord(v.hLag)} Lagna</span></span>
           </div>
-          ${L2(`<p class="mut">${v.info.t}: ${v.info.e}</p>`, `<p class="mut">${v.info.tt}: ${v.info.ta}</p>`)}
+          ${renderDualPeyarchiBody(v)}
         </li>`).join('')}</ul>
         ${renderRemedyDrawer(6)}`;
     } else if (peyarchiSub === 'guru') {
       const cur = py.guru.find((x) => x.status === 'now') || py.guru[py.guru.length - 1];
       const guruRows = filterList(py.guru);
       $('#peyarchiContent').innerHTML = `
+        ${legendBar}
         <div class="subcard now" style="margin-bottom:12px">
-          <div class="row" style="justify-content:space-between">
-            <h3 style="margin:0">🪔 ${S2('Current Guru Peyarchi', 'தற்போதைய குரு பெயர்ச்சி')}</h3>
-            ${badgeHtml(cur.info.st, cur.info.t, cur.info.tt)}
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
+            <h3 style="margin:0">🪔 ${S2(`Current Guru Peyarchi: ${E.S[cur.sign]} until ${E.dtxt(cur.b)}`, `தற்போதைய குரு பெயர்ச்சி: ${E.ST[cur.sign]} (${E.dtxt(cur.b)} வரை)`)}</h3>
+            <span class="badge b-gold">NOW</span>
           </div>
-          ${L2(`<p>Jupiter is in <b>${E.S[cur.sign]}</b> (${E.ord(cur.hMoon)} from Moon ${E.S[c.MS]}) until <b>${E.dtxt(cur.b)}</b>. Guru’s auspicious 5th, 7th &amp; 9th aspects bless your <b>${cur.aspects.map(E.ord).join(', ')}</b> houses from Moon.</p><p>${cur.info.e}</p>`,
-               `<p>குரு <b>${E.LOC[cur.sign]}</b> (${E.ST[c.MS]} ராசிக்கு ${cur.hMoon}ஆம் இடம்) <b>${E.dtxt(cur.b)}</b> வரை. குரு பார்வை உங்கள் <b>${cur.aspects.map(E.ordT).join(', ')}</b> வீடுகளுக்கு அருள் தரும்.</p><p>${cur.info.ta}</p>`)}
+          ${renderDualPeyarchiBody(cur, `Jupiter in <b>${E.S[cur.sign]}</b> (${E.ord(cur.hMoon)} from Moon; aspects ${cur.aspects.map(E.ord).join(', ')}). `, `குரு <b>${E.LOC[cur.sign]}</b> (${cur.hMoon}ஆம் இடம்; பார்வை ${cur.aspects.map(E.ordT).join(', ')}). `)}
         </div>
         <h3>${S2(`Guru Peyarchi Timeline (${py.startYear}–${py.endYear} · Age 0–100, with Retrograde Dips)`, `குரு பெயர்ச்சி அட்டவணை (${py.startYear}–${py.endYear} · 100 ஆண்டுகள்)`)}</h3>
         ${scopeBar}
-        <ul class="tl-list">${guruRows.map((v) => `<li class="st-${v.info.st}${v.status === 'now' ? ' now' : ''}">
-          <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+        <ul class="tl-list">${guruRows.map((v) => `<li class="st-${v.personal.st}${v.status === 'now' ? ' now' : ''}">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
             <b>${E.dtxt(v.a)} → ${E.dtxt(v.b)} <small class="mut">(${ageTxt(v.a)} – ${ageTxt(v.b)})</small> · ${E.S[v.sign]} (${E.ST[v.sign]})</b>
-            <span>${v.status === 'now' ? '<span class="badge b-gold">NOW</span> ' : ''}${v.retroDip ? '<span class="badge b-mixed">↩ Retrograde Dip</span> ' : ''}${badgeHtml(v.info.st, E.ord(v.hMoon) + ' from Moon', v.hMoon + 'ஆம் இடம்')}</span>
+            <span>${v.status === 'now' ? '<span class="badge b-gold">NOW</span> ' : ''}${v.retroDip ? '<span class="badge b-mixed">↩ Retrograde Dip</span> ' : ''}<span class="badge b-info">${E.ord(v.hMoon)} Moon · ${E.ord(v.hLag)} Lagna</span></span>
           </div>
-          ${L2(`<p class="mut">${v.info.t} · Aspects ${v.aspects.map(E.ord).join(', ')} from Moon. ${v.info.e}</p>`,
-               `<p class="mut">${v.info.tt} · பார்வை: ${v.aspects.map(E.ordT).join(', ')} வீடுகள். ${v.info.ta}</p>`)}
+          ${renderDualPeyarchiBody(v, `Aspects ${v.aspects.map(E.ord).join(', ')} from Moon. `, `பார்வை: ${v.aspects.map(E.ordT).join(', ')} வீடுகள். `)}
         </li>`).join('')}</ul>
         ${renderRemedyDrawer(4)}`;
     } else {
       const cur = py.rahuKetu.find((x) => x.status === 'now') || py.rahuKetu[py.rahuKetu.length - 1];
       const rkRows = filterList(py.rahuKetu);
       $('#peyarchiContent').innerHTML = `
+        ${legendBar}
         <div class="subcard now" style="margin-bottom:12px">
-          <div class="row" style="justify-content:space-between">
-            <h3 style="margin:0">🌑 ${S2('Current Rahu–Ketu Peyarchi', 'தற்போதைய ராகு–கேது பெயர்ச்சி')}</h3>
-            ${badgeHtml(cur.info.st, cur.info.t, cur.info.tt)}
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
+            <h3 style="margin:0">🌑 ${S2(`Current Rahu–Ketu: ${E.S[cur.sign]} / ${E.S[cur.ketuSign]} until ${E.dtxt(cur.b)}`, `தற்போதைய ராகு–கேது: ${E.ST[cur.sign]} / ${E.ST[cur.ketuSign]} (${E.dtxt(cur.b)} வரை)`)}</h3>
+            <span class="badge b-gold">NOW</span>
           </div>
-          ${L2(`<p>Rahu is in <b>${E.S[cur.sign]}</b> (${E.ord(cur.hMoon)} from Moon) and Ketu in <b>${E.S[cur.ketuSign]}</b> (${E.ord(cur.ketuHMoon)} from Moon) until <b>${E.dtxt(cur.b)}</b> (Mean Node, Lahiri).</p><p>${cur.info.e}</p>`,
-               `<p>ராகு <b>${E.LOC[cur.sign]}</b> (${cur.hMoon}ஆம் இடம்) மற்றும் கேது <b>${E.LOC[cur.ketuSign]}</b> (${cur.ketuHMoon}ஆம் இடம்) <b>${E.dtxt(cur.b)}</b> வரை.</p><p>${cur.info.ta}</p>`)}
+          ${renderDualPeyarchiBody(cur, `Rahu in <b>${E.S[cur.sign]}</b> (${E.ord(cur.hMoon)}) · Ketu in <b>${E.S[cur.ketuSign]}</b> (${E.ord(cur.ketuHMoon)}). `, `ராகு <b>${E.LOC[cur.sign]}</b> (${cur.hMoon}) · கேது <b>${E.LOC[cur.ketuSign]}</b> (${cur.ketuHMoon}). `)}
         </div>
         <h3>${S2(`Rahu–Ketu Peyarchi Timeline (${py.startYear}–${py.endYear} · Age 0–100)`, `ராகு–கேது பெயர்ச்சி அட்டவணை (${py.startYear}–${py.endYear} · 100 ஆண்டுகள்)`)}</h3>
         ${scopeBar}
-        <ul class="tl-list">${rkRows.map((v) => `<li class="st-${v.info.st}${v.status === 'now' ? ' now' : ''}">
-          <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+        <ul class="tl-list">${rkRows.map((v) => `<li class="st-${v.personal.st}${v.status === 'now' ? ' now' : ''}">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
             <b>${E.dtxt(v.a)} → ${E.dtxt(v.b)} <small class="mut">(${ageTxt(v.a)} – ${ageTxt(v.b)})</small> · Rahu ${E.S[v.sign]} / Ketu ${E.S[v.ketuSign]}</b>
-            <span>${v.status === 'now' ? '<span class="badge b-gold">NOW</span> ' : ''}${badgeHtml(v.info.st, `Ra ${E.ord(v.hMoon)} · Ke ${E.ord(v.ketuHMoon)}`, `ராகு ${v.hMoon} · கேது ${v.ketuHMoon}`)}</span>
+            <span>${v.status === 'now' ? '<span class="badge b-gold">NOW</span> ' : ''}<span class="badge b-info">Ra ${E.ord(v.hMoon)} Moon · ${E.ord(v.hLag)} Lagna</span></span>
           </div>
-          ${L2(`<p class="mut">${v.info.t}: ${v.info.e}</p>`, `<p class="mut">${v.info.tt}: ${v.info.ta}</p>`)}
+          ${renderDualPeyarchiBody(v)}
         </li>`).join('')}</ul>
         ${renderRemedyDrawer(7)}
         ${renderRemedyDrawer(8)}`;
@@ -1124,10 +1245,12 @@
       { key: 'charts', icon: '📜', en: 'Birth Charts (South & North D1, Navamsa D9, Dasamsa D10)', ta: 'ஜாதகக் கட்டங்கள் (ராசி, நவாம்சம், தசாம்சம்)', hint: 'Vector SVG charts in South & North Indian styles', available: true },
       { key: 'planets', icon: '🪐', en: 'Planetary Positions & Strengths Table', ta: 'கிரக நிலைகளும் பலமும்', hint: 'Sign, House, Degree, Nakshatra, Pada, Dignity, Flags & Lordship', available: true },
       { key: 'yogas', icon: '✨', en: 'Classical Yogas & Doshas', ta: 'யோகங்கள் மற்றும் தோஷங்கள்', hint: 'Identified Raja, Dhana, Mahapurusha Yogas & Doshas', available: true },
-      { key: 'sadeSati', icon: '⛓️', en: 'Sade Sati (Ezharai Sani) Life Cycles (Age 0–100)', ta: 'ஏழரை சனி வாழ்க்கை சுழற்சிகள் (வயது 0–100)', hint: 'All lifetime 7.5-year Saturn cycles with 3-phase breakdown', available: true },
-      { key: 'sani', icon: '🗓️', en: `Sani Peyarchi Timeline (${span})`, ta: `சனி பெயர்ச்சி அட்டவணை (${span})`, hint: 'Full 100-year Saturn transit table + Saturn precautions & temples', available: true },
-      { key: 'guru', icon: '🪔', en: `Guru Peyarchi Timeline (${span})`, ta: `குரு பெயர்ச்சி அட்டவணை (${span})`, hint: 'Full 100-year Jupiter transits with 5th/7th/9th aspects & retrograde dips', available: true },
-      { key: 'rahuKetu', icon: '🌑', en: `Rahu–Ketu Peyarchi Timeline (${span})`, ta: `ராகு–கேது பெயர்ச்சி அட்டவணை (${span})`, hint: 'Full 100-year Mean-Node Rahu & Ketu transit table', available: true },
+      { key: 'essentials', icon: '🌟', en: 'Personal Jyotish Essentials & Jaimini Karakas', ta: 'தனிப்பட்ட ஜோதிட சிறப்புகள் & காரகர்கள்', hint: 'Atmakaraka, Amatyakaraka, Darakaraka, Yogakaraka, Lucky Days/Colours/Ratna', available: true },
+      { key: 'ashtakavarga', icon: '📊', en: 'Personal Ashtakavarga Strength (SAV & BAV)', ta: 'தனிப்பட்ட அஷ்டகவர்க்க அட்டவணை (337 பரல்கள்)', hint: '12-sign Sarvashtakavarga strength & 7-planet Bhinna Ashtakavarga table', available: true },
+      { key: 'sadeSati', icon: '⛓️', en: 'Sade Sati (Ezharai Sani) Life Cycles (Age 0–100)', ta: 'ஏழரை சனி வாழ்க்கை சுழற்சிகள் (வயது 0–100)', hint: 'All lifetime 7.5-year Saturn cycles with 3-phase breakdown & Sani BAV', available: true },
+      { key: 'sani', icon: '🗓️', en: `Sani Peyarchi — General & Personal (${span})`, ta: `சனி பெயர்ச்சி — பொது & தனிப்பட்ட பலன் (${span})`, hint: 'Full 100-year Saturn transits with General Rasi + Personal Lagna/BAV/Moorthi/Dasha', available: true },
+      { key: 'guru', icon: '🪔', en: `Guru Peyarchi — General & Personal (${span})`, ta: `குரு பெயர்ச்சி — பொது & தனிப்பட்ட பலன் (${span})`, hint: 'Full 100-year Jupiter transits with General Rasi + Personal Lagna/BAV/Moorthi/Dasha', available: true },
+      { key: 'rahuKetu', icon: '🌑', en: `Rahu–Ketu Peyarchi — General & Personal (${span})`, ta: `ராகு–கேது பெயர்ச்சி — பொது & தனிப்பட்ட பலன் (${span})`, hint: 'Full 100-year Rahu–Ketu transits with General Rasi + Personal Lagna/SAV/Dasha', available: true },
       { key: 'dashas', icon: '⏳', en: 'Vimshottari Mahadasha & Antardasha Tables', ta: 'விம்ஷோத்தரி தசா & புக்தி அட்டவணை', hint: 'Full 120-year Mahadasha & Antardasha date tables', available: true },
       { key: 'lifeAreas', icon: '🎯', en: '14 Life-Area Promise & Practical Guidance', ta: '14 வாழ்க்கை துறை பலன்கள்', hint: 'Natal star ratings & guidance across Marriage, Career, Money, Health & more', available: true },
       { key: 'remedies', icon: '🛕', en: 'Navagraha Remedies, Mantras & Temple Guide', ta: 'நவகிரக பரிகாரங்கள் & கோயில் வழிகாட்டி', hint: 'Optional cultural remedies, days, mantras & South/North India temples', available: true },
@@ -1236,49 +1359,90 @@
       </div>`);
     }
 
+    // Personal Jyotish Essentials & Jaimini Karakas
+    if (sel.has('essentials')) {
+      const es = c.essentials;
+      pages.push(`<div class="pb-page">
+        <h2 class="pb-h">${secNum++}. ${S2('Personal Jyotish Essentials & Jaimini Karakas', 'தனிப்பட்ட ஜோதிட சிறப்புகள் & காரகர்கள்')}</h2>
+        <div class="pb-grid2">
+          <div class="pb-box">
+            <b>Jaimini Chara Karakas</b>
+            <p><b>Atmakaraka (Soul):</b> ${E.NM[es.ak]} (${E.NMT[es.ak]}) · ${E.fmtDeg(c.L[es.ak])} in ${E.S[E.sg(c.L[es.ak])]}</p>
+            <p><b>Amatyakaraka (Career):</b> ${E.NM[es.amk]} (${E.NMT[es.amk]}) · ${E.fmtDeg(c.L[es.amk])} in ${E.S[E.sg(c.L[es.amk])]}</p>
+            <p><b>Darakaraka (Spouse):</b> ${E.NM[es.dk]} (${E.NMT[es.dk]}) · ${E.fmtDeg(c.L[es.dk])} in ${E.S[E.sg(c.L[es.dk])]}</p>
+            <p><b>Lagna Lord:</b> ${E.NM[es.lagLord]} (${E.NMT[es.lagLord]})${es.yk >= 0 ? ` · <b>Yogakaraka:</b> ${E.NM[es.yk]}` : ''}</p>
+          </div>
+          <div class="pb-box">
+            <b>Personal Lucky Profile (${E.S[c.LS]} Lagna)</b>
+            <p><b>Favourable Days:</b> ${S2(es.daysEn.join(', '), es.daysTa.join(', '))}</p>
+            <p><b>Lucky Colours:</b> ${S2(es.coloursEn.join(' · '), es.coloursTa.join(' · '))}</p>
+            <p><b>Lucky Numbers:</b> ${es.luckyNums.join(', ')}</p>
+            <p><b>Guiding Deity:</b> ${S2(es.deityEn, es.deityTa)}</p>
+            <p><b>Traditional Ratna:</b> ${S2(es.gemEn, es.gemTa)} <small>(Verify with a Jyotishi before wearing)</small></p>
+          </div>
+        </div>
+      </div>`);
+    }
+
+    // Personal Ashtakavarga Strength (SAV & BAV)
+    if (sel.has('ashtakavarga')) {
+      const av = c.ashtakavarga;
+      pages.push(`<div class="pb-page">
+        <h2 class="pb-h">${secNum++}. ${S2('Personal Ashtakavarga Strength (337 Bindus)', 'தனிப்பட்ட அஷ்டகவர்க்க அட்டவணை (337 பரல்கள்)')}</h2>
+        <p style="font-size:8.8pt;margin-bottom:6px">SAV ≥ 30 = Strong transit powerhouse · 25–29 = Balanced · &lt; 25 = Needs extra care during heavy transits.</p>
+        <table class="pb-tbl">
+          <thead><tr><th>Graha</th>${E.S.map((s) => `<th>${s.slice(0, 3)}</th>`).join('')}<th>Total</th></tr></thead>
+          <tbody>
+            ${av.bav.map((row, pIdx) => `<tr><td><b>${E.NM[pIdx]}</b></td>${row.map((v) => `<td>${v}</td>`).join('')}<td><b>${row.reduce((a, b) => a + b, 0)}</b></td></tr>`).join('')}
+            <tr style="background:#fdf4e0"><td><b>SAV</b></td>${av.sav.map((v) => `<td><b>${v}</b></td>`).join('')}<td><b>${av.total}</b></td></tr>
+          </tbody>
+        </table>
+      </div>`);
+    }
+
     // Sade Sati Life Cycles (Age 0-100)
     if (sel.has('sadeSati')) {
       pages.push(`<div class="pb-page">
         <h2 class="pb-h">${secNum++}. ${S2('Sade Sati (Ezharai Sani) Life Cycles (Age 0–100)', 'ஏழரை சனி வாழ்க்கை சுழற்சிகள் (வயது 0–100)')}</h2>
         <div class="pb-box"><b>Life Sade Sati Cycles (Moon Sign: ${E.S[c.MS]} / ${E.ST[c.MS]})</b>
           <table class="pb-tbl" style="margin-top:6px">
-            <thead><tr><th>Cycle</th><th>Start → End</th><th>Phase Breakdown (12th, 1st, 2nd from Moon)</th></tr></thead>
-            <tbody>${py.sadeSati.map((cy, i) => `<tr><td><b>Cycle ${i + 1}</b></td><td>${E.dtxt(cy.a)} → ${E.dtxt(cy.b)}</td><td>${cy.phases.map((ph) => `Ph${ph.p}: ${E.dtxt(ph.fa)}–${E.dtxt(ph.eb)}`).join(' · ')}</td></tr>`).join('')}</tbody>
+            <thead><tr><th>Cycle</th><th>Start → End</th><th>Phase Breakdown (12th, 1st, 2nd from Moon &amp; Personal Sani BAV)</th></tr></thead>
+            <tbody>${py.sadeSati.map((cy, i) => `<tr><td><b>Cycle ${i + 1}</b></td><td>${E.dtxt(cy.a)} → ${E.dtxt(cy.b)}</td><td>${cy.phases.map((ph) => { const ps = (c.MS + (ph.p === 1 ? 11 : ph.p === 2 ? 0 : 1)) % 12; return `Ph${ph.p} (${E.S[ps]}, BAV ${c.ashtakavarga.bav[6][ps]}/8): ${E.dtxt(ph.fa)}–${E.dtxt(ph.eb)}`; }).join(' · ')}</td></tr>`).join('')}</tbody>
           </table>
         </div>
         <div class="pb-box"><b>Saturn Precautions &amp; Temples:</b> ${E.PX[6].pre[0]} · <b>South:</b> ${E.PX[6].tS.map((x) => x[0]).join('; ')} · <b>North:</b> ${E.PX[6].tN.map((x) => x[0]).join('; ')}</div>
       </div>`);
     }
 
-    // Sani Peyarchi Timeline (100 Years)
+    // Sani Peyarchi Timeline (100 Years — General & Personal)
     if (sel.has('sani')) {
       pages.push(`<div class="pb-page">
-        <h2 class="pb-h">${secNum++}. ${S2(`Sani Peyarchi Timeline (${span} · 100 Years)`, `சனி பெயர்ச்சி அட்டவணை (${span} · 100 ஆண்டுகள்)`)}</h2>
+        <h2 class="pb-h">${secNum++}. ${S2(`Sani Peyarchi — General & Personal (${span})`, `சனி பெயர்ச்சி — பொது & தனிப்பட்ட பலன் (${span})`)}</h2>
         <table class="pb-tbl">
-          <thead><tr><th>Period</th><th>Saturn Sign</th><th>From Moon</th><th>Guidance</th></tr></thead>
-          <tbody>${py.sani.map((v) => `<tr><td>${E.dtxt(v.a)} – ${E.dtxt(v.b)}${v.retroDip ? ' (↩R)' : ''}</td><td>${E.S[v.sign]} (${E.ST[v.sign]})</td><td>${E.ord(v.hMoon)}</td><td><b>${S2(v.info.t, v.info.tt)}:</b> ${S2(v.info.e, v.info.ta)}</td></tr>`).join('')}</tbody>
+          <thead><tr><th>Period &amp; Sign</th><th>General (${E.S[c.MS]} Rasi)</th><th>Personal (${c.name} · ${E.S[c.LS]} Lagna)</th></tr></thead>
+          <tbody>${py.sani.map((v) => { const per = v.personal; return `<tr><td><b>${E.dtxt(v.a)} – ${E.dtxt(v.b)}</b>${v.retroDip ? ' (↩R)' : ''}<br>${E.S[v.sign]} (${E.ST[v.sign]})<br><small>Moon ${E.ord(v.hMoon)} · Lagna ${E.ord(v.hLag)}</small></td><td><span class="pb-tag-g">GENERAL</span> <b>${S2(v.info.t, v.info.tt)}</b><br>${S2(v.info.e, v.info.ta)}</td><td><span class="pb-tag-p">PERSONAL</span> ${starStr(per.score)} <b>${S2(per.verdictEn, per.verdictTa)}</b><br><small>${per.binduLabelEn} · ${per.moorthi.en.split(' (')[0]} · Dasha: ${per.mdName}–${per.adName}${per.natalHits.length ? ' · Over Natal ' + per.natalHits.join(',') : ''}</small><br>${S2(per.summaryEn, per.summaryTa)}</td></tr>`; }).join('')}</tbody>
         </table>
       </div>`);
     }
 
-    // Guru Peyarchi Timeline (100 Years)
+    // Guru Peyarchi Timeline (100 Years — General & Personal)
     if (sel.has('guru')) {
       pages.push(`<div class="pb-page">
-        <h2 class="pb-h">${secNum++}. ${S2(`Guru Peyarchi Timeline (${span} · 100 Years)`, `குரு பெயர்ச்சி அட்டவணை (${span} · 100 ஆண்டுகள்)`)}</h2>
+        <h2 class="pb-h">${secNum++}. ${S2(`Guru Peyarchi — General & Personal (${span})`, `குரு பெயர்ச்சி — பொது & தனிப்பட்ட பலன் (${span})`)}</h2>
         <table class="pb-tbl">
-          <thead><tr><th>Period</th><th>Sign</th><th>From Moon</th><th>Aspects &amp; Guidance</th></tr></thead>
-          <tbody>${py.guru.map((v) => `<tr><td>${E.dtxt(v.a)} – ${E.dtxt(v.b)}${v.retroDip ? ' (↩R)' : ''}</td><td>${E.S[v.sign]}</td><td>${E.ord(v.hMoon)}</td><td><b>${S2(v.info.t, v.info.tt)}</b> (Aspects ${v.aspects.join(',')}). ${S2(v.info.e, v.info.ta)}</td></tr>`).join('')}</tbody>
+          <thead><tr><th>Period &amp; Sign</th><th>General (${E.S[c.MS]} Rasi)</th><th>Personal (${c.name} · ${E.S[c.LS]} Lagna)</th></tr></thead>
+          <tbody>${py.guru.map((v) => { const per = v.personal; return `<tr><td><b>${E.dtxt(v.a)} – ${E.dtxt(v.b)}</b>${v.retroDip ? ' (↩R)' : ''}<br>${E.S[v.sign]} (${E.ST[v.sign]})<br><small>Moon ${E.ord(v.hMoon)} · Lagna ${E.ord(v.hLag)}</small></td><td><span class="pb-tag-g">GENERAL</span> <b>${S2(v.info.t, v.info.tt)}</b> (Aspects ${v.aspects.join(',')})<br>${S2(v.info.e, v.info.ta)}</td><td><span class="pb-tag-p">PERSONAL</span> ${starStr(per.score)} <b>${S2(per.verdictEn, per.verdictTa)}</b><br><small>${per.binduLabelEn} · ${per.moorthi.en.split(' (')[0]} · Dasha: ${per.mdName}–${per.adName}${per.natalHits.length ? ' · Over Natal ' + per.natalHits.join(',') : ''}</small><br>${S2(per.summaryEn, per.summaryTa)}</td></tr>`; }).join('')}</tbody>
         </table>
       </div>`);
     }
 
-    // Rahu-Ketu Peyarchi Timeline (100 Years)
+    // Rahu-Ketu Peyarchi Timeline (100 Years — General & Personal)
     if (sel.has('rahuKetu')) {
       pages.push(`<div class="pb-page">
-        <h2 class="pb-h">${secNum++}. ${S2(`Rahu–Ketu Peyarchi Timeline (${span} · 100 Years)`, `ராகு–கேது பெயர்ச்சி அட்டவணை (${span} · 100 ஆண்டுகள்)`)}</h2>
+        <h2 class="pb-h">${secNum++}. ${S2(`Rahu–Ketu Peyarchi — General & Personal (${span})`, `ராகு–கேது பெயர்ச்சி — பொது & தனிப்பட்ட பலன் (${span})`)}</h2>
         <table class="pb-tbl">
-          <thead><tr><th>Period</th><th>Rahu / Ketu</th><th>Houses from Moon</th><th>Guidance</th></tr></thead>
-          <tbody>${py.rahuKetu.map((v) => `<tr><td>${E.dtxt(v.a)} – ${E.dtxt(v.b)}</td><td>${E.S[v.sign]} / ${E.S[v.ketuSign]}</td><td>Ra ${E.ord(v.hMoon)} · Ke ${E.ord(v.ketuHMoon)}</td><td><b>${S2(v.info.t, v.info.tt)}:</b> ${S2(v.info.e, v.info.ta)}</td></tr>`).join('')}</tbody>
+          <thead><tr><th>Period &amp; Signs</th><th>General (${E.S[c.MS]} Rasi)</th><th>Personal (${c.name} · ${E.S[c.LS]} Lagna)</th></tr></thead>
+          <tbody>${py.rahuKetu.map((v) => { const per = v.personal; return `<tr><td><b>${E.dtxt(v.a)} – ${E.dtxt(v.b)}</b><br>Ra ${E.S[v.sign]} / Ke ${E.S[v.ketuSign]}<br><small>Ra Moon ${E.ord(v.hMoon)} · Lagna ${E.ord(v.hLag)}</small></td><td><span class="pb-tag-g">GENERAL</span> <b>${S2(v.info.t, v.info.tt)}</b><br>${S2(v.info.e, v.info.ta)}</td><td><span class="pb-tag-p">PERSONAL</span> ${starStr(per.score)} <b>${S2(per.verdictEn, per.verdictTa)}</b><br><small>${per.binduLabelEn} · Dasha: ${per.mdName}–${per.adName}${per.natalHits.length ? ' · Over Natal ' + per.natalHits.join(',') : ''}</small><br>${S2(per.summaryEn, per.summaryTa)}</td></tr>`; }).join('')}</tbody>
         </table>
       </div>`);
     }

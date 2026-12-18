@@ -480,7 +480,118 @@ window.JEngine = (function () {
     };
     chart.dashas = getAllMahadashas(chart);
     chart.yogas = computeYogas(chart);
+    chart.ashtakavarga = computeAshtakavarga(chart);
+    chart.essentials = computePersonalEssentials(chart);
     return chart;
+  }
+
+  /* ---------- Classical Parashara Ashtakavarga (BAV & SAV = 337 Bindus) ---------- */
+  // Contributor order: 0=Sun, 1=Moon, 2=Mars, 3=Mercury, 4=Jupiter, 5=Venus, 6=Saturn, 7=Lagna
+  const BAV_RULES = [
+    // Sun (48)
+    [[1,2,4,7,8,9,10,11],[3,6,10,11],[1,2,4,7,8,9,10,11],[3,5,6,9,10,11,12],[5,6,9,11],[6,7,12],[1,2,4,7,8,9,10,11],[3,4,6,10,11,12]],
+    // Moon (49)
+    [[3,6,7,8,10,11],[1,3,6,7,10,11],[2,3,5,6,9,10,11],[1,3,4,5,7,8,10,11],[1,4,7,8,10,11,12],[3,4,5,7,9,10,11],[3,5,6,11],[3,6,10,11]],
+    // Mars (39)
+    [[3,5,6,10,11],[3,6,11],[1,2,4,7,8,10,11],[3,5,6,11],[6,10,11,12],[6,8,11,12],[1,4,7,8,9,10,11],[1,3,6,10,11]],
+    // Mercury (54)
+    [[5,6,9,11,12],[2,4,6,8,10,11],[1,2,4,7,8,9,10,11],[1,3,5,6,9,10,11,12],[6,8,11,12],[1,2,3,4,5,8,9,11],[1,2,4,7,8,9,10,11],[1,2,4,6,8,10,11]],
+    // Jupiter (56)
+    [[1,2,3,4,7,8,9,10,11],[2,5,7,9,11],[1,2,4,7,8,10,11],[1,2,4,5,6,9,10,11],[1,2,3,4,7,8,10,11],[2,5,6,9,10,11],[3,5,6,12],[1,2,4,5,6,7,9,10,11]],
+    // Venus (52)
+    [[8,11,12],[1,2,3,4,5,8,9,11,12],[3,5,6,9,11,12],[3,5,6,9,11],[5,8,9,10,11],[1,2,3,4,5,8,9,10,11],[3,4,5,8,9,10,11],[1,2,3,4,5,8,9,11]],
+    // Saturn (39)
+    [[1,2,4,7,8,10,11],[3,6,11],[3,5,6,10,11,12],[6,8,9,10,11,12],[5,6,11,12],[6,11,12],[3,5,6,11],[1,3,4,6,10,11]]
+  ];
+
+  function computeAshtakavarga(chart) {
+    const pos = [0,1,2,3,4,5,6].map((p) => sg(chart.L[p])).concat(chart.LS);
+    const bav = BAV_RULES.map((planetRules) => {
+      const counts = Array(12).fill(0);
+      planetRules.forEach((houses, contribIdx) => {
+        const base = pos[contribIdx];
+        houses.forEach((h) => { counts[(base + h - 1) % 12]++; });
+      });
+      return counts;
+    });
+    const sav = Array(12).fill(0);
+    for (let s = 0; s < 12; s++) {
+      let sum = 0;
+      for (let p = 0; p < 7; p++) sum += bav[p][s];
+      sav[s] = sum;
+    }
+    const total = sav.reduce((a, b) => a + b, 0);
+    return { bav, sav, total };
+  }
+
+  /* ---------- Lagna Functional Role, Jaimini Karakas & Personal Essentials ---------- */
+  const PLANET_META = [
+    { day: 'Sunday', dayTa: 'ஞாயிறு', col: 'Ruby Red / Copper Gold', colTa: 'சிவப்பு / தங்கம்', gem: 'Ruby (Manikkam)', gemTa: 'மாணிக்கம்', deity: 'Surya / Lord Shiva', deityTa: 'சூரியன் / சிவன்', num: '1' },
+    { day: 'Monday', dayTa: 'திங்கள்', col: 'Pearl White / Cream', colTa: 'வெள்ளை / முத்து', gem: 'Natural Pearl (Muthu)', gemTa: 'முத்து', deity: 'Parvati / Amman', deityTa: 'பார்வதி / அம்மன்', num: '2' },
+    { day: 'Tuesday', dayTa: 'செவ்வாய்', col: 'Coral Red / Terracotta', colTa: 'பவள சிவப்பு', gem: 'Red Coral (Pavazham)', gemTa: 'பவளம்', deity: 'Lord Murugan / Subramanya', deityTa: 'முருகப்பெருமான்', num: '9' },
+    { day: 'Wednesday', dayTa: 'புதன்', col: 'Emerald Green', colTa: 'பச்சை', gem: 'Emerald (Maragatham)', gemTa: 'மரகதம்', deity: 'Lord Vishnu / Narayana', deityTa: 'மகாவிஷ்ணு', num: '5' },
+    { day: 'Thursday', dayTa: 'வியாழன்', col: 'Saffron Yellow / Gold', colTa: 'மஞ்சள் / பொன்னிறம்', gem: 'Yellow Sapphire (Pushparagam)', gemTa: 'புஷ்பராகம்', deity: 'Dakshinamurthy / Brihaspati', deityTa: 'தட்சிணாமூர்த்தி', num: '3' },
+    { day: 'Friday', dayTa: 'வெள்ளி', col: 'Diamond White / Pastel Pink', colTa: 'வெள்ளை / இளஞ்சிவப்பு', gem: 'Diamond / White Sapphire', gemTa: 'வைரம் / வெள்ளை கல்', deity: 'Goddess Mahalakshmi', deityTa: 'மகாலட்சுமி', num: '6' },
+    { day: 'Saturday', dayTa: 'சனி', col: 'Royal Blue / Indigo', colTa: 'நீலம்', gem: 'Blue Sapphire (Neelam — test first)', gemTa: 'நீலக்கல் (சோதனைக்குப் பின்)', deity: 'Ayyappan / Hanuman / Shiva', deityTa: 'ஐயப்பன் / ஆஞ்சநேயர்', num: '8' }
+  ];
+
+  function lagnaRole(chart, planetIdx) {
+    if (planetIdx >= 7) {
+      return { code: 'node', en: 'Karmic Node (Amplifies house lord)', ta: 'கர்ம நிழல் கிரகம்', houses: [] };
+    }
+    const hs = chart.lordsOf(planetIdx);
+    const hasKendra = hs.some((h) => [1, 4, 7, 10].includes(h));
+    const hasTrikona = hs.some((h) => [1, 5, 9].includes(h));
+    const hasDusthana = hs.some((h) => [6, 8, 12].includes(h));
+    const hasMaraka = hs.some((h) => [2, 7].includes(h));
+    if (hs.length >= 2 && hasKendra && hasTrikona && !hs.includes(1)) {
+      return { code: 'yk', en: `Yogakaraka (Prime Fortune Lord — rules ${hs.map(ord).join(' & ')})`, ta: `யோககாரகர் (${hs.map(ordT).join(', ')} அதிபதி)`, houses: hs };
+    }
+    if (hasTrikona) {
+      return { code: 'ben', en: `Functional Benefic (rules ${hs.map(ord).join(' & ')})`, ta: `சுப அதிபதி (${hs.map(ordT).join(', ')} வீடு)`, houses: hs };
+    }
+    if (hasDusthana) {
+      return { code: 'dust', en: `Testing / Transformation Lord (rules ${hs.map(ord).join(' & ')})`, ta: `சவால்/மாற்ற அதிபதி (${hs.map(ordT).join(', ')} வீடு)`, houses: hs };
+    }
+    if (hasMaraka) {
+      return { code: 'mar', en: `Wealth & Partnership Lord (rules ${hs.map(ord).join(' & ')})`, ta: `தன/உறவு அதிபதி (${hs.map(ordT).join(', ')} வீடு)`, houses: hs };
+    }
+    return { code: 'neu', en: `Effort & Gains Lord (rules ${hs.map(ord).join(' & ')})`, ta: `முயற்சி/லாப அதிபதி (${hs.map(ordT).join(', ')} வீடு)`, houses: hs };
+  }
+
+  function computePersonalEssentials(chart) {
+    // 7-planet Jaimini Chara Karakas (sorted by degree within sign descending)
+    const degs = [0,1,2,3,4,5,6].map((p) => ({ p, deg: rv(chart.L[p]) % 30 })).sort((a, b) => b.deg - a.deg);
+    const ak = degs[0].p;   // Atmakaraka (Soul)
+    const amk = degs[1].p;  // Amatyakaraka (Career)
+    const dk = degs[6].p;   // Darakaraka (Spouse)
+
+    const lagLord = RS[chart.LS];
+    const fifthLord = RS[(chart.LS + 4) % 12];
+    const ninthLord = RS[(chart.LS + 8) % 12];
+    const yk = [0,1,2,3,4,5,6].find((p) => lagnaRole(chart, p).code === 'yk');
+    const benefics = [...new Set([lagLord, fifthLord, ninthLord, ...(yk !== undefined ? [yk] : [])])];
+
+    const strongSigns = chart.ashtakavarga.sav
+      .map((pts, s) => ({ s, pts, h: chart.hl(s) }))
+      .sort((a, b) => b.pts - a.pts);
+
+    return {
+      ak, amk, dk,
+      lagLord, fifthLord, ninthLord, yk: yk !== undefined ? yk : -1,
+      benefics,
+      daysEn: benefics.map((p) => PLANET_META[p].day),
+      daysTa: benefics.map((p) => PLANET_META[p].dayTa),
+      coloursEn: [...new Set(benefics.slice(0, 2).map((p) => PLANET_META[p].col))],
+      coloursTa: [...new Set(benefics.slice(0, 2).map((p) => PLANET_META[p].colTa))],
+      gemEn: `${PLANET_META[lagLord].gem} (Lagna Lord)${ninthLord !== lagLord ? ' · ' + PLANET_META[ninthLord].gem + ' (9th Lord)' : ''}`,
+      gemTa: `${PLANET_META[lagLord].gemTa} (லக்னாதிபதி)${ninthLord !== lagLord ? ' · ' + PLANET_META[ninthLord].gemTa + ' (பாக்கியாதிபதி)' : ''}`,
+      deityEn: `${PLANET_META[ninthLord].deity} (9th Lord) · ${PLANET_META[ak].deity} (Atmakaraka)`,
+      deityTa: `${PLANET_META[ninthLord].deityTa} · ${PLANET_META[ak].deityTa}`,
+      luckyNums: [...new Set(benefics.map((p) => PLANET_META[p].num))],
+      topSign: strongSigns[0],
+      weakSign: strongSigns[strongSigns.length - 1]
+    };
   }
 
   /* ---------- Vimshottari Dasha ---------- */
@@ -711,7 +822,8 @@ window.JEngine = (function () {
     TH, THT, PKA, PKP, PKT, HEX, PX, DISC, MT, MTT, KEY, AIC,
     TARAE, TARAT, TARAM, RK, YG, GK, HO, HST, GOODH, HGO, YT,
     PL, lab, findPlace, parseCoord, estimateTzFromCoords,
-    vsig, dignityOf, computeChart, pi, getDashaAt, getAllMahadashas,
+    vsig, dignityOf, computeChart, computeAshtakavarga, lagnaRole, computePersonalEssentials, PLANET_META,
+    pi, getDashaAt, getAllMahadashas,
     checkSevvaiDosham, computeYogas, metersFor, dayScoresFor,
     nowYear, dtxt, ym
   };

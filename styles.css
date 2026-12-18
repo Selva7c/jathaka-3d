@@ -136,6 +136,63 @@ main { max-width: 1060px; margin: 0 auto; padding: 14px 12px 30px; }
 .b-info { background: var(--acc-soft); color: var(--acc); border: 1px solid var(--acc); }
 .b-gold { background: var(--gold-soft); color: var(--gold); border: 1px solid var(--gold); }
 
+/* Golden Star Ratings */
+.stars { display: inline-flex; align-items: center; gap: 1px; font-style: normal; letter-spacing: 0.5px; }
+.sf { color: #e5a100; text-shadow: 0 0 6px rgba(245, 179, 1, 0.3); }
+.se { color: var(--mut); opacity: 0.32; }
+:root[data-theme="dark"] .sf { color: #ffd24c; text-shadow: 0 0 8px rgba(255, 210, 76, 0.38); }
+
+/* General vs. Personal Peyarchi Visual Separation */
+.pey-legend {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px;
+  margin-bottom: 12px;
+}
+.pey-leg-item {
+  border-radius: 12px; padding: 9px 12px; font-size: 0.82rem;
+  border: 1px solid var(--line);
+}
+.pey-leg-gen { background: var(--acc-soft); border-left: 3.5px solid var(--acc); }
+.pey-leg-per { background: var(--gold-soft); border-left: 3.5px solid #e5a100; }
+.pey-split {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px;
+  margin-top: 8px;
+}
+.pey-box {
+  border-radius: 12px; padding: 10px 12px; font-size: 0.86rem;
+  border: 1px solid var(--line);
+}
+.pey-gen { background: var(--acc-soft); border-left: 3.5px solid var(--acc); }
+.pey-per { background: var(--gold-soft); border-left: 3.5px solid #e5a100; }
+.pey-tag {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 5px;
+}
+.pey-gen .pey-tag { color: var(--acc); }
+.pey-per .pey-tag { color: var(--gold); }
+.pey-pills { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
+.pey-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600;
+  background: var(--card-solid); border: 1px solid var(--line); color: var(--ink);
+}
+.home-per-bar {
+  margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--line);
+  font-size: 0.8rem; display: flex; flex-direction: column; gap: 3px;
+}
+
+/* Ashtakavarga SAV Strength Bars */
+.sav-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.sav-row {
+  border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; background: var(--card-solid);
+  font-size: 0.82rem;
+}
+.sav-row.sav-hi { border-color: var(--good); background: var(--good-bg); }
+.sav-row.sav-lo { border-color: var(--care); background: var(--care-bg); }
+.sav-bar-bg { height: 7px; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: 5px; }
+.sav-bar-fill { height: 100%; border-radius: 999px; background: var(--acc); }
+.sav-row.sav-hi .sav-bar-fill { background: var(--good); }
+.sav-row.sav-lo .sav-bar-fill { background: var(--care); }
+
 /* Profile Bar & Saved Profiles Strip */
 .prof-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
@@ -491,4 +548,8 @@ table.jt th { color: var(--gold); font-weight: 700; background: var(--gold-soft)
   .sn { fill: #4a4263 !important; }
   .pl { fill: #161326 !important; }
   .pb-foot { font-size: 8.5pt; color: #5d5478; border-top: 1px dashed #ccc; padding-top: 8px; margin-top: 10px; }
+  .sf { color: #c88a00 !important; text-shadow: none !important; }
+  .se { color: #c7bfd9 !important; opacity: 1 !important; }
+  .pb-tag-g { display: inline-block; font-size: 7.5pt; font-weight: 700; color: #4b32a8; background: #efeaff; padding: 1px 5px; border-radius: 4px; }
+  .pb-tag-p { display: inline-block; font-size: 7.5pt; font-weight: 700; color: #8c5c00; background: #fdf4e0; padding: 1px 5px; border-radius: 4px; }
 }
