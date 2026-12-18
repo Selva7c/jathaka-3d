@@ -274,6 +274,15 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   background: linear-gradient(120deg, rgba(235, 183, 82, 0.2), rgba(151, 125, 255, 0.22));
   color: var(--gold); border-color: var(--gold);
 }
+.pill-btn.danger-btn {
+  border-color: rgba(255, 118, 128, 0.42);
+  color: var(--care);
+  background: var(--care-bg);
+}
+.pill-btn.danger-btn:hover {
+  border-color: var(--care);
+  box-shadow: 0 6px 18px rgba(255, 118, 128, 0.24);
+}
 
 .seg {
   display: inline-flex; flex-wrap: wrap; padding: 3px; border-radius: 999px;
@@ -438,15 +447,26 @@ main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 38px; }
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
   padding: 12px 16px;
 }
-.prof-strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0; scrollbar-width: none; }
+.prof-strip { display: flex; gap: 10px; overflow-x: auto; padding: 4px 0; scrollbar-width: none; }
 .prof-strip::-webkit-scrollbar { display: none; }
-.pchip {
-  flex: 0 0 auto; border: 1px solid var(--line); background: var(--card-solid);
-  border-radius: 14px; padding: 7px 12px; text-align: left; font-size: 0.84rem;
+.pchip-wrap {
+  position: relative; flex: 0 0 auto; display: inline-flex; align-items: stretch;
+  border: 1px solid var(--line); background: var(--card-solid); border-radius: 14px;
+  overflow: hidden; transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
-.pchip.on { border-color: var(--gold); box-shadow: 0 0 0 2px var(--glow); }
+.pchip-wrap.on { border-color: var(--gold); box-shadow: 0 0 0 2px var(--glow); }
+.pchip {
+  border: 0; background: transparent; padding: 8px 12px; text-align: left; font-size: 0.84rem;
+}
 .pchip b { display: block; font-size: 0.92rem; }
 .pchip small { color: var(--mut); }
+.pchip-del {
+  border: 0; border-left: 1px solid var(--line-soft); background: transparent;
+  color: var(--mut); padding: 0 10px; font-size: 0.82rem; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.pchip-del:hover { background: var(--care-bg); color: var(--care); }
 
 /* Form Grid */
 .fm { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
@@ -596,13 +616,49 @@ table.jt th { color: var(--gold); font-weight: 700; background: var(--gold-soft)
 .tl24 i { position: absolute; top: 0; bottom: 0; border-right: 1px solid rgba(255,255,255,0.4); }
 .tl24 .r3 { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--mut); margin-top: 3px; }
 
-/* Compare Profile Checkboxes */
-.cmp-picks { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-.cmp-pick {
-  border: 1px solid var(--line); background: var(--card-solid); border-radius: 12px;
-  padding: 7px 12px; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 0.88rem;
+/* Compare Profile Checkboxes & Multi-Person Combinations */
+.cmp-picks { display: flex; flex-wrap: wrap; gap: 9px; margin: 10px 0; }
+.cmp-pick-wrap {
+  display: inline-flex; align-items: stretch; border-radius: 14px;
+  border: 1px solid var(--line); background: var(--card-solid); overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
-.cmp-pick.on { border-color: var(--acc); background: var(--acc-soft); font-weight: 700; }
+.cmp-pick-wrap.on {
+  border-color: var(--gold);
+  background: linear-gradient(120deg, rgba(235, 183, 82, 0.14), rgba(151, 125, 255, 0.14));
+  box-shadow: 0 4px 16px rgba(235, 183, 82, 0.18);
+}
+.cmp-pick {
+  border: 0; background: transparent; padding: 8px 13px;
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 0.88rem;
+}
+.cmp-pick-wrap.on .cmp-pick { font-weight: 700; color: var(--ink); }
+.cmp-del {
+  border: 0; border-left: 1px solid var(--line-soft); background: transparent;
+  color: var(--mut); padding: 0 10px; font-size: 0.8rem; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.cmp-del:hover { background: var(--care-bg); color: var(--care); }
+
+.charts-multi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); gap: 18px;
+  margin-top: 12px;
+}
+.chart-slot { display: flex; flex-direction: column; gap: 8px; }
+.chart-slot .chart-wrap { max-width: 100%; width: 100%; margin: 0; }
+.combo-card {
+  cursor: pointer; text-align: left; width: 100%;
+  border: 1px solid var(--line); background: var(--card-solid);
+  border-radius: 18px; padding: 16px 18px;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+.combo-card:hover { transform: translateY(-2px); border-color: var(--gold); box-shadow: 0 12px 28px rgba(0,0,0,0.28); }
+.combo-card.on {
+  border-color: var(--gold);
+  background: linear-gradient(145deg, var(--card-solid), var(--gold-soft));
+  box-shadow: 0 0 0 2px var(--glow), 0 14px 32px rgba(0, 0, 0, 0.34);
+}
 
 /* ==========================================================================
    ALL 4 INTERACTIVE 3D VIEWS (Sky Orrery, Houses Wheel, Grahas, Dasha Rings)

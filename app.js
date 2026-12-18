@@ -58,6 +58,9 @@
   let cmpPurpose = 'marriage';
   let cmpMatchSys = 'both'; // 'south' | 'north' | 'both'
   let cmpTimelineScope = 'all'; // 'all' | 'upcoming'
+  let cmpActivePairIdx = 0;
+  let cmpPairSwapped = false;
+  let cmpComboFilter = 'all'; // 'all' | 'pairs' | 'trios' | 'quad'
   let lastCompareResult = null;
   let shareCancelToken = 0;
   let shareObjectUrl = null;
@@ -249,8 +252,63 @@
     }
     $('#profStrip').innerHTML = profiles.map((p) => {
       const ch = E.computeChart(p);
-      return `<button type="button" class="pchip${p.id === activeId ? ' on' : ''}" data-pid="${p.id}"><b>${p.name}</b><small>${E.S[ch.MS]} · ${E.NK[ch.nakIdx]}</small></button>`;
+      return `<div class="pchip-wrap${p.id === activeId ? ' on' : ''}">
+        <button type="button" class="pchip" data-pid="${p.id}"><b>${p.name}</b><small>${E.S[ch.MS]} · ${E.NK[ch.nakIdx]}</small></button>
+        <button type="button" class="pchip-del" data-del-pid="${p.id}" title="Delete ${p.name}" aria-label="Delete ${p.name}">✕</button>
+      </div>`;
     }).join('');
+  }
+
+  function deleteProfileById(id) {
+    const p = profiles.find((x) => x.id === id);
+    if (!p) return;
+    if (!confirm(`Delete "${p.name}" from this device?`)) return;
+    profiles = profiles.filter((x) => x.id !== id);
+    cmpIds = cmpIds.filter((x) => x !== id);
+    cmpActivePairIdx = 0;
+    cmpPairSwapped = false;
+    saveProfiles();
+    if (activeId === id) {
+      selectProfile(profiles[0] ? profiles[0].id : null);
+    } else {
+      renderProfileStrip();
+      if (activeChart) renderCompareTab();
+    }
+    showToast(`🗑️ Deleted ${p.name}`);
+  }
+
+  async function clearAllCacheAndData() {
+    if (!confirm('Clear all saved profiles, settings, and offline browser cache? This will reset all stored details on this device.')) return;
+    try { localStorage.clear(); } catch (_) {}
+    try { sessionStorage.clear(); } catch (_) {}
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+    } catch (_) {}
+    profiles = [];
+    cmpIds = [];
+    activeId = null;
+    activeChart = null;
+    activePeyarchi = null;
+    lastCompareResult = null;
+    cmpActivePairIdx = 0;
+    cmpPairSwapped = false;
+    cmpComboFilter = 'all';
+    document.documentElement.dataset.theme = 'dark';
+    document.body.dataset.l = 'both';
+    document.body.dataset.m = '2';
+    $$('#langSeg button').forEach((x) => x.classList.toggle('on', x.dataset.l === 'both'));
+    $$('#modeSeg button').forEach((x) => x.classList.toggle('on', x.dataset.m === '2'));
+    $('#appViews').classList.add('hid');
+    renderProfileStrip();
+    openForm(null);
+    showToast('🧹 All saved profiles & browser cache cleared!');
   }
 
   function selectProfile(id) {
@@ -1557,7 +1615,7 @@
   }
 
   /* ========================================================================
-     TAB 4: COMPARE (2 to 4 Charts — Marriage, Business, Family)
+     TAB 4: COMPARE (2, 3 & 4 Charts — Full Pair, Trio & Quad Combinations)
      ======================================================================== */
   function renderCompareTab() {
     // Keep only valid IDs
@@ -1568,8 +1626,15 @@
 
     $('#cmpPicks').innerHTML = profiles.map((p) => {
       const idx = cmpIds.indexOf(p.id);
-      const roleTag = cmpPurpose === 'marriage' && idx === 0 ? ' (1st · Bride)' : cmpPurpose === 'marriage' && idx === 1 ? ' (2nd · Groom)' : idx >= 0 ? ` (#${idx + 1})` : '';
-      return `<button type="button" class="cmp-pick${idx >= 0 ? ' on' : ''}" data-cid="${p.id}">${idx >= 0 ? '✓' : '+'} ${p.name}${roleTag}</button>`;
+      const roleTag = cmpPurpose === 'marriage' && cmpIds.length === 2 && idx === 0
+        ? ' (1st · Bride)'
+        : cmpPurpose === 'marriage' && cmpIds.length === 2 && idx === 1
+        ? ' (2nd · Groom)'
+        : idx >= 0 ? ` (#${idx + 1})` : '';
+      return `<div class="cmp-pick-wrap${idx >= 0 ? ' on' : ''}">
+        <button type="button" class="cmp-pick" data-cid="${p.id}">${idx >= 0 ? '✓' : '+'} ${p.name}${roleTag}</button>
+        <button type="button" class="cmp-del" data-del-cid="${p.id}" title="Delete ${p.name}" aria-label="Delete ${p.name}">✕</button>
+      </div>`;
     }).join('');
 
     $$('#cmpPicks .cmp-pick').forEach((b) => {
@@ -1580,7 +1645,16 @@
         } else if (cmpIds.length < 4) {
           cmpIds.push(id);
         }
+        cmpActivePairIdx = 0;
+        cmpPairSwapped = false;
+        cmpComboFilter = 'all';
         renderCompareTab();
+      };
+    });
+    $$('#cmpPicks .cmp-del').forEach((b) => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        deleteProfileById(b.dataset.delCid);
       };
     });
 
@@ -1591,22 +1665,181 @@
     }
 
     const charts = cmpIds.map((id) => E.computeChart(profiles.find((p) => p.id === id)));
+    const n = charts.length;
     const res = M.compareCharts(charts, cmpPurpose);
     lastCompareResult = res;
 
+    // Element balance helper (Fire=0,4,8; Earth=1,5,9; Air=2,6,10; Water=3,7,11)
+    const elemBalance = (groupCharts) => {
+      const cnt = [0, 0, 0, 0];
+      groupCharts.forEach((ch) => { cnt[ch.MS % 4]++; });
+      const labels = ['🔥 Fire', '🌍 Earth', '💨 Air', '💧 Water'];
+      return labels.map((l, i) => cnt[i] ? `${l} ${cnt[i]}` : '').filter(Boolean).join(' · ');
+    };
+
+    // Build ALL 2-person Marriage combinations C(n,2) when in Marriage mode
+    const marriagePairs = [];
+    if (cmpPurpose === 'marriage') {
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const mPair = M.matchMarriage(charts[i], charts[j]);
+          const composite = mPair.southScore * 5 + Math.round((mPair.northTotal / 36) * 50) + (mPair.sevOk ? 5 : -5);
+          marriagePairs.push({ i, j, c1: charts[i], c2: charts[j], m: mPair, composite });
+        }
+      }
+    }
+    if (cmpActivePairIdx >= marriagePairs.length) cmpActivePairIdx = 0;
+    const topMarriageComposite = marriagePairs.length ? Math.max(...marriagePairs.map((x) => x.composite)) : 0;
+
+    // Build ALL 3-person Trio combinations C(n,3) when n >= 3
+    const trios = [];
+    if (n >= 3) {
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          for (let k = j + 1; k < n; k++) {
+            const subCharts = [charts[i], charts[j], charts[k]];
+            const subRes = M.compareCharts(subCharts, cmpPurpose);
+            const sortedP = [...subRes.pairs].sort((a, b) => b.score - a.score);
+            const curY = new Date().getFullYear();
+            const next15 = subRes.timeline.filter((r) => r.year >= curY && r.year <= curY + 15);
+            const smoothYrs = next15.filter((r) => r.teamStatus === 'good').map((r) => r.year).slice(0, 4);
+            const careYrs = next15.filter((r) => r.teamStatus === 'care').map((r) => r.year).slice(0, 4);
+            const st = subRes.avgPairScore >= 72 ? 'good' : subRes.avgPairScore >= 52 ? 'mixed' : 'care';
+            trios.push({
+              charts: subCharts,
+              names: subCharts.map((ch) => ch.name).join(' + '),
+              avgScore: subRes.avgPairScore,
+              st,
+              strongest: sortedP[0],
+              watch: sortedP[sortedP.length - 1],
+              elements: elemBalance(subCharts),
+              smoothYrs,
+              careYrs
+            });
+          }
+        }
+      }
+      trios.sort((a, b) => b.avgScore - a.avgScore);
+    }
+
+    // Build 4-person Quad summary when n === 4
+    let quadSummary = null;
+    if (n === 4) {
+      const sortedAll = [...res.pairs].sort((a, b) => b.score - a.score);
+      const curY = new Date().getFullYear();
+      const next15 = res.timeline.filter((r) => r.year >= curY && r.year <= curY + 15);
+      quadSummary = {
+        names: charts.map((ch) => ch.name).join(' + '),
+        avgScore: res.avgPairScore,
+        st: res.avgPairScore >= 72 ? 'good' : res.avgPairScore >= 52 ? 'mixed' : 'care',
+        strongest: sortedAll[0],
+        watch: sortedAll[sortedAll.length - 1],
+        elements: elemBalance(charts),
+        smoothYrs: next15.filter((r) => r.teamStatus === 'good').map((r) => r.year).slice(0, 5),
+        careYrs: next15.filter((r) => r.teamStatus === 'care').map((r) => r.year).slice(0, 5)
+      };
+    }
+
+    if (cmpComboFilter === 'trios' && n < 3) cmpComboFilter = 'all';
+    if (cmpComboFilter === 'quad' && n < 4) cmpComboFilter = 'all';
+
     let html = '';
 
-    // 1. Marriage Detailed Section (10-Porutham + 36-Guna + Sevvaai + Dasha Sandhi)
-    if (res.marriage) {
-      const m = res.marriage;
+    // 0. Combination Summary & Filter Bar (Adapts immediately to 2, 3, or 4 selected people!)
+    const comboDescEn = n === 2
+      ? '2 people selected → 1 Pair combination'
+      : n === 3
+      ? '3 people selected → 3 Pair combinations + 1 Trio (3-person) combination'
+      : '4 people selected → 6 Pair combinations + 4 Trio (3-person) combinations + 1 Full 4-Person Group';
+    const comboDescTa = n === 2
+      ? '2 நபர்கள் → 1 இணை ஒப்பீடு'
+      : n === 3
+      ? '3 நபர்கள் → 3 இணைகள் + 1 மூவர் சேர்க்கை'
+      : '4 நபர்கள் → 6 இணைகள் + 4 மூவர் சேர்க்கைகள் + 1 நால்வர் குழு';
+
+    html += `
+      <section class="glass">
+        <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center">
+          <div>
+            <span class="eyebrow">✦ MULTI-CHART COMBINATION ENGINE · ${n} PEOPLE ✦</span>
+            <h2 style="margin:0">${S2(`Comparing ${n} Selected Charts`, `${n} ஜாதக சேர்க்கை ஒப்பீடு`)}</h2>
+            <p class="mut" style="margin:3px 0 0;font-size:0.86rem">${S2(comboDescEn, comboDescTa)}</p>
+          </div>
+          <div class="seg" id="cmpComboFilterSeg">
+            <button type="button" data-cf="all" class="${cmpComboFilter === 'all' ? 'on' : ''}">All</button>
+            <button type="button" data-cf="pairs" class="${cmpComboFilter === 'pairs' ? 'on' : ''}">2-Person Pairs (${res.pairs.length})</button>
+            ${n >= 3 ? `<button type="button" data-cf="trios" class="${cmpComboFilter === 'trios' ? 'on' : ''}">3-Person Trios (${trios.length})</button>` : ''}
+            ${n === 4 ? `<button type="button" data-cf="quad" class="${cmpComboFilter === 'quad' ? 'on' : ''}">4-Person Group (1)</button>` : ''}
+          </div>
+        </div>
+      </section>`;
+
+    // 1. ALL Selected Side-by-Side Birth Charts (D1) — Shows ALL 2, 3, or 4 people!
+    html += `
+      <section class="glass">
+        <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+          <h2 style="margin:0">📜 ${S2(`All ${n} Side-by-Side Birth Charts (D1)`, `${n} பேரின் ராசி கட்டங்கள் (D1)`)}</h2>
+          <span class="badge b-gold">${S2(`${n} Charts Shown`, `${n} கட்டங்கள்`)}</span>
+        </div>
+        <div class="charts-multi-grid">
+          ${charts.map((ch, idx) => `
+            <div class="chart-slot">
+              <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px;padding:0 4px">
+                <strong style="color:var(--gold)">#${idx + 1} · ${ch.name}</strong>
+                <span class="badge b-info">${E.S[ch.LS]} Lagna · ${E.S[ch.MS]} Rasi</span>
+              </div>
+              <div class="chart-wrap">${buildChartSvg(ch, chartStyle, 0)}</div>
+              <small class="mut" style="text-align:center">${ch.profile.dob} · ${E.NK[ch.nakIdx]} (${E.NKT[ch.nakIdx]}) Pada ${ch.pada}</small>
+            </div>`).join('')}
+        </div>
+      </section>`;
+
+    // 2. Marriage Detailed Section (ALL C(n,2) Pair Combinations + Active Pair Breakdown)
+    if (cmpPurpose === 'marriage' && marriagePairs.length && (cmpComboFilter === 'all' || cmpComboFilter === 'pairs')) {
+      const selEntry = marriagePairs[cmpActivePairIdx] || marriagePairs[0];
+      const m = cmpPairSwapped ? M.matchMarriage(selEntry.c2, selEntry.c1) : selEntry.m;
+
+      if (n >= 3) {
+        html += `
+          <section class="glass">
+            <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+              <div>
+                <h2 style="margin:0">💍 ${S2(`All ${marriagePairs.length} Marriage Pair Combinations`, `அனைத்து ${marriagePairs.length} திருமணப் பொருத்த சேர்க்கைகள்`)}</h2>
+                <p class="mut" style="margin:2px 0 0;font-size:0.84rem">${S2('Tap any pair card below to inspect its full 10-Porutham, 36-Guna, Sevvaai & Dasha Sandhi report.', 'எந்த ஜோடியையும் தொட்டு முழு தச பொருத்தம் & 36 குண விவரத்தைப் பார்க்கவும்.')}</p>
+              </div>
+            </div>
+            <div class="grid3">
+              ${marriagePairs.map((item, idx) => {
+                const isBest = item.composite === topMarriageComposite;
+                return `<button type="button" class="combo-card${idx === cmpActivePairIdx ? ' on' : ''}" data-mpair="${idx}">
+                  <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+                    <strong>${item.c1.name} × ${item.c2.name}</strong>
+                    ${isBest ? '<span class="badge b-gold">👑 Best Match</span>' : ''}
+                  </div>
+                  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:6px">
+                    <span class="badge b-gold">South ${item.m.southScore}/10</span>
+                    <span class="badge b-info">North ${item.m.northTotal}/36</span>
+                    ${badgeHtml(item.m.badge, item.m.badge === 'good' ? 'Strong' : item.m.badge === 'mixed' ? 'Moderate' : 'Review', item.m.badge === 'good' ? 'சிறப்பு' : item.m.badge === 'mixed' ? 'நடுத்தரம்' : 'கவனம்')}
+                  </div>
+                  <small class="mut" style="display:block">${E.S[item.c1.MS]} (${E.NK[item.c1.nakIdx]}) × ${E.S[item.c2.MS]} (${E.NK[item.c2.nakIdx]})</small>
+                  <small class="mut" style="display:block;margin-top:4px;color:var(--gold)">${idx === cmpActivePairIdx ? '✦ Viewing Full Details Below' : 'Tap to view full Porutham →'}</small>
+                </button>`;
+              }).join('')}
+            </div>
+          </section>`;
+      }
+
       html += `
         <section class="glass">
           <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
             <div>
-              <h2 style="margin:0">💍 ${m.bride.name} &amp; ${m.groom.name}</h2>
+              <h2 style="margin:0">💍 ${m.bride.name} (Bride) &amp; ${m.groom.name} (Groom)</h2>
               <p class="mut">${E.S[m.bride.MS]} (${E.NK[m.bride.nakIdx]}) × ${E.S[m.groom.MS]} (${E.NK[m.groom.nakIdx]})</p>
             </div>
-            ${badgeHtml(m.badge, m.overallEn, m.overallTa)}
+            <div class="row" style="gap:8px;flex-wrap:wrap">
+              <button type="button" class="pill-btn" id="swapActivePairBtn">⇄ ${S2('Swap Bride & Groom', 'பெண் / ஆண் மாற்று')}</button>
+              ${badgeHtml(m.badge, m.overallEn, m.overallTa)}
+            </div>
           </div>
 
           <div class="grid2" style="margin-bottom:12px">
@@ -1645,7 +1878,7 @@
               <tbody>${m.ashtakoota.map((k) => `<tr><td><b>${k.en}</b> (${k.ta})</td><td><b>${k.pts} / ${k.max}</b></td><td>${k.note}</td></tr>`).join('')}</tbody>
             </table></div>` : ''}
 
-          <div class="grid2" style="margin-top:12px">
+          <div class="grid2" style="margin-top:14px">
             <div class="subcard">
               <div class="row" style="justify-content:space-between"><strong>🔥 ${S2('Sevvaai / Mangal Dosham', 'செவ்வாய் தோஷ ஒப்பீடு')}</strong>${badgeHtml(m.sevOk ? 'good' : 'care', m.sevOk ? 'Balanced' : 'Check', m.sevOk ? 'சமநிலை' : 'கவனம்')}</div>
               <p><b>${m.bride.name}:</b> ${m.sevB.level} (${m.sevB.levelTa}) — Lag:${m.sevB.fromLag}, Mo:${m.sevB.fromMoon}, Ve:${m.sevB.fromVen}</p>
@@ -1659,48 +1892,98 @@
                 : `<p class="mut">${S2('No close Mahadasha transitions within 12 months of each other over the 100-year span.', '100 ஆண்டு காலத்தில் இருவருக்கும் ஒரே நேரத்தில் மகா தசை மாற்றம் (தசா சந்தி) இல்லை.')}</p>`}
             </div>
           </div>
+        </section>`;
+    }
 
-          <h3>${S2('Side-by-Side Birth Charts (D1)', 'இருவரின் ராசி கட்டங்கள்')}</h3>
+    // 3. 3-Person Trio Combinations (Shown whenever 3 or 4 people are selected!)
+    if (trios.length && (cmpComboFilter === 'all' || cmpComboFilter === 'trios')) {
+      html += `
+        <section class="glass">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+            <div>
+              <h2 style="margin:0">🔺 ${S2(`3-Person Trio Combinations (${trios.length} ${trios.length === 1 ? 'Trio' : 'Trios'})`, `மூவர் சேர்க்கை ஒப்பீடு (${trios.length})`)}</h2>
+              <p class="mut" style="margin:2px 0 0;font-size:0.84rem">${S2('Evaluates group synergy, element balance, strongest link, and shared years across every 3-person group.', 'ஒவ்வொரு மூவர் குழுவின் கூட்டு இணக்கம், பஞ்சபூத சமநிலை மற்றும் பொதுவான வளர்ச்சி ஆண்டுகள்.')}</p>
+            </div>
+          </div>
           <div class="grid2">
-            <div class="chart-wrap">${buildChartSvg(m.bride, chartStyle, 0)}</div>
-            <div class="chart-wrap">${buildChartSvg(m.groom, chartStyle, 0)}</div>
+            ${trios.map((tr, idx) => `
+              <div class="subcard${idx === 0 && trios.length > 1 ? ' now' : ''}">
+                <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+                  <strong>${idx === 0 && trios.length > 1 ? '👑 ' : ''}${tr.names}</strong>
+                  ${badgeHtml(tr.st, `Trio Synergy: ${tr.avgScore}%`, `இணக்கம்: ${tr.avgScore}%`)}
+                </div>
+                <div class="pey-pills">
+                  <span class="pey-pill">${tr.elements}</span>
+                  ${tr.strongest ? `<span class="pey-pill">✨ Best Link: ${tr.strongest.c1.name}↔${tr.strongest.c2.name} (${tr.strongest.score}%)</span>` : ''}
+                  ${tr.watch ? `<span class="pey-pill">🧭 Watch: ${tr.watch.c1.name}↔${tr.watch.c2.name} (${tr.watch.score}%)</span>` : ''}
+                </div>
+                <p class="mut" style="font-size:0.83rem;margin:6px 0 0">
+                  <b>${S2('Smooth Group Years', 'சாதக ஆண்டுகள்')}:</b> ${tr.smoothYrs.length ? tr.smoothYrs.join(', ') : 'Mixed / Steady'} ·
+                  <b>${S2('Shared Caution', 'கவன ஆண்டுகள்')}:</b> ${tr.careYrs.length ? tr.careYrs.join(', ') : 'None in next 15 yrs'}
+                </p>
+              </div>`).join('')}
           </div>
         </section>`;
     }
 
-    // 2. Pairwise Harmony Matrix (Works for 2, 3, or 4 charts in Marriage, Business, or Family)
-    html += `
-      <section class="glass">
-        <div class="row" style="justify-content:space-between;flex-wrap:wrap">
-          <h2>🤝 ${S2(`Pairwise ${cmpPurpose.toUpperCase()} Harmony (${charts.length} Charts)`, `${charts.length} ஜாதக இணக்க அட்டவணை`)}</h2>
-          <span class="badge b-gold">Avg Synergy: ${res.avgPairScore}%</span>
-        </div>
-        <div class="grid2" style="margin-top:10px">
-          ${res.pairs.map((pr) => `<div class="subcard">
-            <div class="row" style="justify-content:space-between">
-              <strong>${pr.c1.name} ↔ ${pr.c2.name}</strong>
-              ${badgeHtml(pr.st, pr.score + '%', pr.score + '%')}
+    // 4. 4-Person Quad Group Analysis (Shown when 4 people are selected!)
+    if (quadSummary && (cmpComboFilter === 'all' || cmpComboFilter === 'quad')) {
+      html += `
+        <section class="glass">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+            <div>
+              <h2 style="margin:0">💠 ${S2('Full 4-Person Group Combination', 'நால்வர் முழு குழு சேர்க்கை')}</h2>
+              <p class="mut" style="margin:2px 0 0;font-size:0.86rem">${quadSummary.names}</p>
             </div>
-            <p class="mut">${E.S[pr.c1.MS]} × ${E.S[pr.c2.MS]}</p>
-            ${L2(`<ul style="padding-left:18px;margin:4px 0">${pr.notesEn.map((x) => `<li>${x}</li>`).join('')}</ul>`,
-                 `<ul style="padding-left:18px;margin:4px 0">${pr.notesTa.map((x) => `<li>${x}</li>`).join('')}</ul>`)}
-          </div>`).join('')}
-        </div>
-      </section>`;
+            ${badgeHtml(quadSummary.st, `4-Person Synergy: ${quadSummary.avgScore}%`, `நால்வர் இணக்கம்: ${quadSummary.avgScore}%`)}
+          </div>
+          <div class="pey-pills">
+            <span class="pey-pill">${quadSummary.elements}</span>
+            <span class="pey-pill">✨ Strongest Pair: ${quadSummary.strongest.c1.name} ↔ ${quadSummary.strongest.c2.name} (${quadSummary.strongest.score}%)</span>
+            <span class="pey-pill">🧭 Needs Most Care: ${quadSummary.watch.c1.name} ↔ ${quadSummary.watch.c2.name} (${quadSummary.watch.score}%)</span>
+          </div>
+          <p class="mut" style="margin-top:8px">
+            <b>${S2('Best Shared Years (All 4)', 'நால்வருக்கும் சிறந்த ஆண்டுகள்')}:</b> ${quadSummary.smoothYrs.length ? quadSummary.smoothYrs.join(', ') : 'Balanced'} ·
+            <b>${S2('Shared Sani-Caution Years', 'கூட்டு கவன ஆண்டுகள்')}:</b> ${quadSummary.careYrs.length ? quadSummary.careYrs.join(', ') : 'Clear in next 15 yrs'}
+          </p>
+        </section>`;
+    }
 
-    // 3. Dasha Overlap & Shared Transit Stress Timeline (Up to 100 Years from DOB)
+    // 5. All 2-Person Pairwise Harmony Matrix (Works for 2, 3, or 4 charts)
+    if (cmpComboFilter === 'all' || cmpComboFilter === 'pairs') {
+      html += `
+        <section class="glass">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+            <h2>🤝 ${S2(`All ${res.pairs.length} Pairwise ${cmpPurpose.toUpperCase()} Combinations (${n} Charts)`, `${n} ஜாதக இணை இணக்க அட்டவணை (${res.pairs.length} இணைகள்)`)}</h2>
+            <span class="badge b-gold">Avg Synergy: ${res.avgPairScore}%</span>
+          </div>
+          <div class="grid2" style="margin-top:10px">
+            ${res.pairs.map((pr) => `<div class="subcard">
+              <div class="row" style="justify-content:space-between">
+                <strong>${pr.c1.name} ↔ ${pr.c2.name}</strong>
+                ${badgeHtml(pr.st, pr.score + '%', pr.score + '%')}
+              </div>
+              <p class="mut">${E.S[pr.c1.MS]} × ${E.S[pr.c2.MS]}</p>
+              ${L2(`<ul style="padding-left:18px;margin:4px 0">${pr.notesEn.map((x) => `<li>${x}</li>`).join('')}</ul>`,
+                   `<ul style="padding-left:18px;margin:4px 0">${pr.notesTa.map((x) => `<li>${x}</li>`).join('')}</ul>`)}
+            </div>`).join('')}
+          </div>
+        </section>`;
+    }
+
+    // 6. Dasha Overlap & Shared Transit Stress Timeline (All N people columns!)
     const curYear = new Date().getFullYear();
     const cmpRows = cmpTimelineScope === 'upcoming' ? res.timeline.filter((row) => row.year >= curYear) : res.timeline;
     html += `
       <section class="glass">
         <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px">
-          <h2 style="margin:0">📆 ${S2(`Shared Dasha & Transit Timeline (${res.timelineStart}–${res.timelineEnd})`, `கூட்டு தசை & பெயர்ச்சி அட்டவணை (${res.timelineStart}–${res.timelineEnd})`)}</h2>
+          <h2 style="margin:0">📆 ${S2(`Shared Dasha & Transit Timeline — All ${n} People (${res.timelineStart}–${res.timelineEnd})`, `${n} பேரின் கூட்டு தசை & பெயர்ச்சி அட்டவணை (${res.timelineStart}–${res.timelineEnd})`)}</h2>
           <div class="seg" id="cmpScopeSeg">
             <button type="button" data-cs="all" class="${cmpTimelineScope === 'all' ? 'on' : ''}">All (${res.timelineStart}–${res.timelineEnd})</button>
             <button type="button" data-cs="upcoming" class="${cmpTimelineScope === 'upcoming' ? 'on' : ''}">${curYear} → ${res.timelineEnd}</button>
           </div>
         </div>
-        <p class="mut">${S2('Spot smooth expansion years vs. years where multiple partners/family members face Sani pressure together (up to 100 years from DOB).', 'குடும்பம் அல்லது வணிக கூட்டாளிகள் அனைவருக்கும் சாதகமான மற்றும் கவனமான ஆண்டுகளை 100 ஆண்டுகள் வரை ஒரே பார்வையில் காண்க.')}</p>
+        <p class="mut">${S2('Spot smooth expansion years vs. years where multiple members face Sani pressure together (up to 100 years from DOB).', 'குடும்பம் அல்லது வணிக கூட்டாளிகள் அனைவருக்கும் சாதகமான மற்றும் கவனமான ஆண்டுகளை 100 ஆண்டுகள் வரை ஒரே பார்வையில் காண்க.')}</p>
         <div class="tbl-wrap"><table class="jt">
           <thead><tr><th>Year</th><th>Group Climate</th>${charts.map((ch) => `<th>${ch.name}</th>`).join('')}</tr></thead>
           <tbody>${cmpRows.map((row) => `<tr${row.year === selYear ? ' style="background:var(--gold-soft)"' : ''}>
@@ -1712,6 +1995,26 @@
       </section>`;
 
     $('#cmpResults').innerHTML = html;
+    if ($('#cmpComboFilterSeg')) {
+      $('#cmpComboFilterSeg').onclick = (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        cmpComboFilter = b.dataset.cf;
+        renderCompareTab();
+      };
+    }
+    $$('[data-mpair]').forEach((btn) => {
+      btn.onclick = () => {
+        cmpActivePairIdx = +btn.dataset.mpair;
+        cmpPairSwapped = false;
+        renderCompareTab();
+      };
+    });
+    if ($('#swapActivePairBtn')) {
+      $('#swapActivePairBtn').onclick = () => {
+        cmpPairSwapped = !cmpPairSwapped;
+        renderCompareTab();
+      };
+    }
     if ($('#matchSysSeg')) {
       $('#matchSysSeg').onclick = (e) => {
         const b = e.target.closest('button');
@@ -2533,12 +2836,15 @@
       setTimeout(() => window.print(), 120);
     };
 
-    // Profile strip & actions
+    // Profile strip & actions (click to select, ✕ to delete inline, 🧹 Clear Cache)
     $('#profStrip').onclick = (e) => {
+      const del = e.target.closest('button[data-del-pid]');
+      if (del) { deleteProfileById(del.dataset.delPid); return; }
       const b = e.target.closest('button[data-pid]');
       if (b) selectProfile(b.dataset.pid);
     };
     $('#newProfBtn').onclick = () => openForm(null);
+    if ($('#clearCacheBtn')) $('#clearCacheBtn').onclick = clearAllCacheAndData;
     $('#addForCmpBtn').onclick = () => openForm(null);
     $('#cancelFormBtn').onclick = () => $('#formPanel').classList.add('hid');
     $('#editActiveBtn').onclick = () => {
@@ -2619,18 +2925,17 @@
       }
       const idx = profiles.findIndex((x) => x.id === id);
       if (idx >= 0) profiles[idx] = prof;
-      else profiles.push(prof);
+      else {
+        profiles.push(prof);
+        if (!cmpIds.includes(id) && cmpIds.length < 4) cmpIds.push(id);
+      }
       saveProfiles();
       selectProfile(id);
     };
 
     $('#delProfBtn').onclick = () => {
       const id = $('#fId').value;
-      if (!id || !confirm('Delete this saved profile from this device?')) return;
-      profiles = profiles.filter((x) => x.id !== id);
-      cmpIds = cmpIds.filter((x) => x !== id);
-      saveProfiles();
-      selectProfile(profiles[0] ? profiles[0].id : null);
+      if (id) deleteProfileById(id);
     };
 
     // Bottom nav
