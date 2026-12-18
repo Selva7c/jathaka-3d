@@ -110,7 +110,7 @@ window.JServices = (function () {
               <h4 style="margin:0;font-size:1.05rem">${E.NM[pIdx]} (${E.NMT[pIdx]})</h4>
               ${priBadge}
             </div>
-            ${ctx.subtitle ? `<p class="mut" style="font-size:0.8rem;margin:2px 0 0">${ctx.subtitle}</p>` : ''}
+            ${ctx.subtitle ? `<p class="mut ta-only" style="font-size:0.8rem;margin:2px 0 0">${ctx.subtitle}</p>` : ''}
             ${reasonHtml}
           </div>
         </div>
@@ -118,7 +118,7 @@ window.JServices = (function () {
           <div class="rem-cell">
             <div class="rem-cell-h">${svgIcon('shield', 'm', 'ico-care')} <strong><span class="lE">Practical Precautions</span><span class="lT">முன்னெச்சரிக்கை</span></strong></div>
             <ul class="rem-ul">
-              <li class="lE">${px.pre[0]}</li>
+              <li class="lE"><span class="tp">${px.pre[0]}</span><span class="ta">${E.NM[pIdx]} transit care: ${px.pre[0]}</span></li>
               <li class="lT">${px.pre[1]}</li>
               ${ctx.extraPreEn ? `<li class="lE"><b>For this period:</b> ${ctx.extraPreEn}</li>` : ''}
               ${ctx.extraPreTa ? `<li class="lT"><b>இந்த காலத்திற்கு:</b> ${ctx.extraPreTa}</li>` : ''}
@@ -126,9 +126,9 @@ window.JServices = (function () {
           </div>
           <div class="rem-cell">
             <div class="rem-cell-h">${svgIcon('lotus', 'm', 'ico-gold')} <strong><span class="lE">Mantra &amp; Deity Schedule</span><span class="lT">மந்திரம் &amp; வழிபாட்டு நாள்</span></strong></div>
-            <div class="rem-mantra">${mantraEn}</div>
-            <div class="rem-mantra lT" style="margin-top:4px">${mantraTa}</div>
-            <p class="rem-indent"><span class="lE"><b>Day &amp; Deity:</b> ${px.dy[0]} (Chant 11 or 108 times calmly)</span><span class="lT"><b>நாள் / தெய்வம்:</b> ${px.dy[1]} (11 அல்லது 108 முறை)</span></p>
+            <div class="rem-mantra ta-only">${mantraEn}</div>
+            <div class="rem-mantra lT ta-only" style="margin-top:4px">${mantraTa}</div>
+            <p class="rem-indent"><span class="lE"><b>Day &amp; Deity:</b> ${px.dy[0]} <span class="tp">(Spend 5 quiet minutes in prayer or gratitude)</span><span class="ta">(Japa: 11 or 108 recitations on ${px.dy[0].split(',')[0]})</span></span><span class="lT"><b>நாள் / தெய்வம்:</b> ${px.dy[1]}</span></p>
           </div>
           <div class="rem-cell">
             <div class="rem-cell-h">${svgIcon('charity', 'm', 'ico-good')} <strong><span class="lE">Charity (Daanam) &amp; Habit</span><span class="lT">தானம் &amp; நற்பழக்கம்</span></strong></div>

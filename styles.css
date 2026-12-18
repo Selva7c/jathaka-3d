@@ -72,10 +72,30 @@ button { cursor: pointer; }
 [data-l="en"] .lT { display: none !important; }
 [data-l="ta"] .lE { display: none !important; }
 [data-l="both"] span.lE + span.lT { margin-left: 0.4em; }
-[data-m="0"] .tp { display: none !important; }
-[data-m="1"] .ta { display: none !important; }
-[data-m="2"] .ta::before { content: "Jyotish: "; color: var(--gold); font-weight: 700; }
-[data-m="2"] .tp::before { content: "Plain: "; color: var(--acc); font-weight: 700; }
+/* Explanation Style: data-m="0" (Jyotish technical), data-m="1" (Plain everyday), data-m="2" (Both) */
+[data-m="0"] .tp, [data-m="0"] .tp-only { display: none !important; }
+[data-m="1"] .ta, [data-m="1"] .ta-only { display: none !important; }
+[data-m="2"] .ta, [data-m="2"] .tp { display: block; margin-top: 4px; }
+[data-m="2"] .ta::before {
+  content: "Jyotish "; display: inline-block; margin-right: 6px; padding: 1px 6px;
+  border-radius: 6px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.03em;
+  background: var(--gold-soft); color: var(--gold); border: 1px solid var(--gold);
+  vertical-align: 1px;
+}
+[data-m="2"] .tp::before {
+  content: "Plain "; display: inline-block; margin-right: 6px; padding: 1px 6px;
+  border-radius: 6px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.03em;
+  background: var(--acc-soft); color: var(--acc); border: 1px solid var(--acc);
+  vertical-align: 1px;
+}
+/* Active mode indicator pill on top bar for clear feedback */
+.mode-toast {
+  position: fixed; bottom: calc(var(--nav-h) + 14px); left: 50%; transform: translateX(-50%);
+  z-index: 95; padding: 7px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+  background: var(--ink); color: var(--card-solid); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  pointer-events: none; opacity: 0; transition: opacity 0.22s ease;
+}
+.mode-toast.show { opacity: 0.94; }
 
 .hid { display: none !important; }
 

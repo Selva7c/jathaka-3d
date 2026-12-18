@@ -16,6 +16,20 @@
   const L2 = (e, t, tag = 'div') => `<${tag} class="lE">${e}</${tag}><${tag} class="lT">${t}</${tag}>`;
   const S2 = (e, t) => L2(e, t, 'span');
   const both = (a, p) => `<span class="ta">${a}</span><span class="tp">${p}</span>`;
+  let toastTimer = null;
+  function showToast(msg) {
+    let el = $('#modeToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'modeToast';
+      el.className = 'mode-toast';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+  }
   const badgeHtml = (st, en, ta) => {
     const cls = st === 'good' || st === 'yes' ? 'b-good' : st === 'mixed' || st === 'mid' ? 'b-mixed' : 'b-care';
     const dot = st === 'good' || st === 'yes' ? '🟢' : st === 'mixed' || st === 'mid' ? '🟡' : '🔴';
@@ -352,20 +366,21 @@
           </div>
           ${SV.scoreGaugeSvg(per.score, 5, per.st)}
         </div>
-        <div class="pey-tag" style="color:var(--acc)">🌐 ${S2(`General · ${E.S[c.MS]} Rasi`, `பொது · ${E.ST[c.MS]} ராசி`)}</div>
-        <p style="font-weight:700;margin:0">${S2(item.info.t, item.info.tt)}</p>
-        <p class="mut" style="font-size:0.82rem">${S2(extraEn, extraTa)}</p>
+        <div class="pey-tag ta-only" style="color:var(--acc)">🌐 ${S2(`General · ${E.S[c.MS]} Rasi`, `பொது · ${E.ST[c.MS]} ராசி`)}</div>
+        <p style="font-weight:700;margin:0" class="ta-only">${S2(item.info.t, item.info.tt)}</p>
+        <p class="mut ta-only" style="font-size:0.82rem">${S2(extraEn, extraTa)}</p>
         <div class="home-per-bar">
           <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:4px">
             <span class="pey-tag" style="color:var(--gold);margin:0">⭐ ${S2(`Personal · ${c.name}`, `தனிப்பட்ட · ${c.name}`)}</span>
             ${starStr(per.score)}
           </div>
-          <div class="pey-pills" style="margin:2px 0">
+          <div class="pey-pills ta-only" style="margin:2px 0">
             <span class="pey-pill">Lagna ${E.ord(per.hLag)}</span>
             <span class="pey-pill">${per.binduLabelEn}</span>
             ${per.moorthi ? `<span class="pey-pill">${per.moorthi.en.split(' (')[0]}</span>` : ''}
           </div>
-          ${L2(`<p style="font-size:0.82rem;margin:0">${per.summaryEn}</p>`, `<p style="font-size:0.82rem;margin:0">${per.summaryTa}</p>`)}
+          <p style="font-size:0.83rem;margin:3px 0 0">${both(per.summaryEn, `${per.verdictEn} — ${item.info.e}`)}</p>
+          <p class="lT" style="font-size:0.82rem;margin:2px 0 0">${per.summaryTa}</p>
         </div>
       </div>`;
     };
@@ -375,15 +390,16 @@
         <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center">
           <div>
             <h2 style="margin:0">✨ ${S2(`Your Cosmic Weather ${focusLabelEn}`, focusLabelTa)}</h2>
-            <p class="mut" style="font-size:0.85rem;margin:4px 0 0">${S2(`${E.OR[dd[0]]} Mahadasha (ends ${E.ym(dd[6])}) · ${E.OR[dd[1]]} Antardasha (${E.ym(dd[3])}–${E.ym(dd[4])})`, `${E.NMT[E.pi(dd[0])]} தசை (${E.ym(dd[6])} வரை) · ${E.NMT[E.pi(dd[1])]} புக்தி`)}</p>
+            <p class="mut ta-only" style="font-size:0.85rem;margin:4px 0 0">${S2(`${E.OR[dd[0]]} Mahadasha (ends ${E.ym(dd[6])}) · ${E.OR[dd[1]]} Antardasha (${E.ym(dd[3])}–${E.ym(dd[4])})`, `${E.NMT[E.pi(dd[0])]} தசை (${E.ym(dd[6])} வரை) · ${E.NMT[E.pi(dd[1])]} புக்தி`)}</p>
           </div>
-          <span class="badge b-gold" style="background:rgba(21,17,38,0.68);color:#ffd24c">⏳ ${E.OR[dd[0]]} – ${E.OR[dd[1]]} – ${E.OR[dd[2]]}</span>
+          <span class="badge b-gold ta-only" style="background:rgba(21,17,38,0.68);color:#ffd24c">⏳ ${E.OR[dd[0]]} – ${E.OR[dd[1]]} – ${E.OR[dd[2]]}</span>
         </div>
-        <div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(21,17,38,0.58);border:1px solid rgba(255,210,76,0.28);font-size:0.85rem">
-          ${L2(
-            `<p style="margin:0;color:#f3effc"><b>Active Focus:</b> ${E.PKP[E.pi(dd[1])]} — primarily steering your <b>${E.ord(c.hs(E.pi(dd[1])))} house</b> (${E.TH[c.hs(E.pi(dd[1])) - 1]}).</p>`,
-            `<p style="margin:3px 0 0;color:#fde68a">உங்கள் <b>${c.hs(E.pi(dd[1]))}ஆம் வீடு</b> (${E.THT[c.hs(E.pi(dd[1])) - 1]}) தொடர்பான பலன்கள் முன்னணியில் இருக்கும்.</p>`
-          )}
+        <div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(21,17,38,0.58);border:1px solid rgba(255,210,76,0.28);font-size:0.85rem;color:#f3effc">
+          <div class="lE">${both(
+            `${E.OR[dd[0]]} MD / ${E.OR[dd[1]]} AD activates your ${E.ord(c.hs(E.pi(dd[1])))} house (${E.TH[c.hs(E.pi(dd[1])) - 1]}) through ${E.ym(dd[4])}.`,
+            `${E.PKP[E.pi(dd[1])]}. Main life focus right now: ${E.TH[c.hs(E.pi(dd[1])) - 1]}.`
+          )}</div>
+          <p class="lT" style="margin:3px 0 0;color:#fde68a">உங்கள் <b>${c.hs(E.pi(dd[1]))}ஆம் வீடு</b> (${E.THT[c.hs(E.pi(dd[1])) - 1]}) தொடர்பான பலன்கள் முன்னணியில் இருக்கும்.</p>
         </div>
       </div>
       <div class="grid3">
@@ -463,12 +479,12 @@
           <strong>${S2('Life Areas Outlook', 'வாழ்க்கை துறை மதிப்பீடு')}</strong>
           <div class="mt">${avg.map((v, j) => `<span>${E.AIC[j]} ${E.MT[j]}</span><u style="--v:${v.toFixed(1)}"></u>`).join('')}</div>
         </div>
-        <div class="subcard">
+        <div class="subcard ta-only">
           <strong>${S2('Dasha Periods in ' + y, y + ' தசா புக்திகள்')}</strong>
           <ul class="tl-list">${segs.slice(0, 6).map((s) => `<li><b>${E.ym(s.t)}</b>: ${E.OR[s.d[0]]} – ${E.OR[s.d[1]]} – ${E.OR[s.d[2]]}</li>`).join('')}</ul>
         </div>
       </div>
-      ${evs.length ? `<div class="subcard" style="margin-top:10px"><strong>${S2('Major Planetary Sign Changes in ' + y, y + ' முக்கிய பெயர்ச்சிகள்')}</strong><ul class="tl-list">${evs.map((e) => `<li><b>${E.dtxt(e[0])}</b>: ${S2(e[1], e[2])}</li>`).join('')}</ul></div>` : ''}`;
+      ${evs.length ? `<div class="subcard ta-only" style="margin-top:10px"><strong>${S2('Major Planetary Sign Changes in ' + y, y + ' முக்கிய பெயர்ச்சிகள்')}</strong><ul class="tl-list">${evs.map((e) => `<li><b>${E.dtxt(e[0])}</b>: ${S2(e[1], e[2])}</li>`).join('')}</ul></div>` : ''}`;
   }
 
   function renderMonthPred() {
@@ -691,8 +707,11 @@
           <h3 style="margin:0">${a[0]} ${S2(a[1], a[2])}</h3>
           ${badgeHtml(st, `Period ${starStr(ps)}`, `இந்த காலம் ${starStr(ps)}`)}
         </div>
-        ${L2(`<p>${a[5]}</p><p><b>Natal Promise:</b> ${starStr(ns)} (Key houses: ${a[3].map(E.ord).join(', ')}; Karakas: ${a[4].map((p) => E.NM[p]).join(', ')}).</p><p><b>Practical Advice:</b> ${a[7]}</p>`,
-             `<p>${a[6]}</p><p><b>பிறப்பு பலம்:</b> ${starStr(ns)} (முக்கிய வீடுகள்: ${a[3].map(E.ordT).join(', ')}; காரகர்: ${a[4].map((p) => E.NMT[p]).join(', ')}).</p><p><b>நடைமுறை ஆலோசனை:</b> ${a[8]}</p>`)}
+        <div class="lE">${both(
+          `Natal Rating ${starStr(ns)} · Key Houses: ${a[3].map(E.ord).join(', ')} · Karakas: ${a[4].map((p) => E.NM[p]).join(', ')}.`,
+          `${a[5]} Practical advice: ${a[7]}`
+        )}</div>
+        ${L2('', `<p>${a[6]}</p><p><b>பிறப்பு பலம்:</b> ${starStr(ns)} <span class="ta-only">(முக்கிய வீடுகள்: ${a[3].map(E.ordT).join(', ')}; காரகர்: ${a[4].map((p) => E.NMT[p]).join(', ')})</span>.</p><p><b>நடைமுறை ஆலோசனை:</b> ${a[8]}</p>`)}
       </div>`;
   }
 
@@ -738,7 +757,7 @@
 
     // Yogas & Doshas
     $('#yogasGrid').innerHTML = c.yogas.length
-      ? c.yogas.map(([k, why]) => `<div class="subcard"><h3 style="margin:0 0 4px">✨ ${S2(E.YT[k][0], E.YT[k][1])}</h3><p class="mut" style="font-size:0.84rem">${why}</p>${L2(`<p>${E.YT[k][2]}</p>`, `<p>${E.YT[k][3]}</p>`)}</div>`).join('')
+      ? c.yogas.map(([k, why]) => `<div class="subcard"><h3 style="margin:0 0 4px">✨ ${S2(E.YT[k][0], E.YT[k][1])}</h3><div class="lE">${both(why, E.YT[k][2])}</div><p class="lT" style="margin:4px 0 0">${E.YT[k][3]}</p></div>`).join('')
       : `<div class="subcard"><p>No major classical Yogas matched the standard checklist; subtle planetary yogas may still exist.</p></div>`;
 
     // Personal Jyotish Essentials & Jaimini Chara Karakas
@@ -779,7 +798,7 @@
           <div class="sav-bar-bg"><div class="sav-bar-fill" style="width:${pct}%"></div></div>
         </div>`;
       }).join('');
-      const bavTable = `<details class="drawer" style="margin-top:8px">
+      const bavTable = `<details class="drawer ta-only" style="margin-top:8px">
         <summary>📋 ${S2('View Full Bhinna Ashtakavarga (BAV) Table by Planet', 'கிரக வாரியான பின்ன அஷ்டகவர்க்க அட்டவணை')}</summary>
         <div class="tbl-wrap" style="margin-top:8px"><table class="jt">
           <thead><tr><th>Graha</th>${E.S.map((s) => `<th>${s.slice(0, 3)}</th>`).join('')}<th>Total</th></tr></thead>
@@ -874,21 +893,23 @@
               <span class="pey-tag">🌐 ${S2(`General · ${E.S[c.MS]} Rasi`, `பொது · ${E.ST[c.MS]} ராசி`)}</span>
               ${badgeHtml(v.info.st, v.info.t, v.info.tt)}
             </div>
-            ${L2(`<p style="margin:4px 0 0">${extraGenEn}${v.info.e}</p>`, `<p style="margin:4px 0 0">${extraGenTa}${v.info.ta}</p>`)}
+            <div class="lE" style="margin-top:4px">${both(`${extraGenEn}${v.info.t}.`, v.info.e)}</div>
+            <p class="lT" style="margin:4px 0 0">${extraGenTa}${v.info.ta}</p>
           </div>
           <div class="pey-box pey-per">
             <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:4px">
               <span class="pey-tag">⭐ ${S2(`Personal · ${c.name}`, `தனிப்பட்ட · ${c.name}`)}</span>
               <span>${starStr(per.score)} ${badgeHtml(per.st, per.verdictEn, per.verdictTa)}</span>
             </div>
-            <div class="pey-pills">
+            <div class="pey-pills ta-only">
               <span class="pey-pill">🏠 Lagna ${E.ord(per.hLag)} (${per.lagThemeEn.split(',')[0]})</span>
               <span class="pey-pill">📊 ${per.binduLabelEn}</span>
               ${per.moorthi ? `<span class="pey-pill">🏅 ${S2(per.moorthi.en, per.moorthi.ta)}</span>` : ''}
               <span class="pey-pill">⏳ ${per.mdName}–${per.adName}</span>
               ${per.natalHits.length ? `<span class="pey-pill">🎯 Over Natal ${per.natalHits.join(', ')}</span>` : ''}
             </div>
-            ${L2(`<p style="margin:4px 0 0">${per.summaryEn}</p>`, `<p style="margin:4px 0 0">${per.summaryTa}</p>`)}
+            <div class="lE" style="margin-top:4px">${both(per.summaryEn, `${per.verdictEn} — focus area for you: ${per.lagThemeEn}. ${per.binduStrong ? 'Your birth chart gives strong support and cushioning.' : per.binduLow ? 'Steady patience and planning serve you best here.' : 'Consistent effort brings balanced results.'}`)}</div>
+            <p class="lT" style="margin:4px 0 0">${per.summaryTa}</p>
           </div>
         </div>`;
     };
@@ -2437,20 +2458,50 @@
   }
 
   function bindEvents() {
-    // Top bar toggles
+    // Top bar toggles (with localStorage persistence & tactile confirmation)
+    const applyPrefs = () => {
+      try {
+        const l = localStorage.getItem('jathaka3d_lang');
+        const m = localStorage.getItem('jathaka3d_mode');
+        const th = localStorage.getItem('jathaka3d_theme');
+        if (l && ['en', 'ta', 'both'].includes(l)) {
+          document.body.dataset.l = l;
+          $$('#langSeg button').forEach((x) => x.classList.toggle('on', x.dataset.l === l));
+        }
+        if (m && ['0', '1', '2'].includes(m)) {
+          document.body.dataset.m = m;
+          $$('#modeSeg button').forEach((x) => x.classList.toggle('on', x.dataset.m === m));
+        }
+        if (th && ['light', 'dark'].includes(th)) {
+          document.documentElement.dataset.theme = th;
+        }
+      } catch (_) {}
+    };
+    applyPrefs();
+
     $('#langSeg').onclick = (e) => {
       const b = e.target.closest('button'); if (!b) return;
       document.body.dataset.l = b.dataset.l;
       $$('#langSeg button').forEach((x) => x.classList.toggle('on', x === b));
+      try { localStorage.setItem('jathaka3d_lang', b.dataset.l); } catch (_) {}
+      showToast(b.dataset.l === 'en' ? 'Language: English' : b.dataset.l === 'ta' ? 'மொழி: தமிழ்' : 'Language: English + தமிழ்');
     };
     $('#modeSeg').onclick = (e) => {
       const b = e.target.closest('button'); if (!b) return;
       document.body.dataset.m = b.dataset.m;
       $$('#modeSeg button').forEach((x) => x.classList.toggle('on', x === b));
+      try { localStorage.setItem('jathaka3d_mode', b.dataset.m); } catch (_) {}
+      const labels = {
+        '1': 'Plain Mode — Everyday, jargon-free guidance',
+        '0': 'Jyotish Mode — Classical Vedic terms, houses & bindus',
+        '2': 'Both Mode — Jyotish + Plain side-by-side'
+      };
+      showToast(labels[b.dataset.m] || 'Display mode updated');
     };
     $('#themeBtn').onclick = () => {
       const root = document.documentElement;
       root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('jathaka3d_theme', root.dataset.theme); } catch (_) {}
     };
     $('#sharePdfBtn').onclick = () => generateAndSharePdf(null);
     $('#closeShareModal').onclick = closeShareModal;
