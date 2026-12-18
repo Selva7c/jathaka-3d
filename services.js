@@ -283,20 +283,20 @@ window.JServices = (function () {
     return `
       <div class="rem-wrap">
         <div class="hero-banner hero-temple">
-          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center">
-            <div class="row" style="gap:12px;align-items:center">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:center">
+            <div class="row" style="gap:14px;align-items:center">
               ${svgIcon('temple', 'l', 'ico-gold')}
               <div>
-                <h2 style="margin:0"><span class="lE">Personal Remedies &amp; Temples for ${periodTitleEn}</span><span class="lT">${periodTitleEn} தனிப்பட்ட பரிகாரங்கள் &amp; கோயில்கள்</span></h2>
-                <p class="mut" style="font-size:0.83rem;margin:3px 0 0"><span class="lE">Tailored to ${chart.name}'s ${E.S[chart.LS]} Lagna, active ${E.OR[dd[0]]}–${E.OR[dd[1]]} Dasha &amp; ${periodTitleEn} transits — sorted by priority.</span><span class="lT">${chart.name} (${E.ST[chart.LS]} லக்னம்) மற்றும் ${periodTitleEn} தசா–பெயர்ச்சிக்கு ஏற்ப முன்னுரிமை வாரியாக உருவாக்கப்பட்டது.</span></p>
+                <span class="eyebrow" style="margin-bottom:3px">✦ SACRED REMEDIES &amp; TEMPLES ✦</span>
+                <h2 style="margin:0"><span class="lE">Personal Remedies for ${periodTitleEn}</span><span class="lT">${periodTitleEn} தனிப்பட்ட பரிகாரங்கள்</span></h2>
+                <p class="mut" style="font-size:0.84rem;margin:4px 0 0"><span class="lE">${chart.name} · ${E.S[chart.LS]} Lagna · ${E.OR[dd[0]]}–${E.OR[dd[1]]} Dasha</span><span class="lT">${chart.name} · ${E.ST[chart.LS]} லக்னம் · ${periodTitleEn}</span></p>
               </div>
             </div>
-            <span class="badge b-gold" style="background:rgba(21,17,38,0.65);color:#ffd24c">🛕 ${periodTitleEn}</span>
+            <span class="badge b-gold" style="background:rgba(10,12,19,0.72);color:#f8dda0">🛕 ${periodTitleEn}</span>
           </div>
         </div>
         ${dailyBanner}${monthBanner}
         <div class="rem-stack">${cards.join('')}</div>
-        <p class="mut" style="font-size:0.78rem;margin-top:10px">${E.DISC[0]} ${E.DISC[1]}</p>
       </div>`;
   }
 

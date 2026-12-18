@@ -387,19 +387,20 @@
 
     $('#homeSummary').innerHTML = `
       <div class="hero-banner hero-cosmos">
-        <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center">
+        <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:center">
           <div>
-            <h2 style="margin:0">✨ ${S2(`Your Cosmic Weather ${focusLabelEn}`, focusLabelTa)}</h2>
-            <p class="mut ta-only" style="font-size:0.85rem;margin:4px 0 0">${S2(`${E.OR[dd[0]]} Mahadasha (ends ${E.ym(dd[6])}) · ${E.OR[dd[1]]} Antardasha (${E.ym(dd[3])}–${E.ym(dd[4])})`, `${E.NMT[E.pi(dd[0])]} தசை (${E.ym(dd[6])} வரை) · ${E.NMT[E.pi(dd[1])]} புக்தி`)}</p>
+            <span class="eyebrow">✦ PERSONAL CELESTIAL FORECAST ✦</span>
+            <h2 style="margin:0">${S2(`Your Cosmic Weather ${focusLabelEn}`, focusLabelTa)}</h2>
+            <p class="mut ta-only" style="font-size:0.86rem;margin:6px 0 0">${S2(`${E.OR[dd[0]]} Mahadasha (ends ${E.ym(dd[6])}) · ${E.OR[dd[1]]} Antardasha (${E.ym(dd[3])}–${E.ym(dd[4])})`, `${E.NMT[E.pi(dd[0])]} தசை (${E.ym(dd[6])} வரை) · ${E.NMT[E.pi(dd[1])]} புக்தி`)}</p>
           </div>
-          <span class="badge b-gold ta-only" style="background:rgba(21,17,38,0.68);color:#ffd24c">⏳ ${E.OR[dd[0]]} – ${E.OR[dd[1]]} – ${E.OR[dd[2]]}</span>
+          <span class="badge b-gold ta-only" style="background:rgba(10,12,19,0.75);color:#f8dda0">⏳ ${E.OR[dd[0]]} – ${E.OR[dd[1]]} – ${E.OR[dd[2]]}</span>
         </div>
-        <div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(21,17,38,0.58);border:1px solid rgba(255,210,76,0.28);font-size:0.85rem;color:#f3effc">
+        <div style="margin-top:14px;padding:12px 16px;border-radius:14px;background:rgba(10,12,19,0.62);border:1px solid rgba(232,190,108,0.28);font-size:0.88rem;color:#f5f1e8">
           <div class="lE">${both(
             `${E.OR[dd[0]]} MD / ${E.OR[dd[1]]} AD activates your ${E.ord(c.hs(E.pi(dd[1])))} house (${E.TH[c.hs(E.pi(dd[1])) - 1]}) through ${E.ym(dd[4])}.`,
             `${E.PKP[E.pi(dd[1])]}. Main life focus right now: ${E.TH[c.hs(E.pi(dd[1])) - 1]}.`
           )}</div>
-          <p class="lT" style="margin:3px 0 0;color:#fde68a">உங்கள் <b>${c.hs(E.pi(dd[1]))}ஆம் வீடு</b> (${E.THT[c.hs(E.pi(dd[1])) - 1]}) தொடர்பான பலன்கள் முன்னணியில் இருக்கும்.</p>
+          <p class="lT" style="margin:4px 0 0;color:#f8dda0">உங்கள் <b>${c.hs(E.pi(dd[1]))}ஆம் வீடு</b> (${E.THT[c.hs(E.pi(dd[1])) - 1]}) தொடர்பான பலன்கள் முன்னணியில் இருக்கும்.</p>
         </div>
       </div>
       <div class="grid3">
@@ -835,7 +836,7 @@
   /* ========================================================================
      TAB 3: PEYARCHI (Sade Sati/Sani, Guru, Rahu-Ketu — 100 Years from DOB)
      ======================================================================== */
-  function renderRemedyDrawer(planetIdx, transit) {
+  function renderRemedyDrawer(planetIdx, transit, isOpen = true) {
     const c = activeChart;
     const periodLabel = predMode === 0 ? `${selYear}` : predMode === 1 ? `${E.MO[selMonth]} ${selYear}` : `${selDay} ${E.MO[selMonth]} ${selYear}`;
     const ctx = transit ? {
@@ -846,19 +847,18 @@
       extraPreEn: `Stay attentive around ${E.TH[transit.hLag - 1]} during ${transit.personal.mdName}–${transit.personal.adName} Dasha.`,
       extraPreTa: `${transit.personal.mdTa}–${transit.personal.adTa} காலத்தில் ${E.THT[transit.hLag - 1]} விஷயங்களில் கவனம் தேவை.`
     } : {};
-    return `<details class="drawer" open style="margin-top:12px">
-      <summary>${SV.svgIcon('temple', 'm', 'ico-gold')} ${S2(`Personal Remedies, Precautions & Temples for ${E.NM[planetIdx]} (${periodLabel})`, `${E.NMT[planetIdx]} தனிப்பட்ட பரிகாரம், முன்னெச்சரிக்கை & கோயில்கள் (${periodLabel})`)}</summary>
-      <div class="hero-banner hero-temple" style="margin:10px 0 10px;padding:13px 16px">
+    return `<details class="drawer"${isOpen ? ' open' : ''} style="margin-top:16px">
+      <summary>${SV.svgIcon('temple', 'm', 'ico-gold')} ${S2(`Personal Remedies & Sacred Temples — ${E.NM[planetIdx]} (${periodLabel})`, `${E.NMT[planetIdx]} தனிப்பட்ட பரிகாரம் & கோயில்கள் (${periodLabel})`)}</summary>
+      <div class="hero-banner hero-temple" style="margin:14px 0;padding:16px 20px">
         <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
           <div>
-            <h3 style="margin:0;font-size:1rem">🛕 ${S2(`${E.NM[planetIdx]} Personal Remedies & Sacred Temples`, `${E.NMT[planetIdx]} தனிப்பட்ட பரிகாரம் & கோயில்கள்`)}</h3>
-            <p class="mut" style="font-size:0.78rem;margin:2px 0 0">${S2(`Tailored to ${c.name}'s ${periodLabel} transit — tap any temple to open Google Maps.`, `${periodLabel} பெயர்ச்சிக்கு ஏற்ப — கோயில்களை Google Maps-இல் காண தட்டவும்.`)}</p>
+            <span class="eyebrow" style="margin-bottom:2px">✦ PERIOD REMEDY · ${periodLabel} ✦</span>
+            <h3 style="margin:0;font-size:1.05rem">${S2(`${E.NM[planetIdx]} Guidance & Temples`, `${E.NMT[planetIdx]} பரிகாரம் & கோயில்கள்`)}</h3>
           </div>
-          <span class="badge b-gold" style="background:rgba(21,17,38,0.68);color:#ffd24c">${periodLabel}</span>
+          <span class="badge b-gold" style="background:rgba(10,12,19,0.72);color:#f8dda0">📍 Tap temples for Maps</span>
         </div>
       </div>
       <div>${SV.buildPlanetRemedyCard(planetIdx, ctx)}</div>
-      <p class="mut" style="font-size:0.78rem;margin-top:8px">${E.DISC[0]} ${E.DISC[1]}</p>
     </details>`;
   }
 
@@ -871,18 +871,6 @@
       const y = Math.floor(a), mo = Math.floor((a - y) * 12);
       return `${y}y ${mo}m`;
     };
-
-    const legendBar = `
-      <div class="pey-legend">
-        <div class="pey-leg-item pey-leg-gen">
-          <div class="pey-tag" style="color:var(--acc);margin-bottom:2px">🌐 ${S2(`General · Moon Sign (${E.S[c.MS]} Rasi)`, `பொது · சந்திர ராசி (${E.ST[c.MS]})`)}</div>
-          <span class="mut">${S2('Standard Gochar results that apply to everyone born in your Moon Rasi.', 'உங்கள் ராசியில் பிறந்த அனைவருக்கும் பொதுவான கோச்சார பலன்.')}</span>
-        </div>
-        <div class="pey-leg-item pey-leg-per">
-          <div class="pey-tag" style="color:var(--gold);margin-bottom:2px">⭐ ${S2(`Personal · ${c.name} (${E.S[c.LS]} Lagna)`, `தனிப்பட்ட · ${c.name} (${E.ST[c.LS]} லக்னம்)`)}</div>
-          <span class="mut">${S2('Tailored to your exact birth chart: Lagna house, Ashtakavarga bindus, Moorthi, natal planets & running Dasha.', 'உங்கள் லக்ன வீடு, அஷ்டகவர்க்கம், மூர்த்தி, பிறப்பு கிரகங்கள் மற்றும் தசா-புக்தியைக் கொண்டு தனிப்பட்ட முறையில் கணிக்கப்பட்டது.')}</span>
-        </div>
-      </div>`;
 
     const renderDualPeyarchiBody = (v, extraGenEn = '', extraGenTa = '') => {
       const per = v.personal;
@@ -978,25 +966,24 @@
 
       const saniRows = filterList(py.sani);
       $('#peyarchiContent').innerHTML = `
-        ${legendBar}
-        <div class="subcard now" style="margin-bottom:12px">
-          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
-            <div class="row" style="gap:10px;align-items:center">
-              ${SV.planetEmblemSvg(6, 48)}
+        <div class="subcard now" style="margin-bottom:16px">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center">
+            <div class="row" style="gap:12px;align-items:center">
+              ${SV.planetEmblemSvg(6, 50)}
               <div>
                 <h3 style="margin:0">${S2(`${viewingNow ? 'Current' : selYear} Sani Peyarchi: ${E.S[cur.sign]} until ${E.dtxt(cur.b)}`, `${viewingNow ? 'தற்போதைய' : selYear} சனி பெயர்ச்சி: ${E.ST[cur.sign]} (${E.dtxt(cur.b)} வரை)`)}</h3>
-                <span class="badge b-gold" style="margin-top:4px">${focusBadge}</span>
+                <span class="badge b-gold" style="margin-top:5px">${focusBadge}</span>
               </div>
             </div>
             ${SV.scoreGaugeSvg(cur.personal.score, 5, cur.personal.st)}
           </div>
           ${renderDualPeyarchiBody(cur, `Saturn in <b>${E.S[cur.sign]}</b> (${E.ord(cur.hMoon)} from Moon ${E.S[c.MS]}). `, `சனி <b>${E.LOC[cur.sign]}</b> (${cur.hMoon}ஆம் இடம்). `)}
         </div>
-        ${renderRemedyDrawer(6, cur)}
-        <h3 style="margin-top:16px">${S2('Sade Sati (Ezharai Sani) Life Timeline (Age 0–100)', 'ஏழரை சனி வாழ்க்கை கால வரிசை (வயது 0–100)')}</h3>
+        ${renderRemedyDrawer(6, cur, true)}
+        <h3 style="margin-top:20px">${S2('Sade Sati (Ezharai Sani) Life Timeline (Age 0–100)', 'ஏழரை சனி வாழ்க்கை கால வரிசை (வயது 0–100)')}</h3>
         <div class="sb">${barSegs}<u style="left:${na}%"></u></div>
         <div class="sk"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div>
-        <details class="master-acc" style="margin-top:10px">
+        <details class="master-acc" style="margin-top:12px">
           <summary class="master-acc-sum">
             <span class="row" style="gap:10px"><span class="master-chev">▸</span><span>⛓️ ${S2(`Sade Sati 3-Phase Cycle Details (${py.sadeSati.length} Life Cycles)`, `ஏழரை சனி சுழற்சி விவரங்கள் (${py.sadeSati.length} சுழற்சிகள்)`)}</span></span>
             <span class="badge b-info">Tap to Expand</span>
@@ -1017,21 +1004,20 @@
       const cur = findAtFocus(py.guru);
       const guruRows = filterList(py.guru);
       $('#peyarchiContent').innerHTML = `
-        ${legendBar}
-        <div class="subcard now" style="margin-bottom:12px">
-          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
-            <div class="row" style="gap:10px;align-items:center">
-              ${SV.planetEmblemSvg(4, 48)}
+        <div class="subcard now" style="margin-bottom:16px">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center">
+            <div class="row" style="gap:12px;align-items:center">
+              ${SV.planetEmblemSvg(4, 50)}
               <div>
                 <h3 style="margin:0">${S2(`${viewingNow ? 'Current' : selYear} Guru Peyarchi: ${E.S[cur.sign]} until ${E.dtxt(cur.b)}`, `${viewingNow ? 'தற்போதைய' : selYear} குரு பெயர்ச்சி: ${E.ST[cur.sign]} (${E.dtxt(cur.b)} வரை)`)}</h3>
-                <span class="badge b-gold" style="margin-top:4px">${focusBadge}</span>
+                <span class="badge b-gold" style="margin-top:5px">${focusBadge}</span>
               </div>
             </div>
             ${SV.scoreGaugeSvg(cur.personal.score, 5, cur.personal.st)}
           </div>
           ${renderDualPeyarchiBody(cur, `Jupiter in <b>${E.S[cur.sign]}</b> (${E.ord(cur.hMoon)} from Moon; aspects ${cur.aspects.map(E.ord).join(', ')}). `, `குரு <b>${E.LOC[cur.sign]}</b> (${cur.hMoon}ஆம் இடம்; பார்வை ${cur.aspects.map(E.ordT).join(', ')}). `)}
         </div>
-        ${renderRemedyDrawer(4, cur)}
+        ${renderRemedyDrawer(4, cur, true)}
         <details class="master-acc" id="masterPeyarchiAcc">
           <summary class="master-acc-sum">
             <span class="row" style="gap:10px"><span class="master-chev">▸</span><span>🗓️ ${S2(`Full 100-Year Guru Peyarchi Timeline (${py.startYear}–${py.endYear} · ${guruRows.length} Transits)`, `முழு 100 ஆண்டு குரு பெயர்ச்சி அட்டவணை (${py.startYear}–${py.endYear} · ${guruRows.length} பெயர்ச்சிகள்)`)}</span></span>
@@ -1046,22 +1032,21 @@
       const cur = findAtFocus(py.rahuKetu);
       const rkRows = filterList(py.rahuKetu);
       $('#peyarchiContent').innerHTML = `
-        ${legendBar}
-        <div class="subcard now" style="margin-bottom:12px">
-          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
-            <div class="row" style="gap:10px;align-items:center">
-              ${SV.planetEmblemSvg(7, 48)}
+        <div class="subcard now" style="margin-bottom:16px">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center">
+            <div class="row" style="gap:12px;align-items:center">
+              ${SV.planetEmblemSvg(7, 50)}
               <div>
                 <h3 style="margin:0">${S2(`${viewingNow ? 'Current' : selYear} Rahu–Ketu: ${E.S[cur.sign]} / ${E.S[cur.ketuSign]} until ${E.dtxt(cur.b)}`, `${viewingNow ? 'தற்போதைய' : selYear} ராகு–கேது: ${E.ST[cur.sign]} / ${E.ST[cur.ketuSign]} (${E.dtxt(cur.b)} வரை)`)}</h3>
-                <span class="badge b-gold" style="margin-top:4px">${focusBadge}</span>
+                <span class="badge b-gold" style="margin-top:5px">${focusBadge}</span>
               </div>
             </div>
             ${SV.scoreGaugeSvg(cur.personal.score, 5, cur.personal.st)}
           </div>
           ${renderDualPeyarchiBody(cur, `Rahu in <b>${E.S[cur.sign]}</b> (${E.ord(cur.hMoon)}) · Ketu in <b>${E.S[cur.ketuSign]}</b> (${E.ord(cur.ketuHMoon)}). `, `ராகு <b>${E.LOC[cur.sign]}</b> (${cur.hMoon}) · கேது <b>${E.LOC[cur.ketuSign]}</b> (${cur.ketuHMoon}). `)}
         </div>
-        ${renderRemedyDrawer(7, cur)}
-        ${renderRemedyDrawer(8, cur)}
+        ${renderRemedyDrawer(7, cur, true)}
+        ${renderRemedyDrawer(8, cur, false)}
         <details class="master-acc" id="masterPeyarchiAcc">
           <summary class="master-acc-sum">
             <span class="row" style="gap:10px"><span class="master-chev">▸</span><span>🗓️ ${S2(`Full 100-Year Rahu–Ketu Timeline (${py.startYear}–${py.endYear} · ${rkRows.length} Transits)`, `முழு 100 ஆண்டு ராகு–கேது அட்டவணை (${py.startYear}–${py.endYear} · ${rkRows.length} பெயர்ச்சிகள்)`)}</span></span>
@@ -2707,6 +2692,95 @@
     };
   }
 
+  /* ---------- Living Celestial Starfield & Golden Stardust Animation ---------- */
+  function initCosmicStarfield() {
+    const cv = $('#cosmicBg');
+    if (!cv || !cv.getContext) return;
+    const ctx = cv.getContext('2d');
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let W = 0, H = 0, dpr = 1;
+    let stars = [];
+    let shooter = null;
+
+    const resize = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      cv.width = Math.floor(W * dpr);
+      cv.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const count = Math.min(95, Math.max(48, Math.floor((W * H) / 14500)));
+      stars = Array.from({ length: count }, (_, i) => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: i % 5 === 0 ? 1.5 + Math.random() * 1.1 : 0.65 + Math.random() * 0.95,
+        gold: i % 3 === 0,
+        a: 0.25 + Math.random() * 0.6,
+        spd: 0.008 + Math.random() * 0.018,
+        ph: Math.random() * Math.PI * 2,
+        vy: -0.04 - Math.random() * 0.08
+      }));
+    };
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+
+    let frame = 0;
+    const draw = () => {
+      if (document.hidden) {
+        if (!reduced) requestAnimationFrame(draw);
+        return;
+      }
+      ctx.clearRect(0, 0, W, H);
+      frame++;
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        s.ph += s.spd;
+        s.y += s.vy;
+        if (s.y < -4) { s.y = H + 4; s.x = Math.random() * W; }
+        const alpha = Math.max(0.08, s.a * (0.55 + 0.45 * Math.sin(s.ph)));
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = s.gold ? `rgba(240, 200, 120, ${alpha.toFixed(3)})` : `rgba(236, 232, 248, ${alpha.toFixed(3)})`;
+        ctx.fill();
+        if (s.gold && s.r > 1.7) {
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r * 3.1, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(232, 190, 108, ${(alpha * 0.14).toFixed(3)})`;
+          ctx.fill();
+        }
+      }
+
+      // Subtle occasional shooting star
+      if (!reduced && !shooter && frame % 420 === 0 && Math.random() < 0.7) {
+        shooter = {
+          x: W * (0.15 + Math.random() * 0.7),
+          y: H * (0.05 + Math.random() * 0.3),
+          vx: 5.5 + Math.random() * 3,
+          vy: 2.2 + Math.random() * 1.5,
+          life: 1
+        };
+      }
+      if (shooter) {
+        const g = ctx.createLinearGradient(shooter.x, shooter.y, shooter.x - shooter.vx * 14, shooter.y - shooter.vy * 14);
+        g.addColorStop(0, `rgba(248, 221, 160, ${(shooter.life * 0.85).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(248, 221, 160, 0)');
+        ctx.strokeStyle = g;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(shooter.x, shooter.y);
+        ctx.lineTo(shooter.x - shooter.vx * 14, shooter.y - shooter.vy * 14);
+        ctx.stroke();
+        shooter.x += shooter.vx;
+        shooter.y += shooter.vy;
+        shooter.life -= 0.024;
+        if (shooter.life <= 0) shooter = null;
+      }
+
+      if (!reduced) requestAnimationFrame(draw);
+    };
+    draw();
+  }
+
   /* ---------- PWA Service Worker Registration ---------- */
   function registerSW() {
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
@@ -2715,6 +2789,7 @@
   }
 
   /* ---------- Boot ---------- */
+  initCosmicStarfield();
   initFormOptions();
   loadProfiles();
   bindEvents();
