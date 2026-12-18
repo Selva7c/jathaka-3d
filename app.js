@@ -31,6 +31,7 @@
   let chartStyle = 0; // 0=South, 1=North
   let chartVar = 0;   // 0=D1, 1=Chandra, 2=D9, 3=D10
   let peyarchiSub = 'sani';
+  let peyarchiScope = 'all'; // 'all' (100 yrs) | 'upcoming' (now to +100)
   let predMode = 0;   // 0=Year, 1=Month, 2=Day
   let selYear = new Date().getFullYear();
   let selMonth = new Date().getMonth();
@@ -40,7 +41,9 @@
   let cmpIds = [];
   let cmpPurpose = 'marriage';
   let cmpMatchSys = 'both'; // 'south' | 'north' | 'both'
+  let cmpTimelineScope = 'all'; // 'all' | 'upcoming'
   let lastCompareResult = null;
+  const LEGACY_DEMO_IDS = new Set(['demo_1', 'demo_2', 'demo_3']);
 
   /* ---------- 14 Life Areas Data ---------- */
   const AREAS = [
@@ -67,24 +70,16 @@
       profiles = raw ? JSON.parse(raw) : [];
     } catch (_) { profiles = []; }
     if (!Array.isArray(profiles)) profiles = [];
+    // Purge any previously saved legacy demo profiles so only user-entered profiles remain
+    const cleaned = profiles.filter((p) => p && !LEGACY_DEMO_IDS.has(p.id));
+    if (cleaned.length !== profiles.length) {
+      profiles = cleaned;
+      saveProfiles();
+    }
   }
 
   function saveProfiles() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles)); } catch (_) {}
-  }
-
-  function loadDemoFamily() {
-    const demos = [
-      { id: 'demo_1', name: 'Arun (Demo)', gender: 'male', dob: '1991-06-14', tob: '07:35', place: 'Sathyamangalam, Tamil Nadu', lat: 11.50, lon: 77.24, tz: 5.5, overrideLagna: '', overrideRasi: '', overrideNak: '' },
-      { id: 'demo_2', name: 'Divya (Demo)', gender: 'female', dob: '1993-11-22', tob: '10:15', place: 'Tiruppur, Tamil Nadu', lat: 11.11, lon: 77.34, tz: 5.5, overrideLagna: '', overrideRasi: '', overrideNak: '' },
-      { id: 'demo_3', name: 'Karthik (Partner)', gender: 'male', dob: '1988-02-09', tob: '18:20', place: 'Coimbatore, Tamil Nadu', lat: 11.00, lon: 76.96, tz: 5.5, overrideLagna: '', overrideRasi: '', overrideNak: '' }
-    ];
-    demos.forEach((d) => {
-      if (!profiles.some((p) => p.id === d.id)) profiles.push(d);
-    });
-    saveProfiles();
-    cmpIds = [demos[1].id, demos[0].id, demos[2].id]; // Bride first, Groom second
-    selectProfile(demos[0].id);
   }
 
   /* ---------- SVG Birth Chart Generators (South & North) ---------- */
@@ -193,7 +188,7 @@
 
   function renderProfileStrip() {
     if (!profiles.length) {
-      $('#profStrip').innerHTML = `<span class="mut" style="font-size:0.84rem">${S2('No profiles saved yet. Add yours below or click "Load Demo Family" to explore.', 'இன்னும் ஜாதகம் சேமிக்கவில்லை. கீழே உள்ளிடவும் அல்லது "மாதிரி குடும்பம்" பொத்தானை அழுத்தவும்.')}</span>`;
+      $('#profStrip').innerHTML = `<span class="mut" style="font-size:0.84rem">${S2('No profiles saved yet. Add birth details below to generate a chart.', 'இன்னும் ஜாதகம் சேமிக்கவில்லை. கீழே பிறப்பு விவரங்களை உள்ளிடவும்.')}</span>`;
       return;
     }
     $('#profStrip').innerHTML = profiles.map((p) => {
@@ -213,7 +208,11 @@
     }
     activeId = p.id;
     activeChart = E.computeChart(p);
-    activePeyarchi = M.computePeyarchiBundle(activeChart, 2024, 2038);
+    const dobYear = parseInt(p.dob.slice(0, 4), 10) || Math.floor(activeChart.tb);
+    activePeyarchi = M.computePeyarchiBundle(activeChart, dobYear, dobYear + 100);
+    if (selYear < dobYear || selYear > dobYear + 100) {
+      selYear = Math.min(dobYear + 100, Math.max(dobYear, new Date().getFullYear()));
+    }
     dayLoc = { label: p.place, lat: Number(p.lat), lon: Number(p.lon), tz: Number(p.tz) };
     if (!cmpIds.includes(activeId)) {
       cmpIds = [activeId, ...cmpIds.filter((x) => profiles.some((pr) => pr.id === x))].slice(0, 4);
@@ -283,9 +282,13 @@
 
   function renderPredictions() {
     const c = activeChart;
-    const baseY = new Date().getFullYear();
-    const yearOpts = Array.from({ length: 60 }, (_, i) => baseY - 5 + i)
-      .map((y) => `<option value="${y}"${y === selYear ? ' selected' : ''}>${y}</option>`).join('');
+    const dobYear = parseInt(c.profile.dob.slice(0, 4), 10) || Math.floor(c.tb);
+    const maxYear = dobYear + 100;
+    if (selYear < dobYear || selYear > maxYear) {
+      selYear = Math.min(maxYear, Math.max(dobYear, new Date().getFullYear()));
+    }
+    const yearOpts = Array.from({ length: 101 }, (_, i) => dobYear + i)
+      .map((y) => `<option value="${y}"${y === selYear ? ' selected' : ''}>${y} (Age ${y - dobYear})</option>`).join('');
     const monthOpts = E.MO.map((m, i) => `<option value="${i}"${i === selMonth ? ' selected' : ''}>${m} · ${E.MOT[i]}</option>`).join('');
 
     let ctrl = `<label style="min-width:110px">Year<select id="pYearSel">${yearOpts}</select></label>`;
@@ -652,7 +655,7 @@
   }
 
   /* ========================================================================
-     TAB 3: PEYARCHI (Sade Sati/Sani, Guru, Rahu-Ketu — Past to 2038)
+     TAB 3: PEYARCHI (Sade Sati/Sani, Guru, Rahu-Ketu — 100 Years from DOB)
      ======================================================================== */
   function renderRemedyDrawer(planetIdx) {
     const p = E.PX[planetIdx];
@@ -675,8 +678,18 @@
       return `${y}y ${mo}m`;
     };
 
+    const scopeBar = `
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin:10px 0 6px">
+        <span class="mut" style="font-size:0.82rem">${S2(`Showing ${peyarchiScope === 'all' ? `full 100-year span (${py.startYear}–${py.endYear})` : `current & upcoming transits (to ${py.endYear})`}`, `${peyarchiScope === 'all' ? `முழு 100 ஆண்டுகள் (${py.startYear}–${py.endYear})` : `தற்போதைய & வரவிருக்கும் பெயர்ச்சிகள் (${py.endYear} வரை)`}`)}</span>
+        <div class="seg" id="peyarchiScopeSeg">
+          <button type="button" data-sc="all" class="${peyarchiScope === 'all' ? 'on' : ''}">All 100 Yrs (${py.startYear}–${py.endYear})</button>
+          <button type="button" data-sc="upcoming" class="${peyarchiScope === 'upcoming' ? 'on' : ''}">Now → ${py.endYear}</button>
+        </div>
+      </div>`;
+    const filterList = (arr) => peyarchiScope === 'upcoming' ? arr.filter((v) => v.status !== 'past') : arr;
+
     if (peyarchiSub === 'sani') {
-      const cur = py.sani.find((x) => x.status === 'now') || py.sani[0];
+      const cur = py.sani.find((x) => x.status === 'now') || py.sani[py.sani.length - 1];
       const barSegs = py.sadeSati.map((cy) => cy.iv.map((x) => {
         const a = Math.max(0, E.jdToYear(x.a) - c.tb), b = E.jdToYear(x.b) - c.tb;
         return `<i class="ph${x.p}" style="left:${a}%;width:${Math.max(0.5, b - a)}%" title="Phase ${x.p}: ${E.dtxt(x.a)} – ${E.dtxt(x.b)}"></i>`;
@@ -698,6 +711,7 @@
         </div>`;
       }).join('');
 
+      const saniRows = filterList(py.sani);
       $('#peyarchiContent').innerHTML = `
         <div class="subcard now" style="margin-bottom:12px">
           <div class="row" style="justify-content:space-between">
@@ -711,17 +725,19 @@
         <div class="sb">${barSegs}<u style="left:${na}%"></u></div>
         <div class="sk"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div>
         <div class="grid2" style="margin:10px 0">${ssCards}</div>
-        <h3>${S2('Sani Peyarchi Timeline (2024–2038)', 'சனி பெயர்ச்சி அட்டவணை (2024–2038)')}</h3>
-        <ul class="tl-list">${py.sani.map((v) => `<li class="st-${v.info.st}${v.status === 'now' ? ' now' : ''}">
+        <h3>${S2(`Sani Peyarchi Timeline (${py.startYear}–${py.endYear} · Age 0–100)`, `சனி பெயர்ச்சி அட்டவணை (${py.startYear}–${py.endYear} · 100 ஆண்டுகள்)`)}</h3>
+        ${scopeBar}
+        <ul class="tl-list">${saniRows.map((v) => `<li class="st-${v.info.st}${v.status === 'now' ? ' now' : ''}">
           <div class="row" style="justify-content:space-between;flex-wrap:wrap">
-            <b>${E.dtxt(v.a)} → ${E.dtxt(v.b)} · ${E.S[v.sign]} (${E.ST[v.sign]})</b>
-            <span>${v.retroDip ? '<span class="badge b-mixed">↩ Retrograde Dip</span> ' : ''}${badgeHtml(v.info.st, E.ord(v.hMoon) + ' from Moon', v.hMoon + 'ஆம் இடம்')}</span>
+            <b>${E.dtxt(v.a)} → ${E.dtxt(v.b)} <small class="mut">(${ageTxt(v.a)} – ${ageTxt(v.b)})</small> · ${E.S[v.sign]} (${E.ST[v.sign]})</b>
+            <span>${v.status === 'now' ? '<span class="badge b-gold">NOW</span> ' : ''}${v.retroDip ? '<span class="badge b-mixed">↩ Retrograde Dip</span> ' : ''}${badgeHtml(v.info.st, E.ord(v.hMoon) + ' from Moon', v.hMoon + 'ஆம் இடம்')}</span>
           </div>
           ${L2(`<p class="mut">${v.info.t}: ${v.info.e}</p>`, `<p class="mut">${v.info.tt}: ${v.info.ta}</p>`)}
         </li>`).join('')}</ul>
         ${renderRemedyDrawer(6)}`;
     } else if (peyarchiSub === 'guru') {
-      const cur = py.guru.find((x) => x.status === 'now') || py.guru[0];
+      const cur = py.guru.find((x) => x.status === 'now') || py.guru[py.guru.length - 1];
+      const guruRows = filterList(py.guru);
       $('#peyarchiContent').innerHTML = `
         <div class="subcard now" style="margin-bottom:12px">
           <div class="row" style="justify-content:space-between">
@@ -731,18 +747,20 @@
           ${L2(`<p>Jupiter is in <b>${E.S[cur.sign]}</b> (${E.ord(cur.hMoon)} from Moon ${E.S[c.MS]}) until <b>${E.dtxt(cur.b)}</b>. Guru’s auspicious 5th, 7th &amp; 9th aspects bless your <b>${cur.aspects.map(E.ord).join(', ')}</b> houses from Moon.</p><p>${cur.info.e}</p>`,
                `<p>குரு <b>${E.LOC[cur.sign]}</b> (${E.ST[c.MS]} ராசிக்கு ${cur.hMoon}ஆம் இடம்) <b>${E.dtxt(cur.b)}</b> வரை. குரு பார்வை உங்கள் <b>${cur.aspects.map(E.ordT).join(', ')}</b> வீடுகளுக்கு அருள் தரும்.</p><p>${cur.info.ta}</p>`)}
         </div>
-        <h3>${S2('Guru Peyarchi Timeline (2024–2038, with Retrograde Dips)', 'குரு பெயர்ச்சி அட்டவணை (2024–2038, வக்ர நகர்வுகளுடன்)')}</h3>
-        <ul class="tl-list">${py.guru.map((v) => `<li class="st-${v.info.st}${v.status === 'now' ? ' now' : ''}">
+        <h3>${S2(`Guru Peyarchi Timeline (${py.startYear}–${py.endYear} · Age 0–100, with Retrograde Dips)`, `குரு பெயர்ச்சி அட்டவணை (${py.startYear}–${py.endYear} · 100 ஆண்டுகள்)`)}</h3>
+        ${scopeBar}
+        <ul class="tl-list">${guruRows.map((v) => `<li class="st-${v.info.st}${v.status === 'now' ? ' now' : ''}">
           <div class="row" style="justify-content:space-between;flex-wrap:wrap">
-            <b>${E.dtxt(v.a)} → ${E.dtxt(v.b)} · ${E.S[v.sign]} (${E.ST[v.sign]})</b>
-            <span>${v.retroDip ? '<span class="badge b-mixed">↩ Retrograde Dip</span> ' : ''}${badgeHtml(v.info.st, E.ord(v.hMoon) + ' from Moon', v.hMoon + 'ஆம் இடம்')}</span>
+            <b>${E.dtxt(v.a)} → ${E.dtxt(v.b)} <small class="mut">(${ageTxt(v.a)} – ${ageTxt(v.b)})</small> · ${E.S[v.sign]} (${E.ST[v.sign]})</b>
+            <span>${v.status === 'now' ? '<span class="badge b-gold">NOW</span> ' : ''}${v.retroDip ? '<span class="badge b-mixed">↩ Retrograde Dip</span> ' : ''}${badgeHtml(v.info.st, E.ord(v.hMoon) + ' from Moon', v.hMoon + 'ஆம் இடம்')}</span>
           </div>
           ${L2(`<p class="mut">${v.info.t} · Aspects ${v.aspects.map(E.ord).join(', ')} from Moon. ${v.info.e}</p>`,
                `<p class="mut">${v.info.tt} · பார்வை: ${v.aspects.map(E.ordT).join(', ')} வீடுகள். ${v.info.ta}</p>`)}
         </li>`).join('')}</ul>
         ${renderRemedyDrawer(4)}`;
     } else {
-      const cur = py.rahuKetu.find((x) => x.status === 'now') || py.rahuKetu[0];
+      const cur = py.rahuKetu.find((x) => x.status === 'now') || py.rahuKetu[py.rahuKetu.length - 1];
+      const rkRows = filterList(py.rahuKetu);
       $('#peyarchiContent').innerHTML = `
         <div class="subcard now" style="margin-bottom:12px">
           <div class="row" style="justify-content:space-between">
@@ -752,16 +770,24 @@
           ${L2(`<p>Rahu is in <b>${E.S[cur.sign]}</b> (${E.ord(cur.hMoon)} from Moon) and Ketu in <b>${E.S[cur.ketuSign]}</b> (${E.ord(cur.ketuHMoon)} from Moon) until <b>${E.dtxt(cur.b)}</b> (Mean Node, Lahiri).</p><p>${cur.info.e}</p>`,
                `<p>ராகு <b>${E.LOC[cur.sign]}</b> (${cur.hMoon}ஆம் இடம்) மற்றும் கேது <b>${E.LOC[cur.ketuSign]}</b> (${cur.ketuHMoon}ஆம் இடம்) <b>${E.dtxt(cur.b)}</b> வரை.</p><p>${cur.info.ta}</p>`)}
         </div>
-        <h3>${S2('Rahu–Ketu Peyarchi Timeline (2024–2038)', 'ராகு–கேது பெயர்ச்சி அட்டவணை (2024–2038)')}</h3>
-        <ul class="tl-list">${py.rahuKetu.map((v) => `<li class="st-${v.info.st}${v.status === 'now' ? ' now' : ''}">
+        <h3>${S2(`Rahu–Ketu Peyarchi Timeline (${py.startYear}–${py.endYear} · Age 0–100)`, `ராகு–கேது பெயர்ச்சி அட்டவணை (${py.startYear}–${py.endYear} · 100 ஆண்டுகள்)`)}</h3>
+        ${scopeBar}
+        <ul class="tl-list">${rkRows.map((v) => `<li class="st-${v.info.st}${v.status === 'now' ? ' now' : ''}">
           <div class="row" style="justify-content:space-between;flex-wrap:wrap">
-            <b>${E.dtxt(v.a)} → ${E.dtxt(v.b)} · Rahu ${E.S[v.sign]} / Ketu ${E.S[v.ketuSign]}</b>
-            ${badgeHtml(v.info.st, `Ra ${E.ord(v.hMoon)} · Ke ${E.ord(v.ketuHMoon)}`, `ராகு ${v.hMoon} · கேது ${v.ketuHMoon}`)}
+            <b>${E.dtxt(v.a)} → ${E.dtxt(v.b)} <small class="mut">(${ageTxt(v.a)} – ${ageTxt(v.b)})</small> · Rahu ${E.S[v.sign]} / Ketu ${E.S[v.ketuSign]}</b>
+            <span>${v.status === 'now' ? '<span class="badge b-gold">NOW</span> ' : ''}${badgeHtml(v.info.st, `Ra ${E.ord(v.hMoon)} · Ke ${E.ord(v.ketuHMoon)}`, `ராகு ${v.hMoon} · கேது ${v.ketuHMoon}`)}</span>
           </div>
           ${L2(`<p class="mut">${v.info.t}: ${v.info.e}</p>`, `<p class="mut">${v.info.tt}: ${v.info.ta}</p>`)}
         </li>`).join('')}</ul>
         ${renderRemedyDrawer(7)}
         ${renderRemedyDrawer(8)}`;
+    }
+    if ($('#peyarchiScopeSeg')) {
+      $('#peyarchiScopeSeg').onclick = (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        peyarchiScope = b.dataset.sc;
+        renderPeyarchiTab();
+      };
     }
   }
 
@@ -795,7 +821,7 @@
 
     if (cmpIds.length < 2) {
       lastCompareResult = null;
-      $('#cmpResults').innerHTML = `<section class="glass"><p>${S2('Please add and select at least 2 profiles to run Comparison (you can click "Load Demo Family" above to test immediately).', 'ஒப்பீடு பார்க்க குறைந்தது 2 ஜாதகங்களைச் சேர்த்துத் தேர்ந்தெடுக்கவும்.')}</p></section>`;
+      $('#cmpResults').innerHTML = `<section class="glass"><p>${S2('Please add and select at least 2 profiles to run Comparison.', 'ஒப்பீடு பார்க்க குறைந்தது 2 ஜாதகங்களைச் சேர்த்துத் தேர்ந்தெடுக்கவும்.')}</p></section>`;
       return;
     }
 
@@ -862,10 +888,10 @@
               ${L2(`<p class="mut">${m.sevVerdictEn}</p>`, `<p class="mut">${m.sevVerdictTa}</p>`)}
             </div>
             <div class="subcard">
-              <div class="row" style="justify-content:space-between"><strong>⏳ ${S2('Dasha Sandhi Check (35 Yrs)', 'தசா சந்தி ஆய்வு')}</strong>${badgeHtml(m.dashaSandhi.present ? 'mixed' : 'good', m.dashaSandhi.present ? 'Overlap Found' : 'Clear', m.dashaSandhi.present ? 'சந்தி உண்டு' : 'சந்தி இல்லை')}</div>
+              <div class="row" style="justify-content:space-between"><strong>⏳ ${S2('Dasha Sandhi Check (Up to Age 100)', 'தசா சந்தி ஆய்வு (100 வயது வரை)')}</strong>${badgeHtml(m.dashaSandhi.present ? 'mixed' : 'good', m.dashaSandhi.present ? 'Overlap Found' : 'Clear', m.dashaSandhi.present ? 'சந்தி உண்டு' : 'சந்தி இல்லை')}</div>
               ${m.dashaSandhi.present
                 ? `<ul class="tl-list">${m.dashaSandhi.hits.map((h) => `<li class="st-mixed">${m.bride.name} (${h.p1} ends ${Math.floor(h.y1)}) &amp; ${m.groom.name} (${h.p2} ends ${Math.floor(h.y2)}) — ~${h.diffMonths} months apart</li>`).join('')}</ul>`
-                : `<p class="mut">${S2('No close Mahadasha transitions within 12 months of each other over the next 35 years.', 'அடுத்த 35 ஆண்டுகளில் இருவருக்கும் ஒரே நேரத்தில் மகா தசை மாற்றம் (தசா சந்தி) இல்லை.')}</p>`}
+                : `<p class="mut">${S2('No close Mahadasha transitions within 12 months of each other over the 100-year span.', '100 ஆண்டு காலத்தில் இருவருக்கும் ஒரே நேரத்தில் மகா தசை மாற்றம் (தசா சந்தி) இல்லை.')}</p>`}
             </div>
           </div>
 
@@ -897,15 +923,23 @@
         </div>
       </section>`;
 
-    // 3. Dasha Overlap & Shared Transit Stress Timeline (2026-2038)
+    // 3. Dasha Overlap & Shared Transit Stress Timeline (Up to 100 Years from DOB)
+    const curYear = new Date().getFullYear();
+    const cmpRows = cmpTimelineScope === 'upcoming' ? res.timeline.filter((row) => row.year >= curYear) : res.timeline;
     html += `
       <section class="glass">
-        <h2>📆 ${S2('Shared Dasha & Transit Stress Timeline (2026–2038)', 'கூட்டு தசை & பெயர்ச்சி அழுத்த அட்டவணை (2026–2038)')}</h2>
-        <p class="mut">${S2('Spot smooth expansion years vs. years where multiple partners/family members face Sani pressure together.', 'குடும்பம் அல்லது வணிக கூட்டாளிகள் அனைவருக்கும் சாதகமான மற்றும் கவனமான ஆண்டுகளை ஒரே பார்வையில் காண்க.')}</p>
+        <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px">
+          <h2 style="margin:0">📆 ${S2(`Shared Dasha & Transit Timeline (${res.timelineStart}–${res.timelineEnd})`, `கூட்டு தசை & பெயர்ச்சி அட்டவணை (${res.timelineStart}–${res.timelineEnd})`)}</h2>
+          <div class="seg" id="cmpScopeSeg">
+            <button type="button" data-cs="all" class="${cmpTimelineScope === 'all' ? 'on' : ''}">All (${res.timelineStart}–${res.timelineEnd})</button>
+            <button type="button" data-cs="upcoming" class="${cmpTimelineScope === 'upcoming' ? 'on' : ''}">${curYear} → ${res.timelineEnd}</button>
+          </div>
+        </div>
+        <p class="mut">${S2('Spot smooth expansion years vs. years where multiple partners/family members face Sani pressure together (up to 100 years from DOB).', 'குடும்பம் அல்லது வணிக கூட்டாளிகள் அனைவருக்கும் சாதகமான மற்றும் கவனமான ஆண்டுகளை 100 ஆண்டுகள் வரை ஒரே பார்வையில் காண்க.')}</p>
         <div class="tbl-wrap"><table class="jt">
           <thead><tr><th>Year</th><th>Group Climate</th>${charts.map((ch) => `<th>${ch.name}</th>`).join('')}</tr></thead>
-          <tbody>${res.timeline.map((row) => `<tr>
-            <td><b>${row.year}</b></td>
+          <tbody>${cmpRows.map((row) => `<tr${row.year === curYear ? ' style="background:var(--gold-soft)"' : ''}>
+            <td><b>${row.year}</b>${row.year === curYear ? ' <span class="badge b-gold">NOW</span>' : ''}</td>
             <td>${badgeHtml(row.teamStatus, row.teamStatus === 'good' ? 'Smooth / Growth' : row.teamStatus === 'mixed' ? 'Balanced' : 'Shared Caution', row.teamStatus === 'good' ? 'வளர்ச்சி' : row.teamStatus === 'mixed' ? 'சமநிலை' : 'கவனம்')}</td>
             ${row.members.map((mb) => `<td><b>${mb.md}–${mb.ad}</b><br><small class="mut">${mb.saniTag}${mb.guruGood ? ' · Guru +' : ''}</small></td>`).join('')}
           </tr>`).join('')}</tbody>
@@ -918,6 +952,14 @@
         const b = e.target.closest('button');
         if (!b) return;
         cmpMatchSys = b.dataset.ms;
+        renderCompareTab();
+      };
+    }
+    if ($('#cmpScopeSeg')) {
+      $('#cmpScopeSeg').onclick = (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        cmpTimelineScope = b.dataset.cs;
         renderCompareTab();
       };
     }
@@ -1070,154 +1112,249 @@
   }
 
   /* ========================================================================
-     8-12+ PAGE PRINT-TO-PDF TRADITIONAL JATHAKA BOOKLET GENERATOR
+     CUSTOMIZABLE PRINT-TO-PDF JATHAKA BOOKLET GENERATOR (CHECKBOX SELECTOR)
      ======================================================================== */
-  function buildPrintBooklet() {
+  function getPdfSectionDefs() {
+    const py = activePeyarchi;
+    const span = py ? `${py.startYear}–${py.endYear}` : '100 Years';
+    const hasCmp = Boolean(lastCompareResult && lastCompareResult.charts.length >= 2);
+    const hasMarriage = Boolean(hasCmp && lastCompareResult.marriage);
+    return [
+      { key: 'cover', icon: '📄', en: 'Cover Page & Birth Panchang Summary', ta: 'முகப்புப் பக்கம் & பிறப்பு பஞ்சாங்க சுருக்கம்', hint: 'Name, DOB/TOB, Place, Sunrise Vara, Tithi, Current Dasha, Sevvaai Dosham', available: true },
+      { key: 'charts', icon: '📜', en: 'Birth Charts (South & North D1, Navamsa D9, Dasamsa D10)', ta: 'ஜாதகக் கட்டங்கள் (ராசி, நவாம்சம், தசாம்சம்)', hint: 'Vector SVG charts in South & North Indian styles', available: true },
+      { key: 'planets', icon: '🪐', en: 'Planetary Positions & Strengths Table', ta: 'கிரக நிலைகளும் பலமும்', hint: 'Sign, House, Degree, Nakshatra, Pada, Dignity, Flags & Lordship', available: true },
+      { key: 'yogas', icon: '✨', en: 'Classical Yogas & Doshas', ta: 'யோகங்கள் மற்றும் தோஷங்கள்', hint: 'Identified Raja, Dhana, Mahapurusha Yogas & Doshas', available: true },
+      { key: 'sadeSati', icon: '⛓️', en: 'Sade Sati (Ezharai Sani) Life Cycles (Age 0–100)', ta: 'ஏழரை சனி வாழ்க்கை சுழற்சிகள் (வயது 0–100)', hint: 'All lifetime 7.5-year Saturn cycles with 3-phase breakdown', available: true },
+      { key: 'sani', icon: '🗓️', en: `Sani Peyarchi Timeline (${span})`, ta: `சனி பெயர்ச்சி அட்டவணை (${span})`, hint: 'Full 100-year Saturn transit table + Saturn precautions & temples', available: true },
+      { key: 'guru', icon: '🪔', en: `Guru Peyarchi Timeline (${span})`, ta: `குரு பெயர்ச்சி அட்டவணை (${span})`, hint: 'Full 100-year Jupiter transits with 5th/7th/9th aspects & retrograde dips', available: true },
+      { key: 'rahuKetu', icon: '🌑', en: `Rahu–Ketu Peyarchi Timeline (${span})`, ta: `ராகு–கேது பெயர்ச்சி அட்டவணை (${span})`, hint: 'Full 100-year Mean-Node Rahu & Ketu transit table', available: true },
+      { key: 'dashas', icon: '⏳', en: 'Vimshottari Mahadasha & Antardasha Tables', ta: 'விம்ஷோத்தரி தசா & புக்தி அட்டவணை', hint: 'Full 120-year Mahadasha & Antardasha date tables', available: true },
+      { key: 'lifeAreas', icon: '🎯', en: '14 Life-Area Promise & Practical Guidance', ta: '14 வாழ்க்கை துறை பலன்கள்', hint: 'Natal star ratings & guidance across Marriage, Career, Money, Health & more', available: true },
+      { key: 'remedies', icon: '🛕', en: 'Navagraha Remedies, Mantras & Temple Guide', ta: 'நவகிரக பரிகாரங்கள் & கோயில் வழிகாட்டி', hint: 'Optional cultural remedies, days, mantras & South/North India temples', available: true },
+      { key: 'marriage', icon: '💍', en: 'Marriage Matching Report (10-Porutham & 36-Guna)', ta: 'திருமணப் பொருத்த அறிக்கை', hint: hasMarriage ? `${lastCompareResult.marriage.bride.name} & ${lastCompareResult.marriage.groom.name}` : 'Select 2+ profiles in Compare tab (Marriage mode) to enable', available: hasMarriage },
+      { key: 'multiCmp', icon: '🤝', en: 'Multi-Chart Harmony & Shared 100-Year Transit Timeline', ta: 'பன்முக ஜாதக ஒப்பீடு & கூட்டு பெயர்ச்சி அட்டவணை', hint: hasCmp ? `${lastCompareResult.charts.map((x) => x.name).join(', ')}` : 'Select 2+ profiles in Compare tab to enable', available: hasCmp }
+    ];
+  }
+
+  function updatePdfCount() {
+    const checked = $$('#pdfCheckList input[type="checkbox"]:checked').length;
+    $('#pdfCountBadge').textContent = `${checked} selected`;
+    $('#pdfModalErr').textContent = '';
+  }
+
+  function openPdfModal() {
+    if (!activeChart) { alert('Please create or select a chart first.'); return; }
+    const defs = getPdfSectionDefs();
+    $('#pdfCheckList').innerHTML = defs.map((d) => `
+      <label class="pdf-chk${d.available ? '' : ' is-disabled'}">
+        <input type="checkbox" value="${d.key}"${d.available ? ' checked' : ' disabled'}>
+        <span class="pdf-chk-body">
+          <strong>${d.icon} ${S2(d.en, d.ta)}</strong>
+          <small>${d.hint}</small>
+        </span>
+      </label>`).join('');
+    $$('#pdfCheckList input[type="checkbox"]').forEach((cb) => {
+      cb.onchange = updatePdfCount;
+    });
+    updatePdfCount();
+    $('#pdfModal').classList.remove('hid');
+  }
+
+  function closePdfModal() {
+    $('#pdfModal').classList.add('hid');
+    $('#pdfModalErr').textContent = '';
+  }
+
+  function buildPrintBooklet(selected) {
     if (!activeChart) return;
+    const sel = selected instanceof Set ? selected : new Set(getPdfSectionDefs().filter((d) => d.available).map((d) => d.key));
     const c = activeChart, py = activePeyarchi, p = c.panchang;
     const ddNow = E.getDashaAt(c, E.nowYear());
     const sev = E.checkSevvaiDosham(c);
+    const span = `${py.startYear}–${py.endYear}`;
+    const pages = [];
+    let secNum = 1;
 
-    // Page 1: Cover Page
-    const p1 = `<div class="pb-page"><div class="pb-cover">
-      <div>
-        <p class="sub">॥ श्री गणेशाय नमः · ஓம் கணேசாய நம: ॥</p>
-        <h1>${S2('Traditional Vedic Jathaka Booklet', 'பாரம்பரிய வேத ஜாதகப் புத்தகம்')}</h1>
-        <h2 style="font-size:20pt;color:#221b38;margin-top:10px">${c.name}</h2>
-        <p class="mut">${E.S[c.LS]} Lagna (${E.ST[c.LS]}) · ${E.S[c.MS]} Rasi (${E.ST[c.MS]}) · ${E.NK[c.nakIdx]} (${E.NKT[c.nakIdx]}) Pada ${c.pada}</p>
-      </div>
-      <div class="pb-meta">
-        <div><b>Date of Birth:</b> ${c.profile.dob}</div>
-        <div><b>Time of Birth:</b> ${c.profile.tob}</div>
-        <div><b>Birth Place:</b> ${c.profile.place}</div>
-        <div><b>Coordinates / TZ:</b> ${c.profile.lat}°, ${c.profile.lon}° (UTC+${c.profile.tz})</div>
-        <div><b>Vara (Real Sunrise):</b> ${E.VR[p.varaIdx][0]} · ${E.VR[p.varaIdx][2]} (${p.sunriseText})</div>
-        <div><b>Tithi / Yoga / Karana:</b> ${p.pakshaEn} ${p.tithiName} / ${p.yogaName} / ${p.karanaName}</div>
-        <div><b>Current Dasha:</b> ${E.OR[ddNow[0]]} – ${E.OR[ddNow[1]]} – ${E.OR[ddNow[2]]}</div>
-        <div><b>Sevvaai Dosham:</b> ${sev.level} (${sev.levelTa})</div>
-      </div>
-      <div class="pb-foot">
-        Generated offline by Jathaka 3D PWA · Chitra Paksha Lahiri Ayanamsa (Thirukanitha) · Printed on ${new Date().toLocaleDateString()}
-      </div>
-    </div></div>`;
+    // Cover Page & Birth Panchang Summary
+    if (sel.has('cover')) {
+      pages.push(`<div class="pb-page"><div class="pb-cover">
+        <div>
+          <p class="sub">॥ श्री गणेशाय नमः · ஓம் கணேசாய நம: ॥</p>
+          <h1>${S2('Traditional Vedic Jathaka Booklet', 'பாரம்பரிய வேத ஜாதகப் புத்தகம்')}</h1>
+          <h2 style="font-size:20pt;color:#221b38;margin-top:10px">${c.name}</h2>
+          <p class="mut">${E.S[c.LS]} Lagna (${E.ST[c.LS]}) · ${E.S[c.MS]} Rasi (${E.ST[c.MS]}) · ${E.NK[c.nakIdx]} (${E.NKT[c.nakIdx]}) Pada ${c.pada}</p>
+        </div>
+        <div class="pb-meta">
+          <div><b>Date of Birth:</b> ${c.profile.dob}</div>
+          <div><b>Time of Birth:</b> ${c.profile.tob}</div>
+          <div><b>Birth Place:</b> ${c.profile.place}</div>
+          <div><b>Coordinates / TZ:</b> ${c.profile.lat}°, ${c.profile.lon}° (UTC+${c.profile.tz})</div>
+          <div><b>Vara (Real Sunrise):</b> ${E.VR[p.varaIdx][0]} · ${E.VR[p.varaIdx][2]} (${p.sunriseText})</div>
+          <div><b>Tithi / Yoga / Karana:</b> ${p.pakshaEn} ${p.tithiName} / ${p.yogaName} / ${p.karanaName}</div>
+          <div><b>Current Dasha:</b> ${E.OR[ddNow[0]]} – ${E.OR[ddNow[1]]} – ${E.OR[ddNow[2]]}</div>
+          <div><b>Sevvaai Dosham:</b> ${sev.level} (${sev.levelTa})</div>
+        </div>
+        <div class="pb-foot">
+          Generated offline by Jathaka 3D PWA · Chitra Paksha Lahiri Ayanamsa (Thirukanitha) · Printed on ${new Date().toLocaleDateString()}
+        </div>
+      </div></div>`);
+    }
 
-    // Page 2: Birth Charts (South + North D1, Navamsa D9, Dasamsa D10)
-    const p2 = `<div class="pb-page">
-      <h2 class="pb-h">1. ${S2('Birth Charts (D1 Rasi, D9 Navamsa & D10 Dasamsa)', 'ஜாதகக் கட்டங்கள் (ராசி, நவாம்சம், தசாம்சம்)')}</h2>
-      <div class="pb-grid2">
-        <div class="pb-box pb-chart"><h4 style="text-align:center;margin-bottom:6px">South Indian — Rasi (D1)</h4>${buildChartSvg(c, 0, 0)}</div>
-        <div class="pb-box pb-chart"><h4 style="text-align:center;margin-bottom:6px">North Indian — Lagna Kundali (D1)</h4>${buildChartSvg(c, 1, 0)}</div>
-        <div class="pb-box pb-chart"><h4 style="text-align:center;margin-bottom:6px">Navamsa (D9) — Marriage &amp; Dharma</h4>${buildChartSvg(c, chartStyle, 2)}</div>
-        <div class="pb-box pb-chart"><h4 style="text-align:center;margin-bottom:6px">Dasamsa (D10) — Career &amp; Status</h4>${buildChartSvg(c, chartStyle, 3)}</div>
-      </div>
-    </div>`;
+    // Birth Charts (South + North D1, Navamsa D9, Dasamsa D10)
+    if (sel.has('charts')) {
+      pages.push(`<div class="pb-page">
+        <h2 class="pb-h">${secNum++}. ${S2('Birth Charts (D1 Rasi, D9 Navamsa & D10 Dasamsa)', 'ஜாதகக் கட்டங்கள் (ராசி, நவாம்சம், தசாம்சம்)')}</h2>
+        <div class="pb-grid2">
+          <div class="pb-box pb-chart"><h4 style="text-align:center;margin-bottom:6px">South Indian — Rasi (D1)</h4>${buildChartSvg(c, 0, 0)}</div>
+          <div class="pb-box pb-chart"><h4 style="text-align:center;margin-bottom:6px">North Indian — Lagna Kundali (D1)</h4>${buildChartSvg(c, 1, 0)}</div>
+          <div class="pb-box pb-chart"><h4 style="text-align:center;margin-bottom:6px">Navamsa (D9) — Marriage &amp; Dharma</h4>${buildChartSvg(c, chartStyle, 2)}</div>
+          <div class="pb-box pb-chart"><h4 style="text-align:center;margin-bottom:6px">Dasamsa (D10) — Career &amp; Status</h4>${buildChartSvg(c, chartStyle, 3)}</div>
+        </div>
+      </div>`);
+    }
 
-    // Page 3: Planetary Positions Table & Yogas
-    const p3 = `<div class="pb-page">
-      <h2 class="pb-h">2. ${S2('Planetary Positions, Dignity & Yogas', 'கிரக நிலைகள், பலம் மற்றும் யோகங்கள்')}</h2>
-      <table class="pb-tbl">
-        <thead><tr><th>Graha</th><th>Sign &amp; House</th><th>Degree</th><th>Nakshatra (Pada)</th><th>Dignity</th><th>Flags</th><th>House Lord</th></tr></thead>
-        <tbody>${c.L.map((l, i) => {
-          const u = 360 / 27, nk = Math.floor(l / u), pd = Math.floor((l - nk * u) / (u / 4)) + 1;
-          const dg = E.dignityOf(i, l), lr = i < 7 ? c.lordsOf(i) : [];
-          return `<tr><td><b>${E.NM[i]}</b> · ${E.NMT[i]}</td><td>${E.S[E.sg(l)]}, H${c.hs(i)}</td><td>${E.fmtDeg(l)}</td><td>${E.NK[nk]} (${pd})</td><td>${dg[0]} · ${dg[1]}</td><td>${[c.rt[i] ? 'R' : '', c.comb[i] ? 'C' : ''].filter(Boolean).join(',') || '—'}</td><td>${lr.length ? lr.map(E.ord).join(', ') : '—'}</td></tr>`;
-        }).join('')}</tbody>
-      </table>
-      <h3 style="margin:10px 0 6px">${S2('Classical Yogas & Doshas Identified', 'ஜாதக யோகங்கள் மற்றும் தோஷங்கள்')}</h3>
-      <div class="pb-grid2">${c.yogas.map(([k, w]) => `<div class="pb-box"><b>${E.YT[k][0]} · ${E.YT[k][1]}</b><br><small>${w}</small><p style="font-size:8.8pt;margin:4px 0 0">${S2(E.YT[k][2], E.YT[k][3])}</p></div>`).join('')}</div>
-    </div>`;
-
-    // Page 4: Sade Sati & Sani Peyarchi
-    const p4 = `<div class="pb-page">
-      <h2 class="pb-h">3. ${S2('Sade Sati (Ezharai Sani) & Sani Peyarchi to 2038', 'ஏழரை சனி & சனி பெயர்ச்சி (2038 வரை)')}</h2>
-      <div class="pb-box"><b>Life Sade Sati Cycles (Moon Sign: ${E.S[c.MS]} / ${E.ST[c.MS]})</b>
-        <table class="pb-tbl" style="margin-top:6px">
-          <thead><tr><th>Cycle</th><th>Start → End</th><th>Phase Breakdown (12th, 1st, 2nd from Moon)</th></tr></thead>
-          <tbody>${py.sadeSati.map((cy, i) => `<tr><td><b>Cycle ${i + 1}</b></td><td>${E.dtxt(cy.a)} → ${E.dtxt(cy.b)}</td><td>${cy.phases.map((ph) => `Ph${ph.p}: ${E.dtxt(ph.fa)}–${E.dtxt(ph.eb)}`).join(' · ')}</td></tr>`).join('')}</tbody>
+    // Planetary Positions Table
+    if (sel.has('planets')) {
+      pages.push(`<div class="pb-page">
+        <h2 class="pb-h">${secNum++}. ${S2('Planetary Positions & Strengths', 'கிரக நிலைகளும் பலமும்')}</h2>
+        <table class="pb-tbl">
+          <thead><tr><th>Graha</th><th>Sign &amp; House</th><th>Degree</th><th>Nakshatra (Pada)</th><th>Dignity</th><th>Flags</th><th>House Lord</th></tr></thead>
+          <tbody>${c.L.map((l, i) => {
+            const u = 360 / 27, nk = Math.floor(l / u), pd = Math.floor((l - nk * u) / (u / 4)) + 1;
+            const dg = E.dignityOf(i, l), lr = i < 7 ? c.lordsOf(i) : [];
+            return `<tr><td><b>${E.NM[i]}</b> · ${E.NMT[i]}</td><td>${E.S[E.sg(l)]}, H${c.hs(i)}</td><td>${E.fmtDeg(l)}</td><td>${E.NK[nk]} (${pd})</td><td>${dg[0]} · ${dg[1]}</td><td>${[c.rt[i] ? 'R' : '', c.comb[i] ? 'C' : ''].filter(Boolean).join(',') || '—'}</td><td>${lr.length ? lr.map(E.ord).join(', ') : '—'}</td></tr>`;
+          }).join('')}</tbody>
         </table>
-      </div>
-      <table class="pb-tbl">
-        <thead><tr><th>Period</th><th>Saturn Sign</th><th>From Moon</th><th>Guidance</th></tr></thead>
-        <tbody>${py.sani.map((v) => `<tr><td>${E.dtxt(v.a)} – ${E.dtxt(v.b)}${v.retroDip ? ' (↩R)' : ''}</td><td>${E.S[v.sign]} (${E.ST[v.sign]})</td><td>${E.ord(v.hMoon)}</td><td><b>${S2(v.info.t, v.info.tt)}:</b> ${S2(v.info.e, v.info.ta)}</td></tr>`).join('')}</tbody>
-      </table>
-      <div class="pb-box"><b>Saturn Precautions &amp; Temples:</b> ${E.PX[6].pre[0]} · <b>South:</b> ${E.PX[6].tS.map((x) => x[0]).join('; ')} · <b>North:</b> ${E.PX[6].tN.map((x) => x[0]).join('; ')}</div>
-    </div>`;
+      </div>`);
+    }
 
-    // Page 5: Guru Peyarchi & Rahu-Ketu Peyarchi
-    const p5 = `<div class="pb-page">
-      <h2 class="pb-h">4. ${S2('Guru Peyarchi & Rahu–Ketu Peyarchi to 2038', 'குரு & ராகு–கேது பெயர்ச்சி (2038 வரை)')}</h2>
-      <h4>🪔 Guru Peyarchi (Jupiter Transits from ${E.S[c.MS]})</h4>
-      <table class="pb-tbl">
-        <thead><tr><th>Period</th><th>Sign</th><th>From Moon</th><th>Aspects &amp; Guidance</th></tr></thead>
-        <tbody>${py.guru.map((v) => `<tr><td>${E.dtxt(v.a)} – ${E.dtxt(v.b)}${v.retroDip ? ' (↩R)' : ''}</td><td>${E.S[v.sign]}</td><td>${E.ord(v.hMoon)}</td><td><b>${S2(v.info.t, v.info.tt)}</b> (Aspects ${v.aspects.join(',')}). ${S2(v.info.e, v.info.ta)}</td></tr>`).join('')}</tbody>
-      </table>
-      <h4>🌑 Rahu–Ketu Peyarchi (Mean Node, Lahiri)</h4>
-      <table class="pb-tbl">
-        <thead><tr><th>Period</th><th>Rahu / Ketu</th><th>Houses from Moon</th><th>Guidance</th></tr></thead>
-        <tbody>${py.rahuKetu.map((v) => `<tr><td>${E.dtxt(v.a)} – ${E.dtxt(v.b)}</td><td>${E.S[v.sign]} / ${E.S[v.ketuSign]}</td><td>Ra ${E.ord(v.hMoon)} · Ke ${E.ord(v.ketuHMoon)}</td><td><b>${S2(v.info.t, v.info.tt)}:</b> ${S2(v.info.e, v.info.ta)}</td></tr>`).join('')}</tbody>
-      </table>
-    </div>`;
+    // Classical Yogas & Doshas
+    if (sel.has('yogas')) {
+      pages.push(`<div class="pb-page">
+        <h2 class="pb-h">${secNum++}. ${S2('Classical Yogas & Doshas Identified', 'ஜாதக யோகங்கள் மற்றும் தோஷங்கள்')}</h2>
+        <div class="pb-grid2">${c.yogas.length ? c.yogas.map(([k, w]) => `<div class="pb-box"><b>${E.YT[k][0]} · ${E.YT[k][1]}</b><br><small>${w}</small><p style="font-size:8.8pt;margin:4px 0 0">${S2(E.YT[k][2], E.YT[k][3])}</p></div>`).join('') : '<div class="pb-box">No major classical Yogas matched the standard checklist.</div>'}</div>
+      </div>`);
+    }
 
-    // Pages 6-7: Full Vimshottari Mahadasha & Antardasha Booklet
-    const renderDashaSlice = (slice, title) => `<div class="pb-page">
-      <h2 class="pb-h">${title}</h2>
-      <div class="pb-grid2">${slice.map((d) => `<div class="pb-box">
-        <b>${E.OR[d.m]} Mahadasha (${E.NMT[E.pi(d.m)]} தசை)</b><br>
-        <small>${E.ym(d.s)} – ${E.ym(d.e)} (Age ${Math.max(0, Math.round(d.s - c.tb))}–${Math.round(d.e - c.tb)})</small>
-        <table class="pb-tbl" style="margin:4px 0 0;font-size:8pt">
-          <thead><tr><th>Antardasha</th><th>Period</th></tr></thead>
-          <tbody>${d.ads.map((a) => `<tr><td>${E.OR[a.a]} (${E.NMT[E.pi(a.a)]})</td><td>${E.ym(a.s)} – ${E.ym(a.e)}</td></tr>`).join('')}</tbody>
+    // Sade Sati Life Cycles (Age 0-100)
+    if (sel.has('sadeSati')) {
+      pages.push(`<div class="pb-page">
+        <h2 class="pb-h">${secNum++}. ${S2('Sade Sati (Ezharai Sani) Life Cycles (Age 0–100)', 'ஏழரை சனி வாழ்க்கை சுழற்சிகள் (வயது 0–100)')}</h2>
+        <div class="pb-box"><b>Life Sade Sati Cycles (Moon Sign: ${E.S[c.MS]} / ${E.ST[c.MS]})</b>
+          <table class="pb-tbl" style="margin-top:6px">
+            <thead><tr><th>Cycle</th><th>Start → End</th><th>Phase Breakdown (12th, 1st, 2nd from Moon)</th></tr></thead>
+            <tbody>${py.sadeSati.map((cy, i) => `<tr><td><b>Cycle ${i + 1}</b></td><td>${E.dtxt(cy.a)} → ${E.dtxt(cy.b)}</td><td>${cy.phases.map((ph) => `Ph${ph.p}: ${E.dtxt(ph.fa)}–${E.dtxt(ph.eb)}`).join(' · ')}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+        <div class="pb-box"><b>Saturn Precautions &amp; Temples:</b> ${E.PX[6].pre[0]} · <b>South:</b> ${E.PX[6].tS.map((x) => x[0]).join('; ')} · <b>North:</b> ${E.PX[6].tN.map((x) => x[0]).join('; ')}</div>
+      </div>`);
+    }
+
+    // Sani Peyarchi Timeline (100 Years)
+    if (sel.has('sani')) {
+      pages.push(`<div class="pb-page">
+        <h2 class="pb-h">${secNum++}. ${S2(`Sani Peyarchi Timeline (${span} · 100 Years)`, `சனி பெயர்ச்சி அட்டவணை (${span} · 100 ஆண்டுகள்)`)}</h2>
+        <table class="pb-tbl">
+          <thead><tr><th>Period</th><th>Saturn Sign</th><th>From Moon</th><th>Guidance</th></tr></thead>
+          <tbody>${py.sani.map((v) => `<tr><td>${E.dtxt(v.a)} – ${E.dtxt(v.b)}${v.retroDip ? ' (↩R)' : ''}</td><td>${E.S[v.sign]} (${E.ST[v.sign]})</td><td>${E.ord(v.hMoon)}</td><td><b>${S2(v.info.t, v.info.tt)}:</b> ${S2(v.info.e, v.info.ta)}</td></tr>`).join('')}</tbody>
         </table>
-      </div>`).join('')}</div>
-    </div>`;
-    const p6 = renderDashaSlice(c.dashas.slice(0, 4), '5. Vimshottari Mahadasha & Antardasha (Part 1)');
-    const p7 = renderDashaSlice(c.dashas.slice(4), '5. Vimshottari Mahadasha & Antardasha (Part 2)');
+      </div>`);
+    }
 
-    // Page 8: Life Areas & Navagraha Remedies / Temple Guide
-    const p8 = `<div class="pb-page">
-      <h2 class="pb-h">6. ${S2('Life-Area Promise, Precautions & Temple Guide', 'வாழ்க்கை துறை பலம் & நவகிரக கோயில் வழிகாட்டி')}</h2>
-      <table class="pb-tbl">
-        <thead><tr><th>Life Area</th><th>Natal Rating</th><th>Practical Guidance</th></tr></thead>
-        <tbody>${AREAS.map((a) => `<tr><td><b>${a[1]}</b> (${a[2]})</td><td>${starStr(natalAreaScore(c, a[3], a[4]))}</td><td>${S2(a[7], a[8])}</td></tr>`).join('')}</tbody>
-      </table>
-      <h4>🛕 Navagraha Remedies &amp; Temples (Optional Cultural Guide)</h4>
-      <table class="pb-tbl">
-        <thead><tr><th>Planet</th><th>Day / Mantra</th><th>South &amp; North India Temples</th></tr></thead>
-        <tbody>${E.PX.map((px, i) => `<tr><td><b>${E.NM[i]}</b> (${E.NMT[i]})</td><td>${px.dy[0]}<br><small>${px.mt.split(' · ')[0]}</small></td><td>South: ${px.tS[0][0]} · North: ${px.tN[0][0]}</td></tr>`).join('')}</tbody>
-      </table>
-      <div class="pb-foot">${E.DISC[0]} ${E.DISC[1]}</div>
-    </div>`;
+    // Guru Peyarchi Timeline (100 Years)
+    if (sel.has('guru')) {
+      pages.push(`<div class="pb-page">
+        <h2 class="pb-h">${secNum++}. ${S2(`Guru Peyarchi Timeline (${span} · 100 Years)`, `குரு பெயர்ச்சி அட்டவணை (${span} · 100 ஆண்டுகள்)`)}</h2>
+        <table class="pb-tbl">
+          <thead><tr><th>Period</th><th>Sign</th><th>From Moon</th><th>Aspects &amp; Guidance</th></tr></thead>
+          <tbody>${py.guru.map((v) => `<tr><td>${E.dtxt(v.a)} – ${E.dtxt(v.b)}${v.retroDip ? ' (↩R)' : ''}</td><td>${E.S[v.sign]}</td><td>${E.ord(v.hMoon)}</td><td><b>${S2(v.info.t, v.info.tt)}</b> (Aspects ${v.aspects.join(',')}). ${S2(v.info.e, v.info.ta)}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>`);
+    }
 
-    // Optional Pages 9-10: Multi-Chart / Marriage Comparison Appendix (if active)
-    let pCmp = '';
-    if (lastCompareResult && lastCompareResult.charts.length >= 2) {
+    // Rahu-Ketu Peyarchi Timeline (100 Years)
+    if (sel.has('rahuKetu')) {
+      pages.push(`<div class="pb-page">
+        <h2 class="pb-h">${secNum++}. ${S2(`Rahu–Ketu Peyarchi Timeline (${span} · 100 Years)`, `ராகு–கேது பெயர்ச்சி அட்டவணை (${span} · 100 ஆண்டுகள்)`)}</h2>
+        <table class="pb-tbl">
+          <thead><tr><th>Period</th><th>Rahu / Ketu</th><th>Houses from Moon</th><th>Guidance</th></tr></thead>
+          <tbody>${py.rahuKetu.map((v) => `<tr><td>${E.dtxt(v.a)} – ${E.dtxt(v.b)}</td><td>${E.S[v.sign]} / ${E.S[v.ketuSign]}</td><td>Ra ${E.ord(v.hMoon)} · Ke ${E.ord(v.ketuHMoon)}</td><td><b>${S2(v.info.t, v.info.tt)}:</b> ${S2(v.info.e, v.info.ta)}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>`);
+    }
+
+    // Vimshottari Mahadasha & Antardasha Booklet
+    if (sel.has('dashas')) {
+      const dashaNum = secNum++;
+      const renderDashaSlice = (slice, title) => `<div class="pb-page">
+        <h2 class="pb-h">${title}</h2>
+        <div class="pb-grid2">${slice.map((d) => `<div class="pb-box">
+          <b>${E.OR[d.m]} Mahadasha (${E.NMT[E.pi(d.m)]} தசை)</b><br>
+          <small>${E.ym(d.s)} – ${E.ym(d.e)} (Age ${Math.max(0, Math.round(d.s - c.tb))}–${Math.round(d.e - c.tb)})</small>
+          <table class="pb-tbl" style="margin:4px 0 0;font-size:8pt">
+            <thead><tr><th>Antardasha</th><th>Period</th></tr></thead>
+            <tbody>${d.ads.map((a) => `<tr><td>${E.OR[a.a]} (${E.NMT[E.pi(a.a)]})</td><td>${E.ym(a.s)} – ${E.ym(a.e)}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>`).join('')}</div>
+      </div>`;
+      pages.push(renderDashaSlice(c.dashas.slice(0, 4), `${dashaNum}. Vimshottari Mahadasha & Antardasha (Part 1)`));
+      pages.push(renderDashaSlice(c.dashas.slice(4), `${dashaNum}. Vimshottari Mahadasha & Antardasha (Part 2)`));
+    }
+
+    // 14 Life Areas
+    if (sel.has('lifeAreas')) {
+      pages.push(`<div class="pb-page">
+        <h2 class="pb-h">${secNum++}. ${S2('14 Life-Area Promise & Practical Guidance', '14 வாழ்க்கை துறை பலன்கள்')}</h2>
+        <table class="pb-tbl">
+          <thead><tr><th>Life Area</th><th>Natal Rating</th><th>Practical Guidance</th></tr></thead>
+          <tbody>${AREAS.map((a) => `<tr><td><b>${a[1]}</b> (${a[2]})</td><td>${starStr(natalAreaScore(c, a[3], a[4]))}</td><td>${S2(a[7], a[8])}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>`);
+    }
+
+    // Navagraha Remedies & Temple Guide
+    if (sel.has('remedies')) {
+      pages.push(`<div class="pb-page">
+        <h2 class="pb-h">${secNum++}. ${S2('Navagraha Remedies, Mantras & Temple Guide', 'நவகிரக பரிகாரங்கள் & கோயில் வழிகாட்டி')}</h2>
+        <table class="pb-tbl">
+          <thead><tr><th>Planet</th><th>Day / Mantra</th><th>South &amp; North India Temples</th></tr></thead>
+          <tbody>${E.PX.map((px, i) => `<tr><td><b>${E.NM[i]}</b> (${E.NMT[i]})</td><td>${px.dy[0]}<br><small>${px.mt.split(' · ')[0]}</small></td><td>South: ${px.tS[0][0]} · North: ${px.tN[0][0]}</td></tr>`).join('')}</tbody>
+        </table>
+        <div class="pb-foot">${E.DISC[0]} ${E.DISC[1]}</div>
+      </div>`);
+    }
+
+    // Marriage Matching Report (if selected & available)
+    if (sel.has('marriage') && lastCompareResult && lastCompareResult.marriage) {
+      const m = lastCompareResult.marriage;
+      pages.push(`<div class="pb-page">
+        <h2 class="pb-h">${secNum++}. Marriage Matching Report — ${m.bride.name} &amp; ${m.groom.name}</h2>
+        <div class="pb-box"><b>Verdict:</b> ${S2(m.overallEn, m.overallTa)} · <b>South 10-Porutham:</b> ${m.southScore}/10 · <b>North 36-Guna:</b> ${m.northTotal}/36<br><b>Sevvaai Dosham:</b> ${S2(m.sevVerdictEn, m.sevVerdictTa)}</div>
+        <div class="pb-grid2">
+          <div><h4>South Indian 10-Porutham</h4><table class="pb-tbl"><thead><tr><th>Porutham</th><th>Result</th></tr></thead><tbody>${m.poruthams.map((x) => `<tr><td>${x.en} (${x.ta})</td><td><b>${x.st.toUpperCase()}</b></td></tr>`).join('')}</tbody></table></div>
+          <div><h4>North Indian 36-Guna Ashtakoota</h4><table class="pb-tbl"><thead><tr><th>Koota</th><th>Score</th></tr></thead><tbody>${m.ashtakoota.map((x) => `<tr><td>${x.en}</td><td>${x.pts}/${x.max}</td></tr>`).join('')}</tbody></table></div>
+        </div>
+        <div class="pb-grid2" style="margin-top:8px">
+          <div class="pb-box pb-chart"><h4 style="text-align:center">${m.bride.name} (D1)</h4>${buildChartSvg(m.bride, chartStyle, 0)}</div>
+          <div class="pb-box pb-chart"><h4 style="text-align:center">${m.groom.name} (D1)</h4>${buildChartSvg(m.groom, chartStyle, 0)}</div>
+        </div>
+      </div>`);
+    }
+
+    // Multi-Chart Comparison & Shared 100-Year Transit Timeline (if selected & available)
+    if (sel.has('multiCmp') && lastCompareResult && lastCompareResult.charts.length >= 2) {
       const r = lastCompareResult;
-      if (r.marriage) {
-        const m = r.marriage;
-        pCmp += `<div class="pb-page">
-          <h2 class="pb-h">7. Marriage Matching Report — ${m.bride.name} &amp; ${m.groom.name}</h2>
-          <div class="pb-box"><b>Verdict:</b> ${S2(m.overallEn, m.overallTa)} · <b>South 10-Porutham:</b> ${m.southScore}/10 · <b>North 36-Guna:</b> ${m.northTotal}/36<br><b>Sevvaai Dosham:</b> ${S2(m.sevVerdictEn, m.sevVerdictTa)}</div>
-          <div class="pb-grid2">
-            <div><h4>South Indian 10-Porutham</h4><table class="pb-tbl"><thead><tr><th>Porutham</th><th>Result</th></tr></thead><tbody>${m.poruthams.map((x) => `<tr><td>${x.en} (${x.ta})</td><td><b>${x.st.toUpperCase()}</b></td></tr>`).join('')}</tbody></table></div>
-            <div><h4>North Indian 36-Guna Ashtakoota</h4><table class="pb-tbl"><thead><tr><th>Koota</th><th>Score</th></tr></thead><tbody>${m.ashtakoota.map((x) => `<tr><td>${x.en}</td><td>${x.pts}/${x.max}</td></tr>`).join('')}</tbody></table></div>
-          </div>
-          <div class="pb-grid2" style="margin-top:8px">
-            <div class="pb-box pb-chart"><h4 style="text-align:center">${m.bride.name} (D1)</h4>${buildChartSvg(m.bride, chartStyle, 0)}</div>
-            <div class="pb-box pb-chart"><h4 style="text-align:center">${m.groom.name} (D1)</h4>${buildChartSvg(m.groom, chartStyle, 0)}</div>
-          </div>
-        </div>`;
-      }
-      pCmp += `<div class="pb-page">
-        <h2 class="pb-h">${r.marriage ? '8' : '7'}. Multi-Chart Comparison &amp; Shared Transit Timeline (${r.charts.map((x) => x.name).join(', ')})</h2>
+      pages.push(`<div class="pb-page">
+        <h2 class="pb-h">${secNum++}. Multi-Chart Comparison &amp; Shared Transit Timeline (${r.timelineStart}–${r.timelineEnd})</h2>
         <div class="pb-grid2">${r.pairs.map((pr) => `<div class="pb-box"><b>${pr.c1.name} ↔ ${pr.c2.name} (${pr.score}%)</b><br><small>${pr.notesEn.join(' ')}</small></div>`).join('')}</div>
         <table class="pb-tbl">
           <thead><tr><th>Year</th><th>Team Climate</th>${r.charts.map((ch) => `<th>${ch.name}</th>`).join('')}</tr></thead>
           <tbody>${r.timeline.map((row) => `<tr><td><b>${row.year}</b></td><td>${row.teamStatus.toUpperCase()}</td>${row.members.map((mb) => `<td>${mb.md}–${mb.ad} (${mb.saniTag})</td>`).join('')}</tr>`).join('')}</tbody>
         </table>
-      </div>`;
+      </div>`);
     }
 
-    $('#printBooklet').innerHTML = p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + pCmp;
+    $('#printBooklet').innerHTML = pages.join('');
   }
 
   /* ---------- Navigation & Event Wiring ---------- */
@@ -1255,9 +1392,29 @@
       const root = document.documentElement;
       root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
     };
-    $('#pdfBtn').onclick = () => {
-      if (!activeChart) { alert('Please create or load a chart first.'); return; }
-      buildPrintBooklet();
+    $('#pdfBtn').onclick = openPdfModal;
+    $('#pdfCloseBtn').onclick = closePdfModal;
+    $('#pdfCancelBtn').onclick = closePdfModal;
+    $('#pdfModal').onclick = (e) => { if (e.target === $('#pdfModal')) closePdfModal(); };
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !$('#pdfModal').classList.contains('hid')) closePdfModal();
+    });
+    $('#pdfSelectAllBtn').onclick = () => {
+      $$('#pdfCheckList input[type="checkbox"]:not(:disabled)').forEach((cb) => { cb.checked = true; });
+      updatePdfCount();
+    };
+    $('#pdfClearAllBtn').onclick = () => {
+      $$('#pdfCheckList input[type="checkbox"]:not(:disabled)').forEach((cb) => { cb.checked = false; });
+      updatePdfCount();
+    };
+    $('#pdfConfirmBtn').onclick = () => {
+      const chosen = new Set($$('#pdfCheckList input[type="checkbox"]:checked').map((cb) => cb.value));
+      if (!chosen.size) {
+        $('#pdfModalErr').textContent = 'Please select at least one section to print.';
+        return;
+      }
+      buildPrintBooklet(chosen);
+      closePdfModal();
       setTimeout(() => window.print(), 120);
     };
 
@@ -1269,7 +1426,6 @@
     $('#newProfBtn').onclick = () => openForm(null);
     $('#addForCmpBtn').onclick = () => openForm(null);
     $('#cancelFormBtn').onclick = () => $('#formPanel').classList.add('hid');
-    $('#demoBtn').onclick = loadDemoFamily;
     $('#editActiveBtn').onclick = () => {
       const p = profiles.find((x) => x.id === activeId);
       if (p) openForm(p);

@@ -7,7 +7,7 @@
 **Live App:** [https://Selva7c.github.io/jathaka-3d/](https://Selva7c.github.io/jathaka-3d/)  
 **Repository:** [https://github.com/Selva7c/jathaka-3d](https://github.com/Selva7c/jathaka-3d)
 
-A 100% client-side, zero-server Progressive Web App (PWA) for **Vedic Astrology (Jathaka)**, **Peyarchi Timelines (2024–2038)**, **Marriage / Business / Family Multi-Chart Comparison (2–4 Charts)**, **Interactive 3D Visualizations**, and **8–12+ Page Print-to-PDF Booklets** in **English, Tamil (தமிழ்), and Bilingual** modes — with both **Plain** and **Jyotish** explanation styles.
+A 100% client-side, zero-server Progressive Web App (PWA) for **Vedic Astrology (Jathaka)**, **100-Year Peyarchi Timelines (Birth to Age 100)**, **Marriage / Business / Family Multi-Chart Comparison (2–4 Charts)**, **Interactive 3D Visualizations**, and **Customizable Print-to-PDF Booklets** in **English, Tamil (தமிழ்), and Bilingual** modes — with both **Plain** and **Jyotish** explanation styles.
 
 > [!NOTE]
 > All calculations run locally inside your browser. Saved family profiles are stored privately in your device's `localStorage` (`jathaka3d_profiles_v1`) with zero cloud tracking or backend calls.
@@ -33,12 +33,12 @@ A 100% client-side, zero-server Progressive Web App (PWA) for **Vedic Astrology 
 
 | Module | What It Includes |
 | :--- | :--- |
-| **🏠 Home & Predictions** | Traffic-light life summary, **Year / Month / Day & Timings** predictions, auto-estimated UTC offset for pasted coordinates, and **14 Life Area** cards. |
+| **🏠 Home & Predictions** | Traffic-light life summary, **Year / Month / Day & Timings** predictions (spanning **100 years from DOB**), auto-estimated UTC offset for pasted coordinates, and **14 Life Area** cards. |
 | **📜 Birth Charts & Panchang** | Crisp vector SVG charts in **South Indian (தென்னிந்திய)** and **North Indian (வட இந்திய)** styles across **Rasi (D1), Chandra, Navamsa (D9), and Dasamsa (D10)**; real-sunrise Birth Panchang, planetary dignity table, and classical Yogas/Doshas. |
-| **🪐 Peyarchi Timelines (to 2038)** | Lifetime **Sade Sati** (age 0–100 with retrograde dips), **Sani Peyarchi**, **Guru Peyarchi** (with 5th/7th/9th aspects), and **Rahu–Ketu Peyarchi** computed via exact binary-search sign ingresses, plus plain-language remedies and temple guides. |
-| **🤝 Compare (2 to 4 Charts)** | **Marriage** (South Indian 10-Porutham + North Indian 36-Guna Ashtakoota + Sevvaai Dosham with cancellations + Dasha Sandhi), **Business**, and **Family** modes with pairwise harmony matrix and 2026–2038 shared transit stress calendar. |
+| **🪐 Peyarchi Timelines (100 Years)** | Lifetime **Sade Sati** (age 0–100 with retrograde dips), **Sani Peyarchi**, **Guru Peyarchi** (with 5th/7th/9th aspects), and **Rahu–Ketu Peyarchi** spanning **100 years from DOB** via exact binary-search sign ingresses, plus plain-language remedies and temple guides. |
+| **🤝 Compare (2 to 4 Charts)** | **Marriage** (South Indian 10-Porutham + North Indian 36-Guna Ashtakoota + Sevvaai Dosham with cancellations + Dasha Sandhi up to Age 100), **Business**, and **Family** modes with pairwise harmony matrix and **100-year shared transit stress calendar**. |
 | **🌌 3D Explore & Learn** | 4 interactive touch/drag 3D views (**3D Sky Orrery**, **3D 12 Houses Wheel**, **3D 9 Grahas Carousel**, **3D Dasha Rings**) plus a Simple Astrology & Temple Guide. |
-| **🖨️ PDF Booklet Export** | One-tap **8–12+ page Print-to-PDF booklet** preserving vector SVG charts and native Tamil Unicode ligatures. |
+| **🖨️ Customizable PDF Booklet** | Tap **PDF Booklet** to open a **section checkbox selector** — choose only the exact details you want (Cover, Charts, Planets, Yogas, Sade Sati, Sani/Guru/Rahu–Ketu Peyarchi, Dashas, Life Areas, Remedies, Marriage/Multi-Chart) and print to crisp vector SVG + Tamil PDF. |
 
 ---
 
@@ -52,14 +52,14 @@ flowchart TB
         UI["index.html + styles.css — Mobile-First Glass UI, Themes, Print CSS"]
         CTRL["app.js — State, SVG Charts, 3D Views, PDF Booklet"]
         ENG["engine.js (JEngine) — Lahiri Ephemeris, ELP-2000 Moon, Sunrise, Dashas"]
-        MAT["matching.js (JMatching) — Peyarchi 2024-2038, 10-Porutham, 36-Guna"]
+        MAT["matching.js (JMatching) — 100-Yr Peyarchi, 10-Porutham, 36-Guna"]
         LS[("localStorage: jathaka3d_profiles_v1")]
     end
 
     subgraph PWA["Offline PWA Layer"]
         MAN["manifest.webmanifest — Standalone App Metadata"]
         ICONS["icon-192.png & icon-512.png — Maskable Icons"]
-        SW["sw.js (jathaka-3d-pwa-v1) — Stale-While-Revalidate Cache"]
+        SW["sw.js (jathaka-3d-pwa-v2) — Stale-While-Revalidate Cache"]
     end
 
     UI <--> CTRL
@@ -86,7 +86,7 @@ flowchart LR
     C --> D["Real Sunrise Solver (Vedic Vara & Panchang)"]
     C --> E["Divisional Charts (D1, Chandra, D9, D10)"]
     C --> F["Vimshottari Dasha (Mahadasha & Antardasha)"]
-    C --> G["Binary-Search Transits (16-Step Bisection 2024-2038)"]
+    C --> G["Binary-Search Transits (16-Step Bisection, 100 Yrs from DOB)"]
     G --> H["Peyarchi & Sade Sati (Sani, Guru, Rahu-Ketu)"]
     E --> I["Multi-Chart Engine (10-Porutham, 36-Guna, Sevvaai, Dasha Sandhi)"]
     F --> I
@@ -107,7 +107,7 @@ sequenceDiagram
     actor User
     participant App as Jathaka 3D UI (app.js)
     participant SW as Service Worker (sw.js)
-    participant Cache as Cache Storage (jathaka-3d-pwa-v1)
+    participant Cache as Cache Storage (jathaka-3d-pwa-v2)
     participant Local as Device localStorage
 
     User->>App: Open https://Selva7c.github.io/jathaka-3d/
@@ -127,7 +127,7 @@ sequenceDiagram
 
 ## Marriage Matching Breakdown (10-Porutham & 36-Guna)
 
-Jathaka 3D evaluates **both** South Indian and North Indian traditions side-by-side, along with **Sevvaai (Mangal) Dosham** (checked from Lagna, Moon, and Venus with classical cancellations) and **Dasha Sandhi** (checking if Mahadasha transitions fall within ±12 months over the next 35 years).
+Jathaka 3D evaluates **both** South Indian and North Indian traditions side-by-side, along with **Sevvaai (Mangal) Dosham** (checked from Lagna, Moon, and Venus with classical cancellations) and **Dasha Sandhi** (checking if Mahadasha transitions fall within ±12 months across the 100-year life span).
 
 ### North Indian Ashtakoota — 36 Guna Weight Distribution
 
@@ -219,11 +219,11 @@ Visit **[https://Selva7c.github.io/jathaka-3d/](https://Selva7c.github.io/jathak
 Once installed, the Service Worker caches all app files so it launches fullscreen and works **100% offline**.
 
 ### 3. Quick-Start Walkthrough
-1. **Try Instantly:** Tap **✨ Load Demo Family** to explore 3 pre-built profiles (Arun, Divya, and Karthik) across all 5 tabs.
-2. **Add Your Birth Details:** Tap **+ New Chart**, enter Name, Date/Time of Birth, and search a town — or paste `Latitude, Longitude` or a Google Maps link (UTC offset is auto-estimated).
-3. **Customize Language & Style:** Use the top bar to switch **EN / தமிழ் / Both**, **Plain / Jyotish / Both**, and **🌓 Light / Dark** mode.
+1. **Add Birth Details:** Enter Name, Date/Time of Birth, and search a town — or paste `Latitude, Longitude` or a Google Maps link (UTC offset is auto-estimated). Only the profiles you enter are saved on your device.
+2. **Customize Language & Style:** Use the top bar to switch **EN / தமிழ் / Both**, **Plain / Jyotish / Both**, and **🌓 Light / Dark** mode.
+3. **Explore 100 Years from DOB:** Switch years in **🏠 Home**, inspect full 100-year Sani/Guru/Rahu–Ketu timelines in **🪐 Peyarchi**, and view 100-year shared timelines in **🤝 Compare**.
 4. **Compare 2–4 Charts:** Go to **🤝 Compare**, choose **Marriage**, **Business**, or **Family**, and select 2 to 4 saved profiles (for Marriage, 1st = Bride, 2nd = Groom — tap **⇄ Swap** anytime).
-5. **Export PDF Booklet:** Tap **🖨️ PDF Booklet** in the top bar → select **Save as PDF** in the print dialog for a formatted 8–12+ page booklet with vector SVG charts and crisp Tamil script.
+5. **Print Custom PDF Booklet:** Tap **🖨️ PDF Booklet** in the top bar → check only the sections you want included → click **Print / Save Selected PDF** → choose **Save as PDF** in the print dialog.
 
 ### 4. Run Locally on Your Computer
 ```bash
@@ -255,10 +255,10 @@ jathaka-3d/
 ├── index.html            # Single-page PWA shell, 5 bottom-nav views, bilingual markup
 ├── styles.css            # Responsive glassmorphism UI, light/dark themes, 3D & print CSS
 ├── engine.js             # Vedic astronomy engine (Lahiri, ELP-2000 Moon, Sunrise, Dashas, D1-D10)
-├── matching.js           # Peyarchi (2024-2038), Sade Sati, 10-Porutham, 36-Guna, Multi-Chart engine
-├── app.js                # UI controller, localStorage profiles, SVG charts, 3D views & PDF booklet
+├── matching.js           # 100-Yr Peyarchi, Sade Sati, 10-Porutham, 36-Guna, Multi-Chart engine
+├── app.js                # UI controller, localStorage profiles, SVG charts, 3D views & custom PDF modal
 ├── manifest.webmanifest  # PWA manifest (standalone mode, theme colors, maskable icons)
-├── sw.js                 # Offline Service Worker (stale-while-revalidate cache: jathaka-3d-pwa-v1)
+├── sw.js                 # Offline Service Worker (stale-while-revalidate cache: jathaka-3d-pwa-v2)
 ├── icon-192.png          # 192x192 PWA & Apple Touch icon
 ├── icon-512.png          # 512x512 maskable PWA splash icon
 └── README.md             # Project documentation, architecture diagrams & usage guide

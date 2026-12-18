@@ -8,7 +8,7 @@ window.JMatching = (function () {
   const E = window.JEngine;
 
   /* ========================================================================
-     1. PEYARCHI ENGINE (Sade Sati / Sani, Guru, Rahu-Ketu — Past to 2038)
+     1. PEYARCHI ENGINE (Sade Sati / Sani, Guru, Rahu-Ketu — 100 Years from DOB)
      ======================================================================== */
 
   // Saturn house from Moon (1..12)
@@ -105,13 +105,17 @@ window.JMatching = (function () {
     }));
   }
 
-  function computePeyarchiBundle(chart, startYear = 2024, endYear = 2038) {
-    const J0 = E.jd(startYear, 1, 1, 0);
-    const J1 = E.jd(endYear, 12, 31, 0);
+  function computePeyarchiBundle(chart, startYear, endYear) {
+    const dobYear = parseInt(chart.profile.dob.slice(0, 4), 10) || Math.floor(chart.tb);
+    const sYear = Number.isFinite(startYear) ? startYear : dobYear;
+    const eYear = Number.isFinite(endYear) ? endYear : dobYear + 100;
+    const J0 = E.jd(sYear, 1, 1, 0);
+    const J1 = E.jd(eYear, 12, 31, 0);
     const nowJ = E.yearToJd(E.nowYear());
 
     const buildTimeline = (ix, infoTable, isRahu = false) => {
-      const raw = E.findSignTransits(ix, J0, J1, ix === 4 ? 3 : 4);
+      const step = ix === 4 ? 5 : ix === 6 ? 8 : 15;
+      const raw = E.findSignTransits(ix, J0, J1, step);
       return raw.map((v, i) => {
         const hMoon = chart.hm(v.s);
         const hLag = chart.hl(v.s);
@@ -140,6 +144,8 @@ window.JMatching = (function () {
     };
 
     return {
+      startYear: sYear,
+      endYear: eYear,
       sadeSati: computeSadeSatiCycles(chart),
       sani: buildTimeline(6, SANI_INFO, false),
       guru: buildTimeline(4, GURU_INFO, false),
@@ -218,10 +224,10 @@ window.JMatching = (function () {
   }
 
   function checkDashaSandhi(c1, c2) {
-    const now = E.nowYear();
-    const horizon = now + 35;
-    const t1 = c1.dashas.map((d) => ({ y: d.e, p: E.OR[d.m] })).filter((x) => x.y >= now - 1 && x.y <= horizon);
-    const t2 = c2.dashas.map((d) => ({ y: d.e, p: E.OR[d.m] })).filter((x) => x.y >= now - 1 && x.y <= horizon);
+    const start = Math.max(c1.tb, c2.tb);
+    const horizon = Math.min(c1.tb, c2.tb) + 100;
+    const t1 = c1.dashas.map((d) => ({ y: d.e, p: E.OR[d.m] })).filter((x) => x.y >= start && x.y <= horizon);
+    const t2 = c2.dashas.map((d) => ({ y: d.e, p: E.OR[d.m] })).filter((x) => x.y >= start && x.y <= horizon);
     const hits = [];
     t1.forEach((a) => {
       t2.forEach((b) => {
@@ -463,10 +469,12 @@ window.JMatching = (function () {
     }
     const marriage = purpose === 'marriage' && charts.length >= 2 ? matchMarriage(charts[0], charts[1]) : null;
 
-    // Shared Transit Stress & Dasha Overlap Timeline (2026..2038)
-    const startY = Math.max(2026, new Date().getFullYear());
+    // Shared Transit Stress & Dasha Overlap Timeline (Up to 100 Years from DOB)
+    const dobYears = charts.map((ch) => parseInt(ch.profile.dob.slice(0, 4), 10) || Math.floor(ch.tb));
+    const startY = Math.max(...dobYears);
+    const endY = Math.max(...dobYears) + 100;
     const timeline = [];
-    for (let y = startY; y <= 2038; y++) {
+    for (let y = startY; y <= endY; y++) {
       const P = E.posAtYear(y + 0.5);
       const sSign = E.sg(P.sat), jSign = E.sg(P.jup), rSign = E.sg(P.rah);
       let stressCount = 0;
@@ -497,7 +505,7 @@ window.JMatching = (function () {
     }
 
     const avgPairScore = pairs.length ? Math.round(pairs.reduce((a, b) => a + b.score, 0) / pairs.length) : 0;
-    return { purpose, charts, pairs, marriage, timeline, avgPairScore };
+    return { purpose, charts, pairs, marriage, timeline, timelineStart: startY, timelineEnd: endY, avgPairScore };
   }
 
   return {

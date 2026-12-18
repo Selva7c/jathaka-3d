@@ -423,15 +423,43 @@ table.jt th { color: var(--gold); font-weight: 700; background: var(--gold-soft)
 .bnav button.on { color: var(--acc); }
 .bnav button.on i { transform: scale(1.12); }
 
+/* PDF Section Selection Modal */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 120;
+  background: rgba(15, 11, 28, 0.62); backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.modal-backdrop.hid { display: none !important; }
+.modal-card {
+  width: 100%; max-width: 600px; max-height: 88vh; overflow-y: auto;
+  background: var(--card-solid); margin: 0; padding: 18px 20px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.32);
+}
+.pdf-check-list {
+  display: grid; grid-template-columns: 1fr; gap: 8px;
+}
+.pdf-chk {
+  display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
+  border-radius: 12px; border: 1px solid var(--line); background: var(--glow);
+  cursor: pointer; transition: border-color 0.15s, background 0.15s;
+}
+.pdf-chk:hover { border-color: var(--acc); }
+.pdf-chk.is-disabled { opacity: 0.55; cursor: not-allowed; }
+.pdf-chk input[type="checkbox"] {
+  width: 18px; height: 18px; margin-top: 2px; accent-color: var(--acc); flex-shrink: 0;
+}
+.pdf-chk-body { display: flex; flex-direction: column; gap: 2px; font-size: 0.9rem; }
+.pdf-chk-body small { color: var(--mut); font-size: 0.78rem; }
+
 /* ==========================================================================
-   PRINT-TO-PDF TRADITIONAL JATHAKA BOOKLET (8-12+ Pages, Crisp Tamil & SVG)
+   PRINT-TO-PDF TRADITIONAL JATHAKA BOOKLET (Crisp Tamil & SVG)
    ========================================================================== */
 #printBooklet { display: none; }
 
 @media print {
   @page { size: A4 portrait; margin: 14mm 14mm 16mm 14mm; }
   body { background: #fff !important; color: #161326 !important; padding: 0 !important; font-size: 10.5pt !important; }
-  .topbar, main, .bnav { display: none !important; }
+  .topbar, main, .bnav, #pdfModal { display: none !important; }
   #printBooklet { display: block !important; color: #161326 !important; }
 
   .pb-page { page-break-after: always; break-after: page; }
