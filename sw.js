@@ -1,10 +1,11 @@
-const CACHE_NAME = 'jathaka-3d-pwa-v5';
+const CACHE_NAME = 'jathaka-3d-pwa-v6';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './engine.js',
   './matching.js',
+  './services.js',
   './app.js',
   './manifest.webmanifest',
   './icon-192.png',

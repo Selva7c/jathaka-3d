@@ -7,6 +7,7 @@
 
   const E = window.JEngine;
   const M = window.JMatching;
+  const SV = window.JServices;
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
   const STORAGE_KEY = 'jathaka3d_profiles_v1';
@@ -46,6 +47,12 @@
   let lastCompareResult = null;
   let shareCancelToken = 0;
   let shareObjectUrl = null;
+  let activeService = 'numerology';
+  let numTestName = '';
+  let luckyPurpose = 'career';
+  let palmState = { shape: 'air', life: 'deep', head: 'straight', heart: 'curved', fate: 'clear', mount: 'jupiter', photoUrl: '' };
+  let deliveryState = { start: '', days: 7 };
+  let audioLang = 'en';
   const LEGACY_DEMO_IDS = new Set(['demo_1', 'demo_2', 'demo_3']);
 
   function getFocusTime() {
@@ -65,9 +72,11 @@
 
   function onPeriodChanged() {
     if (!activeChart) return;
+    stopAudioBriefing();
     renderGlobalControls();
     renderHome();
     renderPeyarchiTab();
+    renderServicesTab();
     renderCompareTab();
     if (currentTab === '3d') render3DTab();
   }
@@ -368,6 +377,9 @@
       </div>`;
 
     renderPredictions();
+    if ($('#homeRemedies')) {
+      $('#homeRemedies').innerHTML = SV.renderPeriodRemediesPanel(c, py, predMode, selYear, selMonth, selDay, dayLoc);
+    }
     renderAreas();
   }
 
@@ -788,14 +800,21 @@
   /* ========================================================================
      TAB 3: PEYARCHI (Sade Sati/Sani, Guru, Rahu-Ketu — 100 Years from DOB)
      ======================================================================== */
-  function renderRemedyDrawer(planetIdx) {
-    const p = E.PX[planetIdx];
-    return `<details class="drawer">
-      <summary>🛕 ${S2(`Remedies, Precautions & Temples for ${E.NM[planetIdx]}`, `${E.NMT[planetIdx]} பரிகாரம், முன்னெச்சரிக்கை & கோயில்கள்`)}</summary>
-      ${L2(
-        `<p><b>Precaution:</b> ${p.pre[0]}</p><p><b>Mantra:</b> ${p.mt.split(' · ')[0]} · <b>Day &amp; Deity:</b> ${p.dy[0]}</p><p><b>Give / Practice:</b> ${p.dn[0]}; ${p.pr[0]}.</p><p><b>South Temples:</b> ${p.tS.map((x) => x[0]).join('; ')}<br><b>North Temples:</b> ${p.tN.map((x) => x[0]).join('; ')}</p><p class="mut" style="font-size:0.8rem">${E.DISC[0]}</p>`,
-        `<p><b>முன்னெச்சரிக்கை:</b> ${p.pre[1]}</p><p><b>மந்திரம்:</b> ${p.mt.split(' · ')[1] || p.mt} · <b>நாள்/தெய்வம்:</b> ${p.dy[1]}</p><p><b>தானம்/பழக்கம்:</b> ${p.dn[1]}; ${p.pr[1]}.</p><p><b>தென்னிந்திய கோயில்கள்:</b> ${p.tS.map((x) => x[1]).join('; ')}<br><b>வட இந்தியா:</b> ${p.tN.map((x) => x[1]).join('; ')}</p><p class="mut" style="font-size:0.8rem">${E.DISC[1]}</p>`
-      )}
+  function renderRemedyDrawer(planetIdx, transit) {
+    const c = activeChart;
+    const periodLabel = predMode === 0 ? `${selYear}` : predMode === 1 ? `${E.MO[selMonth]} ${selYear}` : `${selDay} ${E.MO[selMonth]} ${selYear}`;
+    const ctx = transit ? {
+      priority: transit.personal.st === 'care' ? 'high' : transit.personal.st === 'mixed' ? 'medium' : 'good',
+      subtitle: `${periodLabel} · ${E.S[transit.sign]} (${E.ord(transit.hMoon)} Moon · ${E.ord(transit.hLag)} Lagna) · ${transit.personal.binduLabelEn}`,
+      reasonEn: `For your ${periodLabel} Focus Period, ${E.NM[planetIdx]} activates your ${E.ord(transit.hLag)} Lagna house (${E.TH[transit.hLag - 1]}) — ${transit.personal.verdictEn}.`,
+      reasonTa: `${periodLabel} காலத்தில் ${E.NMT[planetIdx]} உங்கள் ${transit.hLag}ஆம் லக்ன வீட்டை (${E.THT[transit.hLag - 1]}) இயக்குகிறார் — ${transit.personal.verdictTa}.`,
+      extraPreEn: `Stay attentive around ${E.TH[transit.hLag - 1]} during ${transit.personal.mdName}–${transit.personal.adName} Dasha.`,
+      extraPreTa: `${transit.personal.mdTa}–${transit.personal.adTa} காலத்தில் ${E.THT[transit.hLag - 1]} விஷயங்களில் கவனம் தேவை.`
+    } : {};
+    return `<details class="drawer" open style="margin-top:14px">
+      <summary>${SV.svgIcon('temple', 'm', 'ico-gold')} ${S2(`Personal Remedies, Precautions & Temples for ${E.NM[planetIdx]} (${periodLabel})`, `${E.NMT[planetIdx]} தனிப்பட்ட பரிகாரம், முன்னெச்சரிக்கை & கோயில்கள் (${periodLabel})`)}</summary>
+      <div style="margin-top:10px">${SV.buildPlanetRemedyCard(planetIdx, ctx)}</div>
+      <p class="mut" style="font-size:0.78rem;margin-top:8px">${E.DISC[0]} ${E.DISC[1]}</p>
     </details>`;
   }
 
@@ -850,11 +869,15 @@
     };
 
     const scopeBar = `
-      <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin:10px 0 6px">
-        <span class="mut" style="font-size:0.82rem">${S2(`Showing ${peyarchiScope === 'all' ? `full 100-year span (${py.startYear}–${py.endYear})` : `current & upcoming transits (to ${py.endYear})`}`, `${peyarchiScope === 'all' ? `முழு 100 ஆண்டுகள் (${py.startYear}–${py.endYear})` : `தற்போதைய & வரவிருக்கும் பெயர்ச்சிகள் (${py.endYear} வரை)`}`)}</span>
-        <div class="seg" id="peyarchiScopeSeg">
-          <button type="button" data-sc="all" class="${peyarchiScope === 'all' ? 'on' : ''}">All 100 Yrs (${py.startYear}–${py.endYear})</button>
-          <button type="button" data-sc="upcoming" class="${peyarchiScope === 'upcoming' ? 'on' : ''}">Now → ${py.endYear}</button>
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin:10px 0 8px">
+        <span class="mut" style="font-size:0.82rem">${S2(`Showing ${peyarchiScope === 'all' ? `full 100-year span (${py.startYear}–${py.endYear})` : `current & upcoming transits (to ${py.endYear})`} · Tap any period to expand`, `${peyarchiScope === 'all' ? `முழு 100 ஆண்டுகள் (${py.startYear}–${py.endYear})` : `தற்போதைய & வரவிருக்கும் பெயர்ச்சிகள் (${py.endYear} வரை)`} · விரித்துப் பார்க்க தட்டவும்`)}</span>
+        <div class="row" style="gap:6px;flex-wrap:wrap">
+          <button type="button" class="pill-btn" id="peyExpandAll" style="padding:4px 10px;font-size:0.78rem">▾ Expand All</button>
+          <button type="button" class="pill-btn" id="peyCollapseAll" style="padding:4px 10px;font-size:0.78rem">▸ Collapse All</button>
+          <div class="seg" id="peyarchiScopeSeg">
+            <button type="button" data-sc="all" class="${peyarchiScope === 'all' ? 'on' : ''}">All 100 Yrs (${py.startYear}–${py.endYear})</button>
+            <button type="button" data-sc="upcoming" class="${peyarchiScope === 'upcoming' ? 'on' : ''}">Now → ${py.endYear}</button>
+          </div>
         </div>
       </div>`;
     const filterList = (arr) => peyarchiScope === 'upcoming' ? arr.filter((v) => v.status !== 'past') : arr;
@@ -864,6 +887,23 @@
     const viewingNow = isViewingToday();
     const focusBadge = viewingNow ? 'NOW' : `SELECTED: ${selYear}`;
     const findAtFocus = (arr) => arr.find((x) => focusJ >= x.a && focusJ <= x.b) || arr.find((x) => x.status === 'now') || arr[arr.length - 1];
+
+    const renderCollapsibleItem = (v, isCur, signLabel, houseBadge, extraGenEn = '', extraGenTa = '') => `
+      <details class="pey-acc st-${v.personal.st}${isCur ? ' now' : ''}"${isCur ? ' open' : ''}>
+        <summary class="pey-acc-sum">
+          <span class="row" style="gap:8px;flex-wrap:wrap">
+            <span class="pey-chev">▸</span>
+            <b>${E.dtxt(v.a)} → ${E.dtxt(v.b)} <small class="mut">(${ageTxt(v.a)} – ${ageTxt(v.b)})</small> · ${signLabel}</b>
+          </span>
+          <span class="row" style="gap:6px;flex-wrap:wrap">
+            ${starStr(v.personal.score)}
+            ${isCur ? `<span class="badge b-gold">${focusBadge}</span>` : v.status === 'now' ? '<span class="badge b-gold">NOW</span>' : ''}
+            ${v.retroDip ? '<span class="badge b-mixed">↩ Retro Dip</span>' : ''}
+            <span class="badge b-info">${houseBadge}</span>
+          </span>
+        </summary>
+        <div class="pey-acc-body">${renderDualPeyarchiBody(v, extraGenEn, extraGenTa)}</div>
+      </details>`;
 
     if (peyarchiSub === 'sani') {
       const cur = findAtFocus(py.sani);
@@ -906,14 +946,8 @@
         <div class="grid2" style="margin:10px 0">${ssCards}</div>
         <h3>${S2(`Sani Peyarchi Timeline (${py.startYear}–${py.endYear} · Age 0–100)`, `சனி பெயர்ச்சி அட்டவணை (${py.startYear}–${py.endYear} · 100 ஆண்டுகள்)`)}</h3>
         ${scopeBar}
-        <ul class="tl-list">${saniRows.map((v) => `<li class="st-${v.personal.st}${v === cur ? ' now' : ''}">
-          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
-            <b>${E.dtxt(v.a)} → ${E.dtxt(v.b)} <small class="mut">(${ageTxt(v.a)} – ${ageTxt(v.b)})</small> · ${E.S[v.sign]} (${E.ST[v.sign]})</b>
-            <span>${v === cur ? `<span class="badge b-gold">${focusBadge}</span> ` : v.status === 'now' ? '<span class="badge b-gold">NOW</span> ' : ''}${v.retroDip ? '<span class="badge b-mixed">↩ Retrograde Dip</span> ' : ''}<span class="badge b-info">${E.ord(v.hMoon)} Moon · ${E.ord(v.hLag)} Lagna</span></span>
-          </div>
-          ${renderDualPeyarchiBody(v)}
-        </li>`).join('')}</ul>
-        ${renderRemedyDrawer(6)}`;
+        <div id="peyAccList">${saniRows.map((v) => renderCollapsibleItem(v, v === cur, `${E.S[v.sign]} (${E.ST[v.sign]})`, `${E.ord(v.hMoon)} Moon · ${E.ord(v.hLag)} Lagna`)).join('')}</div>
+        ${renderRemedyDrawer(6, cur)}`;
     } else if (peyarchiSub === 'guru') {
       const cur = findAtFocus(py.guru);
       const guruRows = filterList(py.guru);
@@ -928,14 +962,8 @@
         </div>
         <h3>${S2(`Guru Peyarchi Timeline (${py.startYear}–${py.endYear} · Age 0–100, with Retrograde Dips)`, `குரு பெயர்ச்சி அட்டவணை (${py.startYear}–${py.endYear} · 100 ஆண்டுகள்)`)}</h3>
         ${scopeBar}
-        <ul class="tl-list">${guruRows.map((v) => `<li class="st-${v.personal.st}${v === cur ? ' now' : ''}">
-          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
-            <b>${E.dtxt(v.a)} → ${E.dtxt(v.b)} <small class="mut">(${ageTxt(v.a)} – ${ageTxt(v.b)})</small> · ${E.S[v.sign]} (${E.ST[v.sign]})</b>
-            <span>${v === cur ? `<span class="badge b-gold">${focusBadge}</span> ` : v.status === 'now' ? '<span class="badge b-gold">NOW</span> ' : ''}${v.retroDip ? '<span class="badge b-mixed">↩ Retrograde Dip</span> ' : ''}<span class="badge b-info">${E.ord(v.hMoon)} Moon · ${E.ord(v.hLag)} Lagna</span></span>
-          </div>
-          ${renderDualPeyarchiBody(v, `Aspects ${v.aspects.map(E.ord).join(', ')} from Moon. `, `பார்வை: ${v.aspects.map(E.ordT).join(', ')} வீடுகள். `)}
-        </li>`).join('')}</ul>
-        ${renderRemedyDrawer(4)}`;
+        <div id="peyAccList">${guruRows.map((v) => renderCollapsibleItem(v, v === cur, `${E.S[v.sign]} (${E.ST[v.sign]})`, `${E.ord(v.hMoon)} Moon · ${E.ord(v.hLag)} Lagna`, `Aspects ${v.aspects.map(E.ord).join(', ')} from Moon. `, `பார்வை: ${v.aspects.map(E.ordT).join(', ')} வீடுகள். `)).join('')}</div>
+        ${renderRemedyDrawer(4, cur)}`;
     } else {
       const cur = findAtFocus(py.rahuKetu);
       const rkRows = filterList(py.rahuKetu);
@@ -950,15 +978,9 @@
         </div>
         <h3>${S2(`Rahu–Ketu Peyarchi Timeline (${py.startYear}–${py.endYear} · Age 0–100)`, `ராகு–கேது பெயர்ச்சி அட்டவணை (${py.startYear}–${py.endYear} · 100 ஆண்டுகள்)`)}</h3>
         ${scopeBar}
-        <ul class="tl-list">${rkRows.map((v) => `<li class="st-${v.personal.st}${v === cur ? ' now' : ''}">
-          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
-            <b>${E.dtxt(v.a)} → ${E.dtxt(v.b)} <small class="mut">(${ageTxt(v.a)} – ${ageTxt(v.b)})</small> · Rahu ${E.S[v.sign]} / Ketu ${E.S[v.ketuSign]}</b>
-            <span>${v === cur ? `<span class="badge b-gold">${focusBadge}</span> ` : v.status === 'now' ? '<span class="badge b-gold">NOW</span> ' : ''}<span class="badge b-info">Ra ${E.ord(v.hMoon)} Moon · ${E.ord(v.hLag)} Lagna</span></span>
-          </div>
-          ${renderDualPeyarchiBody(v)}
-        </li>`).join('')}</ul>
-        ${renderRemedyDrawer(7)}
-        ${renderRemedyDrawer(8)}`;
+        <div id="peyAccList">${rkRows.map((v) => renderCollapsibleItem(v, v === cur, `Rahu ${E.S[v.sign]} / Ketu ${E.S[v.ketuSign]}`, `Ra ${E.ord(v.hMoon)} Moon · ${E.ord(v.hLag)} Lagna`)).join('')}</div>
+        ${renderRemedyDrawer(7, cur)}
+        ${renderRemedyDrawer(8, cur)}`;
     }
     if ($('#peyarchiScopeSeg')) {
       $('#peyarchiScopeSeg').onclick = (e) => {
@@ -967,6 +989,353 @@
         renderPeyarchiTab();
       };
     }
+    if ($('#peyExpandAll')) $('#peyExpandAll').onclick = () => $$('#peyAccList details.pey-acc').forEach((d) => { d.open = true; });
+    if ($('#peyCollapseAll')) $('#peyCollapseAll').onclick = () => $$('#peyAccList details.pey-acc').forEach((d) => { d.open = false; });
+  }
+
+  /* ========================================================================
+     TAB 4: LIFE HOROSCOPE SERVICES (Numerology, Lucky Dates, Varshaphala,
+            Gemstones, Deep-Dives, Delivery Windows, Palm Reading)
+     ======================================================================== */
+  function renderServicesTab() {
+    if (!activeChart || !$('#serviceContent')) return;
+    const c = activeChart;
+    const box = $('#serviceContent');
+
+    if (activeService === 'numerology') {
+      const nm = SV.computeNumerology(c, selYear, numTestName || c.name);
+      const val = numTestName || c.name;
+      box.innerHTML = `
+        <section class="glass">
+          <div class="srv-hero">
+            <div class="srv-hero-ico">${SV.svgIcon('num', 'l', 'ico-gold')}</div>
+            <div>
+              <h2 style="margin:0">${S2('Numerology Studio — Name, Baby Name & Business', 'எண் கணித ஆய்வு — பெயர், குழந்தை & வணிகம்')}</h2>
+              <p class="mut" style="font-size:0.84rem;margin:2px 0 0">${S2('Chaldean & Pythagorean vibration synced with your DOB, Nakshatra Pada & Selected Year ' + selYear, 'சால்டியன் & பிதாகரஸ் எண் கணிதம் — பிறப்பு எண், விதி எண் & நட்சத்திர எழுத்துகள்')}</p>
+            </div>
+          </div>
+          <div class="num-orbs">
+            <div class="num-orb"><b>${nm.birthNum}</b><strong>Birth / Psychic</strong><small>${nm.bInfo.planet} · ${nm.bInfo.ta}</small></div>
+            <div class="num-orb"><b>${nm.destinyNum}</b><strong>Destiny / Life Path</strong><small>${nm.dInfo.planet} · ${nm.dInfo.ta}</small></div>
+            <div class="num-orb"><b>${nm.personalYear}</b><strong>Personal Year (${selYear})</strong><small>${nm.pyInfo.planet} · ${nm.pyInfo.ta}</small></div>
+            <div class="num-orb"><b>${nm.vib.chaldeanSingle || '—'}</b><strong>Chaldean Name (${nm.vib.chaldeanCompound})</strong><small>Pythagorean: ${nm.vib.pythagSingle || '—'} (${nm.vib.pythagCompound})</small></div>
+          </div>
+          <div class="grid2">
+            <div class="subcard">
+              <div class="rem-cell-h">${SV.svgIcon('spark', 'm', 'ico-gold')} <strong>${S2('Live Name / Baby Name / Business Checker', 'பெயர் / குழந்தை / வணிகப் பெயர் சோதனை')}</strong></div>
+              <div class="row" style="gap:8px;margin-bottom:8px">
+                <input id="numNameIn" value="${val.replace(/"/g, '&quot;')}" placeholder="Type any personal, baby, or business name...">
+                <button type="button" class="pill-btn active" id="numCheckBtn">Check</button>
+              </div>
+              <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+                ${starStr(nm.compatScore)}
+                ${badgeHtml(nm.compatSt, nm.compatEn, nm.compatTa)}
+              </div>
+              <p class="mut" style="font-size:0.84rem">${S2(`Best target single numbers for ${c.name}: <b>${nm.targetNums.join(', ')}</b> · Lucky Days: ${nm.bInfo.days} · Colours: ${nm.bInfo.colors}.`, `சிறந்த எண்கள்: <b>${nm.targetNums.join(', ')}</b> · நாட்கள்: ${nm.bInfo.days}.`)}</p>
+            </div>
+            <div class="subcard">
+              <div class="rem-cell-h">${SV.svgIcon('baby', 'm', 'ico-acc')} <strong>${S2('Nakshatra Pada Baby Name Syllables', 'நட்சத்திர பாத குழந்தை பெயர் எழுத்துகள்')}</strong></div>
+              <p style="margin:0 0 6px"><b>${E.NK[c.nakIdx]} (${E.NKT[c.nakIdx]}) · Pada ${c.pada}</b></p>
+              <div class="rem-mantra" style="font-size:1.05rem">Pada ${c.pada} Ideal Start: <b>${nm.padaSylEn}</b> (${nm.padaSylTa})</div>
+              <p class="mut" style="font-size:0.83rem;margin-top:6px">${S2(`All 4 Pada Syllables: ${nm.allSylEn}`, `4 பாத எழுத்துகள்: ${nm.allSylTa}`)}</p>
+              <p style="font-size:0.84rem;margin-top:6px"><b>${selYear} Personal Year (${nm.personalYear}):</b> ${S2(nm.pyInfo.en, nm.pyInfo.tDesc)}</p>
+            </div>
+          </div>
+        </section>`;
+      const runCheck = () => { numTestName = $('#numNameIn').value.trim(); renderServicesTab(); };
+      $('#numCheckBtn').onclick = runCheck;
+      $('#numNameIn').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); runCheck(); } };
+    } else if (activeService === 'lucky') {
+      const lk = SV.computeLuckyDates(c, selYear, selMonth, dayLoc, luckyPurpose);
+      box.innerHTML = `
+        <section class="glass">
+          <div class="srv-hero">
+            <div class="srv-hero-ico">${SV.svgIcon('cal', 'l', 'ico-good')}</div>
+            <div>
+              <h2 style="margin:0">${S2(`Personalized Lucky Dates — ${E.MO[selMonth]} ${selYear}`, `தனிப்பட்ட சுப நாட்கள் — ${E.MOT[selMonth]} ${selYear}`)}</h2>
+              <p class="mut" style="font-size:0.84rem;margin:2px 0 0">${S2('Evaluated via Chandra Bala, Tara Bala, Tithi, Vara, Nakshatra & Abhijit Muhurta (change Month/Year in the top Focus Period dock).', 'சந்திர பலம், தாரா பலம், திதி, நட்சத்திரம் & அபிஜித் முகூர்த்த அடிப்படையில் கணிக்கப்பட்டது.')}</p>
+            </div>
+          </div>
+          <div class="seg" id="luckyPurpSeg" style="margin-bottom:12px">
+            ${SV.LUCKY_PURPOSES.map((p) => `<button type="button" data-lp="${p.key}" class="${luckyPurpose === p.key ? 'on' : ''}">${p.en}</button>`).join('')}
+          </div>
+          <div class="grid2">
+            ${lk.best.map((d) => `<div class="subcard">
+              <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
+                <strong>📅 ${E.WDN[d.wd]}, ${d.day} ${E.MO[selMonth]} ${selYear}</strong>
+                ${starStr(d.stars)}
+              </div>
+              <div class="pey-pills">
+                <span class="pey-pill">⭐ ${d.nak} (${d.nakTa})</span>
+                <span class="pey-pill">🌙 ${d.tithi}</span>
+                <span class="pey-pill">✨ ${d.tara}</span>
+              </div>
+              <p class="mut" style="font-size:0.82rem;margin:4px 0 0">🟢 <b>Best Window:</b> ${d.bestWin} · Chandra Bala H${d.chandraH}</p>
+            </div>`).join('')}
+          </div>
+          ${lk.avoidDays.length ? `<div class="rem-period-callout rem-callout-care" style="margin-top:12px">
+            <strong>⚠️ ${S2('Dates to Avoid (Chandrashtama)', 'தவிர்க்க வேண்டிய சந்திராஷ்டம நாட்கள்')}:</strong>
+            ${lk.avoidDays.map((d) => `${d.day} ${E.MO[selMonth]}`).join(', ')}
+          </div>` : ''}
+        </section>`;
+      $('#luckyPurpSeg').onclick = (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        luckyPurpose = b.dataset.lp;
+        renderServicesTab();
+      };
+    } else if (activeService === 'varshaphala') {
+      const vp = SV.computeVarshaphala(c, selYear);
+      box.innerHTML = `
+        <section class="glass">
+          <div class="srv-hero">
+            <div class="srv-hero-ico">${SV.svgIcon('sun', 'l', 'ico-gold')}</div>
+            <div>
+              <h2 style="margin:0">${S2(`Varshaphala — 10-Year Solar Return Forecast (${selYear}–${selYear + 9})`, `வருஷபலம் — 10 ஆண்டு சூரிய சுழற்சி பலன் (${selYear}–${selYear + 9})`)}</h2>
+              <p class="mut" style="font-size:0.84rem;margin:2px 0 0">${S2('Tajika Solar Return Lagna, Muntha house & Year Lord (Varshesh) computed for each birthday year.', 'ஒவ்வொரு பிறந்தநாள் சூரிய சுழற்சி லக்னம், முன்தா வீடு & வருஷ அதிபதி கணிப்பு.')}</p>
+            </div>
+          </div>
+          ${vp.map((v, i) => `<details class="pey-acc st-${v.st}${i === 0 ? ' now' : ''}"${i === 0 ? ' open' : ''}>
+            <summary class="pey-acc-sum">
+              <span class="row" style="gap:8px;flex-wrap:wrap">
+                <span class="pey-chev">▸</span>
+                <b>${v.year} (Age ${v.age}) · Solar Return: ${v.srDate}</b>
+              </span>
+              <span class="row" style="gap:6px;flex-wrap:wrap">
+                ${starStr(v.stars)}
+                <span class="badge b-info">Muntha H${v.munthaHouse} (${E.S[v.munthaSign]})</span>
+              </span>
+            </summary>
+            <div class="pey-acc-body">
+              <div class="pey-pills" style="margin-top:8px">
+                <span class="pey-pill">🌅 Varsha Lagna: ${E.S[v.vLagSign]} (${E.ST[v.vLagSign]})</span>
+                <span class="pey-pill">🧭 Muntha: ${E.ord(v.munthaHouse)} House (${E.S[v.munthaSign]})</span>
+                <span class="pey-pill">👑 Varshesh (Year Lord): ${E.NM[v.varshesh]} (${v.vDig[0]})</span>
+              </div>
+              ${L2(`<p style="margin:6px 0 0">${v.mInfo.en}</p>`, `<p style="margin:4px 0 0">${v.mInfo.ta}</p>`)}
+            </div>
+          </details>`).join('')}
+        </section>`;
+    } else if (activeService === 'gemstone') {
+      const gm = SV.computeGemstoneGuide(c);
+      box.innerHTML = `
+        <section class="glass">
+          <div class="srv-hero">
+            <div class="srv-hero-ico">${SV.svgIcon('gem', 'l', 'ico-acc')}</div>
+            <div>
+              <h2 style="margin:0">${S2('Personalized Gemstone (Ratna) & Safety Guide', 'தனிப்பட்ட ரத்தினம் (கல்) & பாதுகாப்பு வழிகாட்டி')}</h2>
+              <p class="mut" style="font-size:0.84rem;margin:2px 0 0">${S2(`Tailored to ${c.name}'s ${E.S[c.LS]} Lagna — showing supportive Trikona/Yogakaraka stones and stones to avoid.`, `${E.ST[c.LS]} லக்னத்திற்கு ஏற்ற ரத்தினங்கள் மற்றும் தவிர்க்க வேண்டிய கற்கள்.`)}</p>
+            </div>
+          </div>
+          <div class="grid2">
+            ${gm.recs.map((r) => `<div class="rem-card rem-good">
+              <div class="rem-head" style="margin-bottom:8px">
+                ${SV.planetEmblemSvg(r.p, 46)}
+                <div>
+                  <span class="badge b-good">${S2(r.type, r.typeTa)}</span>
+                  <h4 style="margin:4px 0 2px">${r.gem.name} · ${r.gem.ta}</h4>
+                  <small class="mut">${r.note}</small>
+                </div>
+              </div>
+              <ul class="rem-ul">
+                <li><b>Metal:</b> ${r.gem.metal} · <b>Finger:</b> ${r.gem.finger}</li>
+                <li><b>Weight:</b> ${r.gem.wt}</li>
+                <li><b>Best Wearing Time:</b> ${r.gem.day}</li>
+              </ul>
+            </div>`).join('')}
+          </div>
+          ${gm.avoid.length ? `<div class="subcard gem-avoid" style="margin-top:12px">
+            <div class="rem-cell-h">${SV.svgIcon('shield', 'm', 'ico-care')} <strong>${S2('Stones to Avoid / Use Only Under Expert Guidance', 'தவிர்க்க வேண்டிய கற்கள் (கடின வீடு அதிபதிகள்)')}</strong></div>
+            <ul class="rem-ul">${gm.avoid.map((a) => `<li><b>${a.gem.name} (${E.NM[a.p]}):</b> ${a.reason}</li>`).join('')}</ul>
+          </div>` : ''}
+          <p class="mut" style="font-size:0.8rem;margin-top:10px">⚠️ Traditional caution: Always test any new gemstone (especially Blue Sapphire / Red Coral) for 3–7 days under a qualified Jyotishi's advice before permanent wear.</p>
+        </section>`;
+    } else if (activeService === 'deep') {
+      const dd = SV.computeDeepDives(c);
+      box.innerHTML = `
+        <section class="glass">
+          <div class="srv-hero">
+            <div class="srv-hero-ico">${SV.svgIcon('star', 'l', 'ico-gold')}</div>
+            <div>
+              <h2 style="margin:0">${S2('Deep-Dive Life Reports — Education, Abroad, Property & Birth Star', 'சிறப்பு பலன்கள் — கல்வி, வெளிநாடு, சொத்து & நட்சத்திர சுயவிவரம்')}</h2>
+              <p class="mut" style="font-size:0.84rem;margin:2px 0 0">${S2(`House-lord, Karaka & Ashtakavarga synthesis for ${c.name}`, `${c.name} ஜாதகத்தின் விரிவான சிறப்புத் துறை ஆய்வு`)}</p>
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="rem-card rem-${dd.education.st === 'good' ? 'good' : 'medium'}">
+              <div class="rem-cell-h">${SV.svgIcon('edu', 'm', 'ico-acc')} <strong>${S2('Education & Academic Streams', 'கல்வி & சிறந்த துறைகள்')}</strong> ${starStr(dd.education.stars)}</div>
+              <p><b>Natural Streams:</b> ${dd.education.streams}</p>
+              ${L2(`<p class="mut">${dd.education.detailEn}</p>`, `<p class="mut">${dd.education.detailTa}</p>`)}
+            </div>
+            <div class="rem-card rem-${dd.foreign.st === 'good' ? 'good' : 'medium'}">
+              <div class="rem-cell-h">${SV.svgIcon('globe', 'm', 'ico-gold')} <strong>${S2('Foreign Travel & Abroad Opportunities', 'வெளிநாடு & விசா யோகம்')}</strong> ${starStr(dd.foreign.stars)}</div>
+              ${L2(`<p>${dd.foreign.detailEn}</p>`, `<p>${dd.foreign.detailTa}</p>`)}
+            </div>
+            <div class="rem-card rem-${dd.property.st === 'good' ? 'good' : 'medium'}">
+              <div class="rem-cell-h">${SV.svgIcon('home', 'm', 'ico-good')} <strong>${S2('Property, Home & Vehicle Promise', 'வீடு, நிலம் & வாகன யோகம்')}</strong> ${starStr(dd.property.stars)}</div>
+              ${L2(`<p>${dd.property.detailEn}</p>`, `<p>${dd.property.detailTa}</p>`)}
+            </div>
+            <div class="rem-card rem-good">
+              <div class="rem-cell-h">${SV.svgIcon('star', 'm', 'ico-gold')} <strong>${S2(`27-Star Profile: ${dd.star.name} Pada ${dd.star.pada}`, `நட்சத்திர பலன்: ${dd.star.nameTa} பாதம் ${dd.star.pada}`)}</strong></div>
+              <ul class="rem-ul">
+                <li><b>Star Lord:</b> ${dd.star.lord} · <b>Deity:</b> ${dd.star.deity}</li>
+                <li><b>Yoni Animal:</b> ${dd.star.animal} · <b>Sacred Tree:</b> ${dd.star.tree}</li>
+                <li><b>Core Nature:</b> ${dd.star.trait}</li>
+                <li><b>Auspicious Syllables:</b> ${dd.star.syllablesEn} (${dd.star.syllablesTa})</li>
+              </ul>
+            </div>
+          </div>
+        </section>`;
+    } else if (activeService === 'delivery') {
+      const defStart = deliveryState.start || new Date().toISOString().slice(0, 10);
+      const slots = SV.scanDeliveryWindows(defStart, deliveryState.days, dayLoc.lat, dayLoc.lon, dayLoc.tz);
+      box.innerHTML = `
+        <section class="glass">
+          <div class="srv-hero">
+            <div class="srv-hero-ico">${SV.svgIcon('baby', 'l', 'ico-acc')}</div>
+            <div>
+              <h2 style="margin:0">${S2('Auspicious Delivery Window Explorer (Muhurtham)', 'சுப பிரசவ நேர ஆய்வு (தகவல் வழிகாட்டி)')}</h2>
+              <p class="mut" style="font-size:0.84rem;margin:2px 0 0">${S2('Scans daytime slots across a doctor-approved date range for favourable Lagna, Tithi, Yogas & low Dosha.', 'மருத்துவர் பரிந்துரைத்த தேதிகளில் சுப லக்னம், திதி & யோக நேரங்களைக் காண்க.')}</p>
+            </div>
+          </div>
+          <div class="med-warn">
+            🩺 <b>Medical Safety First:</b> This tool is strictly for traditional/cultural reference within a window already approved by your obstetrician. Never delay or alter medical delivery decisions based on astrology.
+          </div>
+          <div class="row" style="flex-wrap:wrap;gap:10px;margin-bottom:12px">
+            <label class="dock-field"><span>Start Date</span><input id="delStartIn" type="date" value="${defStart}"></label>
+            <label class="dock-field"><span>Days (1–14)</span><input id="delDaysIn" type="number" min="1" max="14" value="${deliveryState.days}" style="width:65px"></label>
+            <button type="button" class="pill-btn primary" id="delScanBtn">🔍 Scan Windows</button>
+          </div>
+          <div class="tbl-wrap"><table class="jt">
+            <thead><tr><th>Date &amp; Time</th><th>Rating</th><th>Lagna</th><th>Moon Rasi &amp; Star</th><th>Tithi &amp; Highlights</th></tr></thead>
+            <tbody>${slots.map((s) => `<tr>
+              <td><b>${s.dobStr}</b> · ${s.tobStr}</td>
+              <td>${starStr(s.stars)}</td>
+              <td>${s.lagna}</td>
+              <td>${s.rasi}<br><small class="mut">${s.nak}</small></td>
+              <td>${s.tithi} · ${s.yogas}${s.sevClear ? ' · Sevvaai Clear' : ''}</td>
+            </tr>`).join('')}</tbody>
+          </table></div>
+        </section>`;
+      $('#delScanBtn').onclick = () => {
+        deliveryState.start = $('#delStartIn').value || defStart;
+        deliveryState.days = Math.max(1, Math.min(14, Number($('#delDaysIn').value) || 7));
+        renderServicesTab();
+      };
+    } else if (activeService === 'palm') {
+      const pr = SV.evaluatePalmReading(c, palmState);
+      box.innerHTML = `
+        <section class="glass">
+          <div class="srv-hero">
+            <div class="srv-hero-ico">${SV.svgIcon('palm', 'l', 'ico-gold')}</div>
+            <div>
+              <h2 style="margin:0">${S2('Hastha Samudrika — Offline Palm Reading + Birth Chart Link', 'கை ரேகை ஆய்வு (ஹஸ்த சாமுத்ரிகா) + ஜாதக இணைப்பு')}</h2>
+              <p class="mut" style="font-size:0.84rem;margin:2px 0 0">${S2('Upload a palm photo privately (stays 100% on your device) and match your lines & mounts against the diagram.', 'உங்கள் கைப் படத்தை தனியுரிமையுடன் ஒப்பிட்டு ரேகை & மேடுகளின் பலனை அறியுங்கள்.')}</p>
+            </div>
+          </div>
+          <div class="palm-layout">
+            <div class="palm-visual">
+              ${palmState.photoUrl ? `<img src="${palmState.photoUrl}" class="palm-photo" alt="Uploaded palm preview">` : ''}
+              ${SV.palmGuideSvg()}
+              <label class="pill-btn primary" style="cursor:pointer">
+                📷 ${S2(palmState.photoUrl ? 'Change Palm Photo' : 'Upload / Snap Palm Photo (Local)', 'கைப் படம் பதிவேற்று (தனிப்பட்டது)')}
+                <input type="file" id="palmPhotoIn" accept="image/*" style="display:none">
+              </label>
+              <small class="mut" style="text-align:center">100% private — image never leaves your browser.</small>
+            </div>
+            <div class="subcard">
+              <div class="fm" style="gap:9px">
+                <label>Palm Shape<select id="plShape">
+                  <option value="earth"${palmState.shape === 'earth' ? ' selected' : ''}>Earth (Square palm, short fingers)</option>
+                  <option value="air"${palmState.shape === 'air' ? ' selected' : ''}>Air (Square palm, long fingers)</option>
+                  <option value="fire"${palmState.shape === 'fire' ? ' selected' : ''}>Fire (Long palm, short fingers)</option>
+                  <option value="water"${palmState.shape === 'water' ? ' selected' : ''}>Water (Long palm, long fingers)</option>
+                </select></label>
+                <label>Most Prominent Mount<select id="plMount">
+                  <option value="jupiter"${palmState.mount === 'jupiter' ? ' selected' : ''}>Jupiter (Index finger base)</option>
+                  <option value="saturn"${palmState.mount === 'saturn' ? ' selected' : ''}>Saturn (Middle finger base)</option>
+                  <option value="sun"${palmState.mount === 'sun' ? ' selected' : ''}>Sun / Apollo (Ring finger base)</option>
+                  <option value="mercury"${palmState.mount === 'mercury' ? ' selected' : ''}>Mercury (Little finger base)</option>
+                  <option value="venus"${palmState.mount === 'venus' ? ' selected' : ''}>Venus (Thumb base pad)</option>
+                  <option value="moon"${palmState.mount === 'moon' ? ' selected' : ''}>Moon (Outer lower edge)</option>
+                </select></label>
+                <label>Life Line (Green)<select id="plLife">
+                  <option value="deep"${palmState.life === 'deep' ? ' selected' : ''}>Deep &amp; Clear</option>
+                  <option value="forked"${palmState.life === 'forked' ? ' selected' : ''}>Forked / Double</option>
+                  <option value="chained"${palmState.life === 'chained' ? ' selected' : ''}>Light / Chained</option>
+                </select></label>
+                <label>Head Line (Blue)<select id="plHead">
+                  <option value="straight"${palmState.head === 'straight' ? ' selected' : ''}>Straight &amp; Clear</option>
+                  <option value="curved"${palmState.head === 'curved' ? ' selected' : ''}>Curved / Sloping</option>
+                  <option value="long"${palmState.head === 'long' ? ' selected' : ''}>Long &amp; Deep</option>
+                </select></label>
+                <label>Heart Line (Red)<select id="plHeart">
+                  <option value="curved"${palmState.heart === 'curved' ? ' selected' : ''}>Curved Upward</option>
+                  <option value="straight"${palmState.heart === 'straight' ? ' selected' : ''}>Straight &amp; Steady</option>
+                  <option value="forked"${palmState.heart === 'forked' ? ' selected' : ''}>Forked End</option>
+                </select></label>
+                <label>Fate Line (Purple)<select id="plFate">
+                  <option value="clear"${palmState.fate === 'clear' ? ' selected' : ''}>Clear Vertical</option>
+                  <option value="rising"${palmState.fate === 'rising' ? ' selected' : ''}>Mid-Palm Rising</option>
+                  <option value="faint"${palmState.fate === 'faint' ? ' selected' : ''}>Faint / Flexible</option>
+                </select></label>
+              </div>
+              <div class="rem-why" style="margin-top:12px">
+                <strong>🌟 ${S2('Birth Chart + Palm Synthesis', 'ஜாதகம் + கை ரேகை இணைப்பு')}</strong><br>
+                <span class="lE">${pr.chartCrossEn}</span><span class="lT">${pr.chartCrossTa}</span>
+              </div>
+              <ul class="rem-ul" style="margin-top:10px">
+                <li><b>${pr.shapeEn}</b> (${pr.shapeTa}): ${pr.shapeDesc}</li>
+                <li>${pr.life}</li>
+                <li>${pr.head}</li>
+                <li>${pr.heart}</li>
+                <li>${pr.fate}</li>
+              </ul>
+            </div>
+          </div>
+        </section>`;
+      const bindP = (id, key) => { $(id).onchange = (e) => { palmState[key] = e.target.value; renderServicesTab(); }; };
+      bindP('#plShape', 'shape'); bindP('#plMount', 'mount'); bindP('#plLife', 'life');
+      bindP('#plHead', 'head'); bindP('#plHeart', 'heart'); bindP('#plFate', 'fate');
+      $('#palmPhotoIn').onchange = (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        if (palmState.photoUrl) URL.revokeObjectURL(palmState.photoUrl);
+        palmState.photoUrl = URL.createObjectURL(f);
+        renderServicesTab();
+      };
+    }
+  }
+
+  /* ========================================================================
+     BILINGUAL AUDIO HOROSCOPE BRIEFING (WEB SPEECH API)
+     ======================================================================== */
+  function stopAudioBriefing() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    if ($('#audioBar')) $('#audioBar').classList.remove('playing');
+    if ($('#audioStatus')) $('#audioStatus').innerHTML = `🔊 ${S2('Audio Briefing Ready', 'ஒலி சுருக்கம் தயார்')}`;
+  }
+
+  function playAudioBriefing() {
+    if (!activeChart) return;
+    if (!('speechSynthesis' in window)) {
+      $('#audioStatus').textContent = 'Browser text-to-speech is not supported on this device.';
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const text = SV.buildAudioScript(activeChart, activePeyarchi, getFocusTime(), selYear, audioLang);
+    const utt = new SpeechSynthesisUtterance(text);
+    utt.lang = audioLang === 'ta' ? 'ta-IN' : 'en-IN';
+    utt.rate = 0.96;
+    const voices = window.speechSynthesis.getVoices();
+    const match = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(audioLang === 'ta' ? 'ta' : 'en-in'))
+      || voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(audioLang));
+    if (match) utt.voice = match;
+    utt.onstart = () => {
+      $('#audioBar').classList.add('playing');
+      $('#audioStatus').innerHTML = `🎙️ ${S2(`Playing ${selYear} Audio Briefing (${audioLang.toUpperCase()})...`, `${selYear} ஒலி சுருக்கம் ஒலிக்கிறது...`)}`;
+    };
+    utt.onend = utt.onerror = () => stopAudioBriefing();
+    window.speechSynthesis.speak(utt);
   }
 
   /* ========================================================================
@@ -1299,6 +1668,7 @@
     const hasCmp = Boolean(lastCompareResult && lastCompareResult.charts.length >= 2);
     const hasMarriage = Boolean(hasCmp && lastCompareResult.marriage);
     return [
+      { key: 'onePage', icon: '⚡', en: 'One-Page Executive Horoscope Summary (Quick A4 Sheet)', ta: '1-பக்க சுருக்க ஜாதக அறிக்கை', hint: 'Compact single A4 page with D1 Chart, Dasha, Personal Peyarchi, Karakas & Remedies — ideal for quick WhatsApp/Gmail sharing', available: true, defaultOn: false },
       { key: 'cover', icon: '📄', en: 'Cover Page & Birth Panchang Summary', ta: 'முகப்புப் பக்கம் & பிறப்பு பஞ்சாங்க சுருக்கம்', hint: 'Name, DOB/TOB, Place, Sunrise Vara, Tithi, Current Dasha, Sevvaai Dosham', available: true },
       { key: 'charts', icon: '📜', en: 'Birth Charts (South & North D1, Navamsa D9, Dasamsa D10)', ta: 'ஜாதகக் கட்டங்கள் (ராசி, நவாம்சம், தசாம்சம்)', hint: 'Vector SVG charts in South & North Indian styles', available: true },
       { key: 'planets', icon: '🪐', en: 'Planetary Positions & Strengths Table', ta: 'கிரக நிலைகளும் பலமும்', hint: 'Sign, House, Degree, Nakshatra, Pada, Dignity, Flags & Lordship', available: true },
@@ -1311,7 +1681,8 @@
       { key: 'rahuKetu', icon: '🌑', en: `Rahu–Ketu Peyarchi — General & Personal (${span})`, ta: `ராகு–கேது பெயர்ச்சி — பொது & தனிப்பட்ட பலன் (${span})`, hint: 'Full 100-year Rahu–Ketu transits with General Rasi + Personal Lagna/SAV/Dasha', available: true },
       { key: 'dashas', icon: '⏳', en: 'Vimshottari Mahadasha & Antardasha Tables', ta: 'விம்ஷோத்தரி தசா & புக்தி அட்டவணை', hint: 'Full 120-year Mahadasha & Antardasha date tables', available: true },
       { key: 'lifeAreas', icon: '🎯', en: '14 Life-Area Promise & Practical Guidance', ta: '14 வாழ்க்கை துறை பலன்கள்', hint: 'Natal star ratings & guidance across Marriage, Career, Money, Health & more', available: true },
-      { key: 'remedies', icon: '🛕', en: 'Navagraha Remedies, Mantras & Temple Guide', ta: 'நவகிரக பரிகாரங்கள் & கோயில் வழிகாட்டி', hint: 'Optional cultural remedies, days, mantras & South/North India temples', available: true },
+      { key: 'remedies', icon: '🛕', en: `Personal Remedies & Temples (Focused on ${selYear})`, ta: `தனிப்பட்ட பரிகாரங்கள் & கோயில்கள் (${selYear})`, hint: 'Period-specific personal remedies, mantras, precautions & South/North temples', available: true },
+      { key: 'services', icon: '🔢', en: `Numerology, Varshaphala (${selYear}–${selYear + 9}) & Gemstone Guide`, ta: `எண் கணிதம், வருஷபலம் & ரத்தின வழிகாட்டி`, hint: 'Birth/Destiny/Name numbers, Baby syllables, 10-year Solar Return & Ratna safety guide', available: true },
       { key: 'marriage', icon: '💍', en: 'Marriage Matching Report (10-Porutham & 36-Guna)', ta: 'திருமணப் பொருத்த அறிக்கை', hint: hasMarriage ? `${lastCompareResult.marriage.bride.name} & ${lastCompareResult.marriage.groom.name}` : 'Select 2+ profiles in Compare tab (Marriage mode) to enable', available: hasMarriage },
       { key: 'multiCmp', icon: '🤝', en: 'Multi-Chart Harmony & Shared 100-Year Transit Timeline', ta: 'பன்முக ஜாதக ஒப்பீடு & கூட்டு பெயர்ச்சி அட்டவணை', hint: hasCmp ? `${lastCompareResult.charts.map((x) => x.name).join(', ')}` : 'Select 2+ profiles in Compare tab to enable', available: hasCmp }
     ];
@@ -1328,7 +1699,7 @@
     const defs = getPdfSectionDefs();
     $('#pdfCheckList').innerHTML = defs.map((d) => `
       <label class="pdf-chk${d.available ? '' : ' is-disabled'}">
-        <input type="checkbox" value="${d.key}"${d.available ? ' checked' : ' disabled'}>
+        <input type="checkbox" value="${d.key}"${d.available && d.defaultOn !== false ? ' checked' : ''}${d.available ? '' : ' disabled'}>
         <span class="pdf-chk-body">
           <strong>${d.icon} ${S2(d.en, d.ta)}</strong>
           <small>${d.hint}</small>
@@ -1348,13 +1719,57 @@
 
   function buildPrintBooklet(selected) {
     if (!activeChart) return;
-    const sel = selected instanceof Set ? selected : new Set(getPdfSectionDefs().filter((d) => d.available).map((d) => d.key));
+    const sel = selected instanceof Set ? selected : new Set(getPdfSectionDefs().filter((d) => d.available && d.defaultOn !== false).map((d) => d.key));
     const c = activeChart, py = activePeyarchi, p = c.panchang;
-    const ddNow = E.getDashaAt(c, E.nowYear());
+    const focusT = getFocusTime();
+    const focusJ = E.yearToJd(focusT);
+    const ddNow = E.getDashaAt(c, focusT);
     const sev = E.checkSevvaiDosham(c);
     const span = `${py.startYear}–${py.endYear}`;
     const pages = [];
     let secNum = 1;
+
+    // One-Page Executive Summary Sheet (if selected)
+    if (sel.has('onePage')) {
+      const es = c.essentials;
+      const findAt = (arr) => arr.find((x) => focusJ >= x.a && focusJ <= x.b) || arr[arr.length - 1];
+      const sT = findAt(py.sani), gT = findAt(py.guru), rkT = findAt(py.rahuKetu);
+      const nm = SV.computeNumerology(c, selYear);
+      pages.push(`<div class="pb-page pb-onepage">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #b8821c;padding-bottom:6px;margin-bottom:8px">
+          <div>
+            <h1>${c.name} — One-Page Vedic Jathaka Summary</h1>
+            <small>${c.profile.dob} · ${c.profile.tob} · ${c.profile.place} · ${E.S[c.LS]} Lagna (${E.ST[c.LS]}) · ${E.S[c.MS]} Rasi (${E.ST[c.MS]}) · ${E.NK[c.nakIdx]} P${c.pada}</small>
+          </div>
+          <div style="text-align:right"><small><b>Focus Year:</b> ${selYear}<br><b>Dasha:</b> ${E.OR[ddNow[0]]}–${E.OR[ddNow[1]]}</small></div>
+        </div>
+        <div class="pb-grid2">
+          <div class="pb-box pb-chart"><h4 style="text-align:center;margin:0 0 4px">South Indian Rasi (D1)</h4>${buildChartSvg(c, 0, 0)}</div>
+          <div class="pb-box pb-chart"><h4 style="text-align:center;margin:0 0 4px">Navamsa (D9)</h4>${buildChartSvg(c, chartStyle, 2)}</div>
+        </div>
+        <div class="pb-grid2">
+          <div class="pb-box">
+            <b>Core Chart &amp; Numerology</b><br>
+            Panchang: ${E.VR[p.varaIdx][0]} (${p.sunriseText}) · ${p.pakshaEn} ${p.tithiName}<br>
+            Atmakaraka: ${E.NM[es.ak]} · Amatyakaraka: ${E.NM[es.amk]}${es.yk >= 0 ? ` · Yogakaraka: ${E.NM[es.yk]}` : ''}<br>
+            Sevvaai Dosham: ${sev.level} · Strongest SAV: ${E.S[es.topSign.s]} (${es.topSign.pts})<br>
+            Numerology: Birth ${nm.birthNum} · Destiny ${nm.destinyNum} · ${selYear} Personal Yr ${nm.personalYear}<br>
+            Lucky Days: ${es.daysEn.join(', ')} · Ratna: ${es.gemEn}
+          </div>
+          <div class="pb-box">
+            <b>Personal Transits for ${selYear}</b><br>
+            <b>Sani (${E.S[sT.sign]}):</b> ${starStr(sT.personal.score)} ${sT.personal.verdictEn} (Lagna H${sT.hLag}, BAV ${sT.personal.bav}/8)<br>
+            <b>Guru (${E.S[gT.sign]}):</b> ${starStr(gT.personal.score)} ${gT.personal.verdictEn} (Lagna H${gT.hLag}, BAV ${gT.personal.bav}/8)<br>
+            <b>Rahu/Ketu (${E.S[rkT.sign]}/${E.S[rkT.ketuSign]}):</b> ${starStr(rkT.personal.score)} ${rkT.personal.verdictEn}<br>
+            <b>Key Yogas:</b> ${c.yogas.slice(0, 4).map(([k]) => E.YT[k][0]).join(', ') || 'Balanced'}
+          </div>
+        </div>
+        <div class="pb-box">
+          <b>Focused Actionable Guidance (${selYear}):</b> ${sT.personal.summaryEn} ${gT.personal.summaryEn}
+        </div>
+        <div class="pb-foot">Generated offline by Jathaka 3D PWA · Chitra Paksha Lahiri Ayanamsa · ${new Date().toLocaleDateString()}</div>
+      </div>`);
+    }
 
     // Cover Page & Birth Panchang Summary
     if (sel.has('cover')) {
@@ -1564,6 +1979,33 @@
       </div>`);
     }
 
+    // Numerology, Varshaphala & Gemstone Guide
+    if (sel.has('services')) {
+      const nm = SV.computeNumerology(c, selYear);
+      const vp = SV.computeVarshaphala(c, selYear);
+      const gm = SV.computeGemstoneGuide(c);
+      pages.push(`<div class="pb-page">
+        <h2 class="pb-h">${secNum++}. ${S2(`Numerology, Varshaphala (${selYear}–${selYear + 9}) & Gemstone Guide`, `எண் கணிதம், வருஷபலம் & ரத்தின வழிகாட்டி`)}</h2>
+        <div class="pb-grid2">
+          <div class="pb-box">
+            <b>Numerology Profile</b><br>
+            Birth Number: <b>${nm.birthNum}</b> (${nm.bInfo.planet}) · Destiny: <b>${nm.destinyNum}</b> (${nm.dInfo.planet})<br>
+            Personal Year (${selYear}): <b>${nm.personalYear}</b> · Chaldean Name: <b>${nm.vib.chaldeanSingle}</b> (${nm.vib.chaldeanCompound})<br>
+            Nakshatra Baby Syllables (${E.NK[c.nakIdx]} P${c.pada}): <b>${nm.padaSylEn}</b> (${nm.allSylEn})
+          </div>
+          <div class="pb-box">
+            <b>Gemstone Safety Guide (${E.S[c.LS]} Lagna)</b><br>
+            ${gm.recs.map((r) => `<b>${r.type}:</b> ${r.gem.name} (${r.gem.metal}, ${r.gem.finger})`).join('<br>')}
+            ${gm.avoid.length ? `<br><small><b>Avoid:</b> ${gm.avoid.map((a) => a.gem.name).join(', ')}</small>` : ''}
+          </div>
+        </div>
+        <table class="pb-tbl">
+          <thead><tr><th>Year (Age)</th><th>Solar Return</th><th>Varsha Lagna</th><th>Muntha &amp; Varshesh</th><th>Annual Outlook</th></tr></thead>
+          <tbody>${vp.map((v) => `<tr><td><b>${v.year}</b> (${v.age})</td><td>${v.srDate}</td><td>${E.S[v.vLagSign]}</td><td>H${v.munthaHouse} ${E.S[v.munthaSign]} · ${E.NM[v.varshesh]}</td><td>${starStr(v.stars)} ${v.mInfo.en}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>`);
+    }
+
     // Marriage Matching Report (if selected & available)
     if (sel.has('marriage') && lastCompareResult && lastCompareResult.marriage) {
       const m = lastCompareResult.marriage;
@@ -1766,6 +2208,7 @@
     currentTab = tab;
     $$('#bottomNav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
     $$('.tab-view').forEach((v) => v.classList.toggle('hid', v.id !== 'view-' + tab));
+    if (tab === 'services' && activeChart) renderServicesTab();
     if (tab === '3d' && activeChart) render3DTab();
     if (tab === 'compare') renderCompareTab();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1776,6 +2219,7 @@
     renderHome();
     renderChartTab();
     renderPeyarchiTab();
+    renderServicesTab();
     renderCompareTab();
     if (currentTab === '3d') render3DTab();
   }
@@ -1817,6 +2261,10 @@
       $$('#pdfCheckList input[type="checkbox"]:not(:disabled)').forEach((cb) => { cb.checked = false; });
       updatePdfCount();
     };
+    $('#pdfOnePageBtn').onclick = () => {
+      $$('#pdfCheckList input[type="checkbox"]:not(:disabled)').forEach((cb) => { cb.checked = cb.value === 'onePage'; });
+      updatePdfCount();
+    };
     $('#pdfShareSelectedBtn').onclick = () => {
       const chosen = new Set($$('#pdfCheckList input[type="checkbox"]:checked').map((cb) => cb.value));
       if (!chosen.size) {
@@ -1850,6 +2298,30 @@
       if (p) openForm(p);
     };
     $('#quickCompareBtn').onclick = () => switchTab('compare');
+
+    // Audio Briefing Player
+    $('#audioBtn').onclick = () => {
+      if (!activeChart) return;
+      $('#audioBar').classList.toggle('hid');
+      if ($('#audioBar').classList.contains('hid')) stopAudioBriefing();
+    };
+    $('#audioCloseBtn').onclick = () => { stopAudioBriefing(); $('#audioBar').classList.add('hid'); };
+    $('#audioPlayBtn').onclick = playAudioBriefing;
+    $('#audioStopBtn').onclick = stopAudioBriefing;
+    $('#audioLangSeg').onclick = (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      audioLang = b.dataset.al;
+      $$('#audioLangSeg button').forEach((x) => x.classList.toggle('on', x === b));
+      stopAudioBriefing();
+    };
+
+    // Services sub-tabs
+    $('#srvNavSeg').onclick = (e) => {
+      const b = e.target.closest('button[data-sv]'); if (!b) return;
+      activeService = b.dataset.sv;
+      $$('#srvNavSeg button').forEach((x) => x.classList.toggle('on', x === b));
+      renderServicesTab();
+    };
 
     // Place autocomplete
     $('#fPlace').oninput = () => {

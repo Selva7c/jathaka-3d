@@ -513,7 +513,7 @@ table.jt th { color: var(--gold); font-weight: 700; background: var(--gold-soft)
   height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--card-solid); border-top: 1px solid var(--line);
-  display: grid; grid-template-columns: repeat(5, 1fr);
+  display: grid; grid-template-columns: repeat(6, 1fr);
   box-shadow: 0 -6px 24px rgba(0,0,0,0.08);
 }
 .bnav button {
@@ -524,6 +524,154 @@ table.jt th { color: var(--gold); font-weight: 700; background: var(--gold-soft)
 .bnav button i { font-style: normal; font-size: 1.3rem; line-height: 1; }
 .bnav button.on { color: var(--acc); }
 .bnav button.on i { transform: scale(1.12); }
+
+/* ==========================================================================
+   RICH L/M/S SVG ICON SYSTEM, COLLAPSIBLE PEYARCHI, REMEDIES & SERVICES UI
+   ========================================================================== */
+.ico { display: inline-block; vertical-align: middle; flex-shrink: 0; }
+.ico-l { width: 44px; height: 44px; }
+.ico-m { width: 22px; height: 22px; }
+.ico-s { width: 15px; height: 15px; }
+.ico-gold { color: var(--gold); }
+.ico-acc { color: var(--acc); }
+.ico-good { color: var(--good); }
+.ico-care { color: var(--care); }
+.emblem-l { flex-shrink: 0; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.16)); }
+
+/* Audio Briefing Mini Bar */
+.audio-bar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  padding: 9px 12px; border-radius: 14px;
+  background: linear-gradient(95deg, var(--gold-soft), var(--acc-soft));
+  border: 1px solid var(--gold);
+}
+.audio-dot {
+  width: 10px; height: 10px; border-radius: 50%; background: var(--gold);
+  box-shadow: 0 0 0 4px var(--gold-soft); display: inline-block;
+}
+.audio-bar.playing .audio-dot { background: var(--good); animation: pulseDot 1.2s infinite; }
+@keyframes pulseDot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.6; } }
+
+/* Collapsible Peyarchi Accordion Cards */
+details.pey-acc {
+  border: 1px solid var(--line); border-radius: 14px; background: var(--card-solid);
+  margin-bottom: 9px; overflow: hidden; transition: border-color 0.18s, box-shadow 0.18s;
+}
+details.pey-acc.st-good { border-left: 4px solid var(--good); }
+details.pey-acc.st-mixed { border-left: 4px solid var(--mixed); }
+details.pey-acc.st-care { border-left: 4px solid var(--care); }
+details.pey-acc.now { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold-soft); }
+details.pey-acc > summary.pey-acc-sum {
+  list-style: none; cursor: pointer; padding: 11px 14px;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  font-size: 0.9rem; user-select: none;
+}
+details.pey-acc > summary.pey-acc-sum::-webkit-details-marker { display: none; }
+details.pey-acc > summary.pey-acc-sum:hover { background: var(--glow); }
+.pey-chev {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 50%; background: var(--acc-soft); color: var(--acc);
+  font-size: 0.72rem; font-weight: 800; transition: transform 0.2s; flex-shrink: 0;
+}
+details.pey-acc[open] .pey-chev { transform: rotate(90deg); background: var(--acc); color: #fff; }
+.pey-acc-body { padding: 4px 14px 14px; border-top: 1px dashed var(--line); }
+
+/* Rich Period-Specific Remedies Layout (4-Card Grid + Proper Indentation) */
+.rem-stack { display: flex; flex-direction: column; gap: 12px; }
+.rem-card {
+  border-radius: 16px; padding: 14px 16px; border: 1px solid var(--line);
+  background: var(--card-solid); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+}
+.rem-card.rem-high { border-left: 4.5px solid var(--care); }
+.rem-card.rem-medium { border-left: 4.5px solid var(--mixed); }
+.rem-card.rem-good { border-left: 4.5px solid var(--good); }
+.rem-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.rem-head-txt { flex: 1; min-width: 0; }
+.rem-why {
+  margin-top: 6px; padding: 6px 10px; border-radius: 10px; font-size: 0.83rem;
+  background: var(--gold-soft); border-left: 3px solid var(--gold);
+}
+.rem-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 10px; }
+.rem-cell {
+  border-radius: 12px; padding: 11px 13px; background: var(--bg);
+  border: 1px solid var(--line);
+}
+.rem-cell-h {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 7px;
+  font-size: 0.88rem; color: var(--ink);
+}
+.rem-ul { margin: 0; padding-left: 20px; font-size: 0.84rem; line-height: 1.55; }
+.rem-ul li { margin-bottom: 4px; }
+.rem-ul a { color: var(--acc); text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+.rem-ul a:hover { text-decoration: underline; }
+.rem-indent { margin: 6px 0 0; padding-left: 10px; border-left: 2px solid var(--line); font-size: 0.83rem; }
+.rem-mantra {
+  font-family: "Fraunces", "Noto Sans Tamil", Georgia, serif;
+  font-size: 0.92rem; font-weight: 600; color: var(--gold);
+  background: var(--gold-soft); padding: 7px 10px; border-radius: 10px;
+  border: 1px dashed var(--gold);
+}
+.rem-temples { display: flex; flex-direction: column; gap: 6px; }
+.rem-sub-lbl {
+  display: block; font-size: 0.72rem; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 0.04em; color: var(--mut); margin-bottom: 2px;
+}
+.rem-period-callout {
+  border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; border: 1px solid var(--line);
+}
+.rem-callout-care { background: var(--care-bg); border-left: 4px solid var(--care); }
+.rem-callout-mix { background: var(--acc-soft); border-left: 4px solid var(--acc); }
+.rem-callout-good { background: var(--good-bg); border-left: 4px solid var(--good); }
+
+/* Services Tab Hub & Modules */
+.srv-nav {
+  display: flex; gap: 7px; overflow-x: auto; padding: 4px 2px; scrollbar-width: none;
+}
+.srv-nav::-webkit-scrollbar { display: none; }
+.srv-nav button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 700;
+  border: 1px solid var(--line); background: var(--card-solid); color: var(--ink);
+  transition: transform 0.15s, background 0.15s;
+}
+.srv-nav button.on {
+  background: linear-gradient(100deg, var(--gold), var(--acc)); color: #fff; border-color: transparent;
+  box-shadow: 0 4px 14px var(--glow);
+}
+.srv-hero {
+  display: flex; align-items: center; gap: 14px; padding-bottom: 12px;
+  margin-bottom: 12px; border-bottom: 1px solid var(--line);
+}
+.srv-hero-ico {
+  width: 56px; height: 56px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, var(--gold-soft), var(--acc-soft));
+  border: 1px solid var(--gold); flex-shrink: 0;
+}
+.num-orbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.num-orb {
+  text-align: center; padding: 14px 10px; border-radius: 16px;
+  border: 1px solid var(--line); background: linear-gradient(160deg, var(--card-solid), var(--gold-soft));
+}
+.num-orb b { display: block; font: 700 2.1rem "Fraunces", serif; color: var(--gold); line-height: 1.05; }
+.num-orb small { display: block; color: var(--mut); font-size: 0.78rem; margin-top: 3px; }
+.palm-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; align-items: start; }
+.palm-visual {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--card-solid);
+}
+.palm-svg { width: 100%; max-width: 240px; height: auto; display: block; }
+.palm-photo { width: 100%; max-width: 240px; max-height: 270px; object-fit: cover; border-radius: 12px; border: 2px solid var(--gold); }
+.gem-avoid { border-left: 4px solid var(--care) !important; background: var(--care-bg) !important; }
+.med-warn {
+  border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; font-size: 0.84rem;
+  background: var(--care-bg); border: 1px solid var(--care); border-left: 4px solid var(--care);
+}
+
+/* One-Page Executive Summary Print Layout */
+#printBooklet .pb-onepage { padding: 8px 4px; font-size: 8.6pt; }
+#printBooklet .pb-onepage h1 { font-size: 16pt; color: #6344d4; margin: 0 0 2px; }
+#printBooklet .pb-onepage .pb-box { padding: 7px 9px; margin-bottom: 6px; }
+#printBooklet .pb-onepage .pb-chart svg { max-width: 178px; }
 
 /* PDF Section Selection Modal */
 .modal-backdrop {

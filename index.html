@@ -137,8 +137,22 @@
             <p id="overrideWarn" class="hid" style="margin:4px 0 0;font-size:0.8rem;color:var(--mixed);font-weight:600"></p>
           </div>
           <div class="row" style="gap:6px;flex-wrap:wrap">
+            <button type="button" class="pill-btn" id="audioBtn" title="Listen to Personalized Audio Briefing">🔊 <span class="lE">Audio Briefing</span><span class="lT">ஒலி சுருக்கம்</span></button>
             <button type="button" class="pill-btn" id="editActiveBtn">✏️ <span class="lE">Edit</span><span class="lT">திருத்து</span></button>
             <button type="button" class="pill-btn" id="quickCompareBtn">🤝 <span class="lE">Compare</span><span class="lT">ஒப்பிடு</span></button>
+          </div>
+        </div>
+        <div class="audio-bar hid" id="audioBar">
+          <span class="audio-dot"></span>
+          <strong style="font-size:0.84rem" id="audioStatus">🔊 <span class="lE">Audio Briefing Ready</span><span class="lT">ஒலி சுருக்கம் தயார்</span></strong>
+          <div class="row" style="gap:6px;flex-wrap:wrap">
+            <div class="seg" id="audioLangSeg">
+              <button type="button" data-al="en" class="on">EN</button>
+              <button type="button" data-al="ta">தமிழ்</button>
+            </div>
+            <button type="button" class="pill-btn active" id="audioPlayBtn">▶ Play</button>
+            <button type="button" class="pill-btn" id="audioStopBtn">■ Stop</button>
+            <button type="button" class="pill-btn" id="audioCloseBtn" aria-label="Close audio">✕</button>
           </div>
         </div>
         <div class="banner-dock">
@@ -166,6 +180,8 @@
           </div>
           <div id="predBody"></div>
         </section>
+
+        <section class="glass" id="homeRemedies"></section>
 
         <section class="glass">
           <h2><span class="lE">Focus on a Life Area</span> <span class="lT">வாழ்க்கை துறை வாரியாக</span></h2>
@@ -251,7 +267,29 @@
         </section>
       </div>
 
-      <!-- TAB 4: COMPARE (2 to 4 Charts — Marriage 10-Porutham & 36-Guna, Business, Family) -->
+      <!-- TAB 4: LIFE HOROSCOPE SERVICES (Numerology, Lucky Dates, Varshaphala, Gemstones, Deep-Dives, Delivery, Palm) -->
+      <div class="tab-view hid" id="view-services">
+        <section class="glass">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+            <div>
+              <h2 style="margin:0">✨ <span class="lE">Life Horoscope Services &amp; Tools</span> <span class="lT">ஜோதிட சேவைகள் &amp; கருவிகள்</span></h2>
+              <p class="mut" style="font-size:0.83rem;margin:2px 0 0"><span class="lE">100% offline personalized Vedic tools — Numerology, Muhurtham Lucky Dates, Tajika Varshaphala, Ratna Guide, Deep-Dives &amp; Palm Reading.</span><span class="lT">எண் கணிதம், சுப நாட்கள், வருஷபலம், ரத்தின வழிகாட்டி, சிறப்பு பலன்கள் &amp; கை ரேகை ஆய்வு.</span></p>
+            </div>
+          </div>
+          <div class="srv-nav" id="srvNavSeg" role="tablist">
+            <button type="button" data-sv="numerology" class="on">🔢 <span>Numerology</span></button>
+            <button type="button" data-sv="lucky">📅 <span>Lucky Dates</span></button>
+            <button type="button" data-sv="varshaphala">📆 <span>Varshaphala</span></button>
+            <button type="button" data-sv="gemstone">💎 <span>Gemstones</span></button>
+            <button type="button" data-sv="deep">🎓 <span>Deep-Dives</span></button>
+            <button type="button" data-sv="delivery">👶 <span>Delivery</span></button>
+            <button type="button" data-sv="palm">✋ <span>Palm Reading</span></button>
+          </div>
+        </section>
+        <div id="serviceContent"></div>
+      </div>
+
+      <!-- TAB 5: COMPARE (2 to 4 Charts — Marriage 10-Porutham & 36-Guna, Business, Family) -->
       <div class="tab-view hid" id="view-compare">
         <section class="glass">
           <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
@@ -323,8 +361,9 @@
     <button type="button" data-tab="home" class="on"><i>🏠</i><span>Home</span></button>
     <button type="button" data-tab="chart"><i>📜</i><span>Chart</span></button>
     <button type="button" data-tab="peyarchi"><i>🪐</i><span>Peyarchi</span></button>
+    <button type="button" data-tab="services"><i>✨</i><span>Services</span></button>
     <button type="button" data-tab="compare"><i>🤝</i><span>Compare</span></button>
-    <button type="button" data-tab="3d"><i>🌌</i><span>3D &amp; Learn</span></button>
+    <button type="button" data-tab="3d"><i>🌌</i><span>3D</span></button>
   </nav>
 
   <!-- PDF Section Selection Modal -->
@@ -342,9 +381,10 @@
         <span class="lT">அச்சிட வேண்டிய பகுதிகளைத் தேர்ந்தெடுக்கவும். தேர்ந்தெடுத்தவை மட்டுமே PDF-இல் அச்சிடப்படும்.</span>
       </p>
       <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
-        <div class="row" style="gap:6px">
+        <div class="row" style="gap:6px;flex-wrap:wrap">
           <button type="button" class="pill-btn" id="pdfSelectAllBtn">✓ <span class="lE">Select All</span><span class="lT">அனைத்தும்</span></button>
           <button type="button" class="pill-btn" id="pdfClearAllBtn">✕ <span class="lE">Clear All</span><span class="lT">நீக்கு</span></button>
+          <button type="button" class="pill-btn" id="pdfOnePageBtn" style="border-color:var(--gold);color:var(--gold)">📄 <span class="lE">1-Page Summary Preset</span><span class="lT">1-பக்க சுருக்கம்</span></button>
         </div>
         <span class="badge b-info" id="pdfCountBadge">0 selected</span>
       </div>
@@ -381,6 +421,7 @@
 
   <script src="./engine.js"></script>
   <script src="./matching.js"></script>
+  <script src="./services.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="./app.js"></script>

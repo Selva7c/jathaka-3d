@@ -1,0 +1,806 @@
+/* ==========================================================================
+   Jathaka 3D PWA — SVG Icon System (L/M/S), Period-Specific Remedies,
+   Audio Briefing & Life Horoscope Services (services.js)
+   - Numerology Studio (Chaldean & Pythagorean + Baby Name Nakshatra Syllables)
+   - Personalized Lucky Dates Finder (Muhurtham Calendar)
+   - Varshaphala (Tajika Solar Return 10-Year Forecast)
+   - Gemstone (Ratna) Safety Guide
+   - Deep-Dive Reports (Education, Foreign/Abroad, Property, 27-Star Profile)
+   - Auspicious Delivery Window Explorer (Informational)
+   - Interactive Offline Palm Reading (Hastha Samudrika + Chart Cross-Link)
+   ========================================================================== */
+window.JServices = (function () {
+  'use strict';
+
+  const E = window.JEngine;
+  const M = window.JMatching;
+
+  /* ========================================================================
+     1. CUSTOM VECTOR SVG ICON & ILLUSTRATION LIBRARY (L=48px, M=24px, S=16px)
+     ======================================================================== */
+  const ICON_PATHS = {
+    shield: '<path d="M12 2L4 5v6c0 5.25 3.4 10.15 8 11.5 4.6-1.35 8-6.25 8-11.5V5l-8-3z" fill="currentColor" opacity=".16"/><path d="M12 2L4 5v6c0 5.25 3.4 10.15 8 11.5 4.6-1.35 8-6.25 8-11.5V5l-8-3zm0 5v5m0 3.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+    lotus: '<path d="M12 4c-2 3-3 6-3 8.5 0 2 1.3 3.5 3 3.5s3-1.5 3-3.5C15 10 14 7 12 4z" fill="currentColor" opacity=".22"/><path d="M12 4c-2 3-3 6-3 8.5 0 2 1.3 3.5 3 3.5s3-1.5 3-3.5C15 10 14 7 12 4zM9 12.5C6.5 11.8 4.5 9.8 3.5 8c-.3 3.2 1.2 6.8 4.8 8H12m3-3.5c2.5-.7 4.5-2.7 5.5-4.5.3 3.2-1.2 6.8-4.8 8H12M5 19h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+    charity: '<path d="M12 21c4-2.8 7-5.7 7-9.2A4.2 4.2 0 0 0 12 8.7a4.2 4.2 0 0 0-7 3.1C5 15.3 8 18.2 12 21z" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.5 12.5l1.7 1.7 3.3-3.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+    temple: '<path d="M12 2l2 3h-4l2-3zm-4 3h8l1.2 3H6.8L8 5zm-2 3h12l1.5 4h-15L6 8zm-2 4h16v8H4v-8z" fill="currentColor" opacity=".14"/><path d="M12 2l2 3h-4l2-3zm-4 3h8l1.2 3H6.8L8 5zm-2 3h12l1.5 4h-15L6 8zm-1.5 4v8m15-8v8M2.5 20h19M10 20v-5a2 2 0 0 1 4 0v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+    pin: '<path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="11" r="2.2" fill="currentColor"/>',
+    audio: '<path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/>',
+    num: '<rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="1.7"/><path d="M8 9h8M8 15h8M10 6l-1.5 12M15.5 6L14 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+    cal: '<rect x="3" y="5" width="18" height="16" rx="3" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="1.7"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+    sun: '<circle cx="12" cy="12" r="4.5" fill="currentColor" opacity=".25" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+    gem: '<path d="M6 4h12l4 5-10 12L2 9l4-5z" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M2 9h20M12 21L8.5 9 10 4M12 21l3.5-12L14 4" stroke="currentColor" stroke-width="1.4" fill="none"/>',
+    edu: '<path d="M12 4L2 9l10 5 10-5-10-5z" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M6 11.5V16c0 2 3 3.5 6 3.5s6-1.5 6-3.5v-4.5M22 9v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/>',
+    globe: '<circle cx="12" cy="12" r="9" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="1.7"/><ellipse cx="12" cy="12" rx="4" ry="9" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M3.5 9h17M3.5 15h17" stroke="currentColor" stroke-width="1.5"/>',
+    home: '<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    star: '<path d="M12 2l2.9 6.1 6.7.9-4.9 4.7 1.2 6.7L12 17.2 6.1 20.4l1.2-6.7L2.4 9l6.7-.9L12 2z" fill="currentColor" opacity=".24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+    baby: '<circle cx="12" cy="12" r="8.5" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="11" r="1" fill="currentColor"/><circle cx="14.8" cy="11" r="1" fill="currentColor"/><path d="M9.5 14.5a3.2 3.2 0 0 0 5 0M12 3.5c-1.2 0-2 .8-2 1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/>',
+    palm: '<path d="M7 12V6.5a1.2 1.2 0 0 1 2.4 0V11m0-5.5a1.2 1.2 0 0 1 2.4 0V11m0-4.8a1.2 1.2 0 0 1 2.4 0V11m0-3.2a1.2 1.2 0 0 1 2.4 0V14c0 4-2.5 7-6.2 7-3.4 0-5.4-2.2-6.2-5.2l-1-3.3a1.3 1.3 0 0 1 2.3-1.1L7 13" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    spark: '<path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2z" fill="currentColor" opacity=".2" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
+  };
+
+  function svgIcon(name, size = 'm', cls = '') {
+    const px = size === 'l' ? 44 : size === 's' ? 15 : 22;
+    const body = ICON_PATHS[name] || ICON_PATHS.spark;
+    return `<svg class="ico ico-${size} ${cls}" width="${px}" height="${px}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+  }
+
+  // Large (L = 52px) stylized Planet Emblem SVG for Remedy headers & Services
+  const PLANET_COLORS = [
+    ['#f59e0b', '#fde68a'], // Sun
+    ['#94a3b8', '#f1f5f9'], // Moon
+    ['#dc2626', '#fca5a5'], // Mars
+    ['#16a34a', '#86efac'], // Mercury
+    ['#d97706', '#fef08a'], // Jupiter
+    ['#ec4899', '#fbcfe8'], // Venus
+    ['#4f46e5', '#a5b4fc'], // Saturn
+    ['#6d28d9', '#c4b5fd'], // Rahu
+    ['#b45309', '#fdba74']  // Ketu
+  ];
+
+  function planetEmblemSvg(pIdx, size = 52) {
+    const [c1, c2] = PLANET_COLORS[pIdx] || PLANET_COLORS[4];
+    const id = 'pg_' + pIdx + '_' + Math.floor(Math.random() * 9999);
+    const hasRing = pIdx === 6;
+    const isNode = pIdx >= 7;
+    return `<svg class="emblem-l" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <radialGradient id="${id}" cx="35%" cy="30%" r="68%">
+          <stop offset="0%" stop-color="${c2}"/>
+          <stop offset="100%" stop-color="${c1}"/>
+        </radialGradient>
+      </defs>
+      <circle cx="32" cy="32" r="28" fill="${c1}" opacity=".14"/>
+      ${hasRing ? `<ellipse cx="32" cy="33" rx="27" ry="9" fill="none" stroke="${c2}" stroke-width="3.2" transform="rotate(-18 32 33)" opacity=".9"/>` : ''}
+      <circle cx="32" cy="32" r="${hasRing ? 15 : 18}" fill="url(#${id})"/>
+      ${isNode ? `<circle cx="${pIdx === 7 ? 38 : 26}" cy="29" r="14" fill="#151126" opacity=".45"/>` : ''}
+      ${pIdx === 0 ? `<g stroke="${c1}" stroke-width="2" stroke-linecap="round"><line x1="32" y1="5" x2="32" y2="10"/><line x1="32" y1="54" x2="32" y2="59"/><line x1="5" y1="32" x2="10" y2="32"/><line x1="54" y1="32" x2="59" y2="32"/></g>` : ''}
+      <text x="32" y="37" text-anchor="middle" fill="#fff" font-family="Fraunces,serif" font-size="13" font-weight="700">${E.AB[pIdx]}</text>
+    </svg>`;
+  }
+
+  function templeMapUrl(name) {
+    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(name + ' Temple India');
+  }
+
+  /* ========================================================================
+     2. PERIOD-SPECIFIC PERSONAL REMEDIES ENGINE (YEAR / MONTH / DAY)
+     ======================================================================== */
+  function buildPlanetRemedyCard(pIdx, ctx = {}) {
+    const px = E.PX[pIdx];
+    const pri = ctx.priority || 'optional'; // 'high' | 'medium' | 'good'
+    const priBadge = pri === 'high'
+      ? `<span class="badge b-care">${svgIcon('shield', 's')} Priority Remedy · முக்கிய பரிகாரம்</span>`
+      : pri === 'medium'
+      ? `<span class="badge b-mixed">${svgIcon('spark', 's')} Balancing Practice · சமநிலை பரிகாரம்</span>`
+      : `<span class="badge b-good">${svgIcon('star', 's')} Strong Support (Gratitude Only) · நல்ல பலம்</span>`;
+
+    const reasonHtml = ctx.reasonEn
+      ? `<div class="rem-why"><b>Why for this period:</b> <span class="lE">${ctx.reasonEn}</span><span class="lT">${ctx.reasonTa || ctx.reasonEn}</span></div>`
+      : '';
+
+    const mantraEn = px.mt.split(' · ')[0];
+    const mantraTa = px.mt.split(' · ')[1] || mantraEn;
+
+    return `
+      <div class="rem-card rem-${pri}">
+        <div class="rem-head">
+          ${planetEmblemSvg(pIdx, 50)}
+          <div class="rem-head-txt">
+            <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
+              <h4 style="margin:0;font-size:1.05rem">${E.NM[pIdx]} (${E.NMT[pIdx]})</h4>
+              ${priBadge}
+            </div>
+            ${ctx.subtitle ? `<p class="mut" style="font-size:0.8rem;margin:2px 0 0">${ctx.subtitle}</p>` : ''}
+            ${reasonHtml}
+          </div>
+        </div>
+        <div class="rem-grid">
+          <div class="rem-cell">
+            <div class="rem-cell-h">${svgIcon('shield', 'm', 'ico-care')} <strong><span class="lE">Practical Precautions</span><span class="lT">முன்னெச்சரிக்கை</span></strong></div>
+            <ul class="rem-ul">
+              <li class="lE">${px.pre[0]}</li>
+              <li class="lT">${px.pre[1]}</li>
+              ${ctx.extraPreEn ? `<li class="lE"><b>For this period:</b> ${ctx.extraPreEn}</li>` : ''}
+              ${ctx.extraPreTa ? `<li class="lT"><b>இந்த காலத்திற்கு:</b> ${ctx.extraPreTa}</li>` : ''}
+            </ul>
+          </div>
+          <div class="rem-cell">
+            <div class="rem-cell-h">${svgIcon('lotus', 'm', 'ico-gold')} <strong><span class="lE">Mantra &amp; Deity Schedule</span><span class="lT">மந்திரம் &amp; வழிபாட்டு நாள்</span></strong></div>
+            <div class="rem-mantra">${mantraEn}</div>
+            <div class="rem-mantra lT" style="margin-top:4px">${mantraTa}</div>
+            <p class="rem-indent"><span class="lE"><b>Day &amp; Deity:</b> ${px.dy[0]} (Chant 11 or 108 times calmly)</span><span class="lT"><b>நாள் / தெய்வம்:</b> ${px.dy[1]} (11 அல்லது 108 முறை)</span></p>
+          </div>
+          <div class="rem-cell">
+            <div class="rem-cell-h">${svgIcon('charity', 'm', 'ico-good')} <strong><span class="lE">Charity (Daanam) &amp; Habit</span><span class="lT">தானம் &amp; நற்பழக்கம்</span></strong></div>
+            <ul class="rem-ul">
+              <li class="lE"><b>Give:</b> ${px.dn[0]}</li>
+              <li class="lE"><b>Practice:</b> ${px.pr[0]}</li>
+              <li class="lT"><b>தானம்:</b> ${px.dn[1]}</li>
+              <li class="lT"><b>பழக்கம்:</b> ${px.pr[1]}</li>
+            </ul>
+          </div>
+          <div class="rem-cell">
+            <div class="rem-cell-h">${svgIcon('temple', 'm', 'ico-acc')} <strong><span class="lE">Sacred Temples (Maps)</span><span class="lT">நவகிரக கோயில்கள்</span></strong></div>
+            <div class="rem-temples">
+              <div><small class="rem-sub-lbl">South India · தென்னிந்தியா</small>
+                <ul class="rem-ul">${px.tS.map((t) => `<li><a href="${templeMapUrl(t[0])}" target="_blank" rel="noopener noreferrer">${svgIcon('pin', 's')} <span class="lE">${t[0]}</span><span class="lT">${t[1]}</span></a></li>`).join('')}</ul>
+              </div>
+              <div><small class="rem-sub-lbl">North India · வட இந்தியா</small>
+                <ul class="rem-ul">${px.tN.map((t) => `<li><a href="${templeMapUrl(t[0])}" target="_blank" rel="noopener noreferrer">${svgIcon('pin', 's')} <span class="lE">${t[0]}</span><span class="lT">${t[1]}</span></a></li>`).join('')}</ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function renderPeriodRemediesPanel(chart, py, predMode, selYear, selMonth, selDay, dayLoc) {
+    const focusT = predMode === 0 ? selYear + 0.5 : predMode === 1 ? selYear + (selMonth + 0.5) / 12 : selYear + (selMonth + (selDay - 0.5) / 31) / 12;
+    const focusJ = E.yearToJd(focusT);
+    const dd = E.getDashaAt(chart, focusT);
+    const mdIdx = E.pi(dd[0]), adIdx = E.pi(dd[1]), pdIdx = E.pi(dd[2]);
+    const findAt = (arr) => arr.find((x) => focusJ >= x.a && focusJ <= x.b) || arr[arr.length - 1];
+    const sT = findAt(py.sani), gT = findAt(py.guru), rkT = findAt(py.rahuKetu);
+
+    const cards = [];
+    const seen = new Set();
+
+    // Daily specific remedy card when in Day & Timings mode
+    let dailyBanner = '';
+    if (predMode === 2 && dayLoc) {
+      const wd = new Date(Date.UTC(selYear, selMonth, selDay)).getUTCDay();
+      const wdPlanet = [0, 1, 2, 3, 4, 5, 6][wd]; // Sun=0..Sat=6
+      const ds = E.dayScoresFor(chart, selYear, selMonth, selDay, dayLoc.lat, dayLoc.lon, dayLoc.tz);
+      const isChandra = ds.h === 8;
+      const toughTara = [2, 4, 6].includes(ds.tb);
+      dailyBanner = `
+        <div class="rem-period-callout ${isChandra || toughTara ? 'rem-callout-care' : 'rem-callout-good'}">
+          <div class="rem-cell-h">${svgIcon('cal', 'm', isChandra ? 'ico-care' : 'ico-gold')}
+            <strong><span class="lE">Actionable Daily Remedy — ${E.WDN[wd]}, ${selDay} ${E.MO[selMonth]} ${selYear}</span><span class="lT">இன்றைய சிறப்பு பரிகாரம் — ${E.WDT[wd]}, ${selDay} ${E.MOT[selMonth]} ${selYear}</span></strong>
+          </div>
+          <ul class="rem-ul">
+            <li class="lE"><b>Today's Ruling Planet &amp; Deity:</b> ${E.NM[wdPlanet]} (${E.PX[wdPlanet].dy[0]}) — chant <i>${E.PX[wdPlanet].mt.split(' · ')[0]}</i> during a benefic Hora (Jupiter, Venus, Mercury, or Moon).</li>
+            <li class="lT"><b>இன்றைய அதிபதி &amp; தெய்வம்:</b> ${E.NMT[wdPlanet]} (${E.PX[wdPlanet].dy[1]}) — சுப ஹோரையில் பிரார்த்தனை செய்க.</li>
+            ${isChandra
+              ? `<li class="lE"><b>⚠️ Chandrashtama Active Today:</b> Moon is 8th from your ${E.S[chart.MS]} Rasi. Offer cool water/milk to Lord Shiva or chant <i>Om Namah Shivaya</i> 11 times; postpone risky deals or arguments.</li>
+                 <li class="lT"><b>⚠️ இன்று சந்திராஷ்டமம்:</b> சிவபெருமானை வழிபட்டு <i>ஓம் நமசிவாய</i> 11 முறை கூறவும்; புதிய முக்கிய முடிவுகளைத் தள்ளிவைக்கவும்.</li>`
+              : toughTara
+              ? `<li class="lE"><b>Sensitive Tara Bala (${E.TARAE[ds.tb]}):</b> Donate food or feed birds before starting important work; double-check travel &amp; documents.</li>
+                 <li class="lT"><b>கவன தாரா பலம் (${E.TARAT[ds.tb]}):</b> முக்கிய செயலுக்கு முன் அன்னதானம் அல்லது பறவைகளுக்கு உணவு அளிக்கவும்.</li>`
+              : `<li class="lE"><b>Supportive Daily Rhythm (${E.TARAE[ds.tb]} Tara):</b> Express gratitude and start key tasks during Abhijit Muhurta or a benefic Hora.</li>
+                 <li class="lT"><b>சாதகமான தினசரி பலம் (${E.TARAT[ds.tb]}):</b> நல்ல ஹோரை அல்லது அபிஜித் முகூர்த்தத்தில் முக்கிய செயலைத் தொடங்கவும்.</li>`}
+          </ul>
+        </div>`;
+      seen.add(wdPlanet);
+      cards.push(buildPlanetRemedyCard(wdPlanet, {
+        priority: isChandra || toughTara ? 'high' : 'good',
+        subtitle: `Today's Weekday (Vara) Lord · ${E.WDN[wd]}`,
+        reasonEn: `Rules ${E.WDN[wd]} (${selDay} ${E.MO[selMonth]} ${selYear}) — aligns your daily routine with today's planetary energy.`,
+        reasonTa: `${E.WDT[wd]} அதிபதி — இன்றைய தினசரி செயல்களுக்கு சாதகமான ஆற்றலைத் தரும்.`
+      }));
+    }
+
+    // Monthly Chandrashtama & Pratyantar callout in Month mode
+    let monthBanner = '';
+    if (predMode === 1 && dayLoc) {
+      const nDays = new Date(selYear, selMonth + 1, 0).getDate();
+      const chDays = [];
+      for (let d = 1; d <= nDays; d++) {
+        if (E.dayScoresFor(chart, selYear, selMonth, d, dayLoc.lat, dayLoc.lon, dayLoc.tz).h === 8) chDays.push(d);
+      }
+      monthBanner = `
+        <div class="rem-period-callout rem-callout-mix">
+          <div class="rem-cell-h">${svgIcon('spark', 'm', 'ico-acc')}
+            <strong><span class="lE">Monthly Focus — ${E.MO[selMonth]} ${selYear} (${E.OR[dd[0]]}–${E.OR[dd[1]]}–${E.OR[dd[2]]})</span><span class="lT">மாதாந்திர சிறப்பு பரிகாரம் — ${E.MOT[selMonth]} ${selYear}</span></strong>
+          </div>
+          <ul class="rem-ul">
+            <li class="lE"><b>Active Sub-Sub Period (Pratyantar):</b> ${E.NM[pdIdx]} governs your ${E.ord(chart.hs(pdIdx))} house (${E.TH[chart.hs(pdIdx) - 1]}) this month.</li>
+            <li class="lT"><b>நடக்கும் பிரத்யந்தர தசை:</b> ${E.NMT[pdIdx]} (${chart.hs(pdIdx)}ஆம் வீடு — ${E.THT[chart.hs(pdIdx) - 1]}).</li>
+            ${chDays.length ? `<li class="lE"><b>Chandrashtama Protection Days:</b> ${chDays.map((d) => `${d} ${E.MO[selMonth]}`).join(', ')} — keep speech gentle and light a simple ghee/sesame lamp in the evening.</li>
+            <li class="lT"><b>சந்திராஷ்டம கவன நாட்கள்:</b> ${chDays.map((d) => `${d} ${E.MOT[selMonth]}`).join(', ')} — மாலை தீபம் ஏற்றி அமைதியாகச் செயல்படவும்.</li>` : ''}
+          </ul>
+        </div>`;
+    }
+
+    // Prioritize transit & Dasha planets specifically for the selected period!
+    const candidates = [
+      {
+        pIdx: 6,
+        score: sT.personal.score,
+        priority: sT.personal.st === 'care' ? 'high' : sT.personal.st === 'mixed' ? 'medium' : 'good',
+        subtitle: `Sani in ${E.S[sT.sign]} · Lagna ${E.ord(sT.hLag)} · BAV ${sT.personal.bav}/8`,
+        reasonEn: `In ${selYear}, Saturn is in your ${E.ord(sT.hMoon)} from Moon & ${E.ord(sT.hLag)} from Lagna (${sT.personal.verdictEn}).`,
+        reasonTa: `${selYear}-இல் சனி ராசிக்கு ${sT.hMoon}ஆம், லக்னத்திற்கு ${sT.hLag}ஆம் இடத்தில் (${sT.personal.verdictTa}).`,
+        extraPreEn: `Focus patience around your ${E.ord(sT.hLag)} house themes (${E.TH[sT.hLag - 1]}).`,
+        extraPreTa: `${sT.hLag}ஆம் வீடு (${E.THT[sT.hLag - 1]}) விஷயங்களில் நிதானம் காக்கவும்.`
+      },
+      {
+        pIdx: adIdx,
+        score: E.MALEF[adIdx] ? 2 : 4,
+        priority: E.MALEF[adIdx] ? 'high' : 'medium',
+        subtitle: `Running Antardasha Lord (${E.OR[dd[0]]}–${E.OR[dd[1]]}) · House ${chart.hs(adIdx)}`,
+        reasonEn: `${E.NM[adIdx]} Antardasha is directly steering your ${E.ord(chart.hs(adIdx))} house (${E.TH[chart.hs(adIdx) - 1]}) during ${selYear}.`,
+        reasonTa: `${selYear}-இல் ${E.NMT[adIdx]} புக்தி உங்கள் ${chart.hs(adIdx)}ஆம் வீட்டை (${E.THT[chart.hs(adIdx) - 1]}) இயக்குகிறது.`
+      },
+      {
+        pIdx: 4,
+        score: gT.personal.score,
+        priority: gT.personal.st === 'care' ? 'high' : gT.personal.st === 'mixed' ? 'medium' : 'good',
+        subtitle: `Guru in ${E.S[gT.sign]} · Lagna ${E.ord(gT.hLag)} · BAV ${gT.personal.bav}/8`,
+        reasonEn: `In ${selYear}, Jupiter activates your ${E.ord(gT.hLag)} house (${E.TH[gT.hLag - 1]}) — ${gT.personal.verdictEn}.`,
+        reasonTa: `${selYear}-இல் குரு உங்கள் ${gT.hLag}ஆம் வீட்டை (${E.THT[gT.hLag - 1]}) இயக்குகிறார்.`
+      },
+      {
+        pIdx: 7,
+        score: rkT.personal.score,
+        priority: rkT.personal.st === 'care' ? 'high' : rkT.personal.st === 'mixed' ? 'medium' : 'good',
+        subtitle: `Rahu in ${E.S[rkT.sign]} / Ketu in ${E.S[rkT.ketuSign]} · SAV ${rkT.personal.sav}`,
+        reasonEn: `Rahu–Ketu axis activates your ${E.ord(rkT.hLag)}/${E.ord(((rkT.hLag + 5) % 12) + 1)} Lagna axis in ${selYear}.`,
+        reasonTa: `${selYear}-இல் ராகு–கேது அச்சு உங்கள் ${rkT.hLag}ஆம் வீட்டைச் செயல்படுத்துகிறது.`
+      }
+    ];
+    if (predMode === 1 && !candidates.some((x) => x.pIdx === pdIdx)) {
+      candidates.splice(1, 0, {
+        pIdx: pdIdx,
+        score: E.MALEF[pdIdx] ? 2 : 3,
+        priority: E.MALEF[pdIdx] ? 'high' : 'medium',
+        subtitle: `Active Month Pratyantar Lord (${E.MO[selMonth]} ${selYear})`,
+        reasonEn: `${E.NM[pdIdx]} governs short-term events in ${E.MO[selMonth]} ${selYear} (House ${chart.hs(pdIdx)}).`,
+        reasonTa: `${E.MOT[selMonth]} ${selYear}-இல் ${E.NMT[pdIdx]} பிரத்யந்தரம் நடக்கிறது.`
+      });
+    }
+
+    // Sort highest-need remedies first
+    const ordPri = { high: 0, medium: 1, good: 2 };
+    candidates.sort((a, b) => ordPri[a.priority] - ordPri[b.priority]);
+    candidates.forEach((c) => {
+      if (seen.has(c.pIdx)) return;
+      seen.add(c.pIdx);
+      cards.push(buildPlanetRemedyCard(c.pIdx, c));
+    });
+
+    const periodTitleEn = predMode === 0 ? `Year ${selYear}` : predMode === 1 ? `${E.MO[selMonth]} ${selYear}` : `${selDay} ${E.MO[selMonth]} ${selYear}`;
+    return `
+      <div class="rem-wrap">
+        <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+          <div class="row" style="gap:8px">
+            ${svgIcon('temple', 'l', 'ico-gold')}
+            <div>
+              <h2 style="margin:0"><span class="lE">Personal Remedies for ${periodTitleEn}</span><span class="lT">${periodTitleEn} தனிப்பட்ட பரிகாரங்கள்</span></h2>
+              <p class="mut" style="font-size:0.82rem;margin:2px 0 0"><span class="lE">Tailored to ${chart.name}'s ${E.S[chart.LS]} Lagna, active ${E.OR[dd[0]]}–${E.OR[dd[1]]} Dasha &amp; ${periodTitleEn} transits — sorted by priority.</span><span class="lT">${chart.name} (${E.ST[chart.LS]} லக்னம்) மற்றும் ${periodTitleEn} தசா–பெயர்ச்சிக்கு ஏற்ப முன்னுரிமை வாரியாக உருவாக்கப்பட்டது.</span></p>
+            </div>
+          </div>
+        </div>
+        ${dailyBanner}${monthBanner}
+        <div class="rem-stack">${cards.join('')}</div>
+        <p class="mut" style="font-size:0.78rem;margin-top:10px">${E.DISC[0]} ${E.DISC[1]}</p>
+      </div>`;
+  }
+
+  /* ========================================================================
+     3. NUMEROLOGY STUDIO (Chaldean + Pythagorean + Baby Name Nakshatra Syllables)
+     ======================================================================== */
+  const CHALDEAN = { A:1,I:1,J:1,Q:1,Y:1, B:2,K:2,R:2, C:3,G:3,L:3,S:3, D:4,M:4,T:4, E:5,H:5,N:5,X:5, U:6,V:6,W:6, O:7,Z:7, F:8,P:8 };
+  const PYTHAG = { A:1,J:1,S:1, B:2,K:2,T:2, C:3,L:3,U:3, D:4,M:4,V:4, E:5,N:5,W:5, F:6,O:6,X:6, G:7,P:7,Y:7, H:8,Q:8,Z:8, I:9,R:9 };
+
+  // 27 Nakshatras x 4 Padas = 108 Classical Vedic Baby Name Starting Syllables (EN + Tamil)
+  const NAK_SYLLABLES = [
+    ['Chu, Che, Cho, La', 'சு, சே, சோ, ல'], ['Li, Lu, Le, Lo', 'லி, லு, லே, லோ'], ['A, I, U, E', 'அ, இ, உ, எ'],
+    ['O, Va, Vi, Vu', 'ஓ, வ, வி, வு'], ['Ve, Vo, Ka, Ki', 'வே, வோ, க, கி'], ['Ku, Gha, Nga, Chha', 'கு, க, ங, ச'],
+    ['Ke, Ko, Ha, Hi', 'கே, கோ, ஹ, ஹி'], ['Hu, He, Ho, Da', 'ஹு, ஹே, ஹோ, ட'], ['Di, Du, De, Do', 'டி, டு, டே, டோ'],
+    ['Ma, Mi, Mu, Me', 'ம, மி, மு, மே'], ['Mo, Ta, Ti, Tu', 'மோ, ட, டி, டு'], ['Te, To, Pa, Pi', 'டே, டோ, ப, பி'],
+    ['Pu, Sha, Na, Tha', 'பு, ஷ, ண, ட'], ['Pe, Po, Ra, Ri', 'பே, போ, ர, ரி'], ['Ru, Re, Ro, Ta', 'ரு, ரே, ரோ, த'],
+    ['Ti, Tu, Te, To', 'தி, து, தே, தோ'], ['Na, Ni, Nu, Ne', 'ந, நி, நு, நே'], ['No, Ya, Yi, Yu', 'நோ, ய, யி, யு'],
+    ['Ye, Yo, Bha, Bhi', 'யே, யோ, ப, பி'], ['Bhu, Dha, Pha, Dha', 'பு, த, ப, ட'], ['Bhe, Bho, Ja, Ji', 'பே, போ, ஜ, ஜி'],
+    ['Khi, Khu, Khe, Kho', 'கி, கு, கே, கோ'], ['Ga, Gi, Gu, Ge', 'க, கி, கு, கே'], ['Go, Sa, Si, Su', 'கோ, ச, சி, சு'],
+    ['Se, So, Da, Di', 'சே, சோ, த, தி'], ['Du, Tha, Jha, Da', 'து, த, ஜ, ட'], ['De, Do, Cha, Chi', 'தே, தோ, ச, சி']
+  ];
+
+  const NUM_TRAITS = {
+    1: { planet: 'Sun', ta: 'சூரியன்', en: 'Leadership, independence, originality and pioneering ambition.', tDesc: 'தலைமைப்பண்பு, சுயமரியாதை, புதிய முயற்சி.', friendly: [1, 2, 3, 5, 9], avoid: [8], colors: 'Gold, Copper, Warm Orange', days: 'Sunday, Thursday' },
+    2: { planet: 'Moon', ta: 'சந்திரன்', en: 'Empathy, diplomacy, imagination, partnerships and harmony.', tDesc: 'இரக்கம், கற்பனைத்திறன், இணக்கம்.', friendly: [1, 2, 3, 5], avoid: [8, 9], colors: 'Pearl White, Cream, Pale Green', days: 'Monday, Friday' },
+    3: { planet: 'Jupiter', ta: 'குரு', en: 'Wisdom, teaching, optimism, expansion and creative expression.', tDesc: 'அறிவு, வளர்ச்சி, நல்வழி, புகழ்.', friendly: [1, 2, 3, 9], avoid: [5, 6], colors: 'Saffron Yellow, Gold, Purple', days: 'Thursday, Tuesday' },
+    4: { planet: 'Rahu', ta: 'ராகு', en: 'Unconventional innovation, discipline, systems and breakthroughs.', tDesc: 'புதிய தொழில்நுட்பம், வித்தியாசமான சிந்தனை, உறுதி.', friendly: [1, 5, 6, 8], avoid: [2, 9], colors: 'Electric Blue, Grey, Khaki', days: 'Saturday, Wednesday' },
+    5: { planet: 'Mercury', ta: 'புதன்', en: 'Business acumen, communication, adaptability, travel and trade.', tDesc: 'வணிக திறன், பேச்சுத்திறன், பயணம்.', friendly: [1, 4, 5, 6], avoid: [2], colors: 'Emerald Green, Light Grey, White', days: 'Wednesday, Friday' },
+    6: { planet: 'Venus', ta: 'சுக்கிரன்', en: 'Charm, luxury, art, family harmony, hospitality and finance.', tDesc: 'கலை, வசதி, குடும்ப இணக்கம், செல்வம்.', friendly: [4, 5, 6, 8], avoid: [3], colors: 'White, Pastel Pink, Sky Blue', days: 'Friday, Wednesday' },
+    7: { planet: 'Ketu', ta: 'கேது', en: 'Deep research, spirituality, intuition, analysis and inner wisdom.', tDesc: 'ஆராய்ச்சி, ஆன்மீகம், உள்ளுணர்வு.', friendly: [1, 2, 5, 6], avoid: [8], colors: 'Sea Green, Pale Yellow, White', days: 'Monday, Thursday' },
+    8: { planet: 'Saturn', ta: 'சனி', en: 'Endurance, karma, justice, real estate, authority and lasting wealth.', tDesc: 'பொறுமை, நீதி, சொத்து, நீண்டகால வெற்றி.', friendly: [4, 5, 6, 8], avoid: [1, 2], colors: 'Royal Blue, Dark Violet, Charcoal', days: 'Saturday, Friday' },
+    9: { planet: 'Mars', ta: 'செவ்வாய்', en: 'Courage, humanitarian drive, energy, victory and decisive action.', tDesc: 'தைரியம், ஆற்றல், வெற்றி, சேவை மனப்பான்மை.', friendly: [1, 2, 3, 9], avoid: [4, 5], colors: 'Coral Red, Crimson, Terracotta', days: 'Tuesday, Thursday' }
+  };
+
+  function reduceNum(n) {
+    let x = Math.abs(Math.floor(n));
+    while (x > 9) x = String(x).split('').reduce((a, b) => a + Number(b), 0);
+    return x || 9;
+  }
+
+  function computeNameVibration(str) {
+    const clean = (str || '').toUpperCase().replace(/[^A-Z]/g, '');
+    let chSum = 0, pySum = 0;
+    for (const ch of clean) {
+      chSum += CHALDEAN[ch] || 0;
+      pySum += PYTHAG[ch] || 0;
+    }
+    return {
+      clean,
+      chaldeanCompound: chSum,
+      chaldeanSingle: chSum ? reduceNum(chSum) : 0,
+      pythagCompound: pySum,
+      pythagSingle: pySum ? reduceNum(pySum) : 0
+    };
+  }
+
+  function computeNumerology(chart, selYear, testName) {
+    const parts = (chart.profile.dob || '1990-01-01').split('-').map(Number);
+    const [y, m, d] = parts;
+    const birthNum = reduceNum(d);
+    const destinyNum = reduceNum(String(y) + String(m) + String(d));
+    const personalYear = reduceNum(d + m + selYear);
+    const nameToCheck = testName !== undefined && testName !== null ? testName : chart.name;
+    const vib = computeNameVibration(nameToCheck);
+
+    // Evaluate name harmony against Birth Number & Destiny Number
+    const bInfo = NUM_TRAITS[birthNum];
+    const dInfo = NUM_TRAITS[destinyNum];
+    let compatScore = 3, compatSt = 'mixed', compatEn = 'Balanced vibration', compatTa = 'சமநிலையான அதிர்வு';
+    if (vib.chaldeanSingle) {
+      const fB = bInfo.friendly.includes(vib.chaldeanSingle);
+      const fD = dInfo.friendly.includes(vib.chaldeanSingle);
+      const aB = bInfo.avoid.includes(vib.chaldeanSingle);
+      const aD = dInfo.avoid.includes(vib.chaldeanSingle);
+      if (fB && fD) { compatScore = 5; compatSt = 'good'; compatEn = 'Excellent Harmony with Birth & Destiny Numbers'; compatTa = 'பிறப்பு & விதி எண்ணுடன் மிகச் சிறந்த பொருத்தம்'; }
+      else if (fB || fD) { compatScore = 4; compatSt = 'good'; compatEn = 'Supportive & Favourable Name Vibration'; compatTa = 'சாதகமான பெயர் அதிர்வு'; }
+      else if (aB || aD) { compatScore = 2; compatSt = 'care'; compatEn = 'Friction Detected — Consider Slight Spelling Tweak'; compatTa = 'சிறு எதிர் அதிர்வு — எழுத்து மாற்றம் பரிசீலிக்கலாம்'; }
+    }
+
+    const syl = NAK_SYLLABLES[chart.nakIdx];
+    const padaSylEn = syl[0].split(', ')[Math.min(3, Math.max(0, chart.pada - 1))];
+    const padaSylTa = syl[1].split(', ')[Math.min(3, Math.max(0, chart.pada - 1))];
+    const targetNums = [...new Set(bInfo.friendly.filter((n) => dInfo.friendly.includes(n)))];
+
+    return {
+      birthNum, destinyNum, personalYear,
+      bInfo, dInfo, pyInfo: NUM_TRAITS[personalYear],
+      vib, compatScore, compatSt, compatEn, compatTa,
+      allSylEn: syl[0], allSylTa: syl[1], padaSylEn, padaSylTa,
+      targetNums: targetNums.length ? targetNums : bInfo.friendly.slice(0, 3)
+    };
+  }
+
+  /* ========================================================================
+     4. PERSONALIZED LUCKY DATES FINDER (MUHURTHAM CALENDAR)
+     ======================================================================== */
+  const LUCKY_PURPOSES = [
+    { key: 'career', en: 'Career & Job Change', ta: 'வேலை / தொழில் மாற்றம்', goodTithis: [2,3,5,7,10,11,13], goodWds: [0,1,3,4,5], goodNaks: [0,3,6,7,11,12,14,16,21,22,25,26] },
+    { key: 'business', en: 'Business & Deals', ta: 'வணிகம் & ஒப்பந்தம்', goodTithis: [2,3,5,7,10,11,13], goodWds: [1,3,4,5], goodNaks: [0,3,6,7,12,13,14,16,21,26] },
+    { key: 'property', en: 'Property & Vehicle', ta: 'வீடு / நிலம் / வாகனம்', goodTithis: [2,3,5,7,10,11,13], goodWds: [1,3,4,5], goodNaks: [3,4,6,7,11,12,16,20,21,22,25,26] },
+    { key: 'travel', en: 'Travel & Abroad', ta: 'பயணம் & வெளிநாடு', goodTithis: [2,3,5,7,10,11,13], goodWds: [1,3,4,5], goodNaks: [0,4,6,7,12,14,16,21,22,26] },
+    { key: 'marriage', en: 'Marriage & Family Event', ta: 'திருமண பேச்சு / சுபம்', goodTithis: [2,3,5,7,10,11,13], goodWds: [1,3,4,5], goodNaks: [3,4,10,11,12,14,16,20,25,26] },
+    { key: 'general', en: 'General Auspicious', ta: 'பொது சுப நாட்கள்', goodTithis: [2,3,5,7,10,11,13], goodWds: [1,3,4,5], goodNaks: [0,3,6,7,11,12,14,16,21,25,26] }
+  ];
+
+  function computeLuckyDates(chart, year, month, dayLoc, purposeKey = 'general') {
+    const purp = LUCKY_PURPOSES.find((p) => p.key === purposeKey) || LUCKY_PURPOSES[5];
+    const nDays = new Date(year, month + 1, 0).getDate();
+    const allDays = [];
+    const avoidDays = [];
+
+    for (let d = 1; d <= nDays; d++) {
+      const ds = E.dayScoresFor(chart, year, month, d, dayLoc.lat, dayLoc.lon, dayLoc.tz);
+      const wd = new Date(Date.UTC(year, month, d)).getUTCDay();
+      const ti = Math.floor(ds.el / 12);
+      const tiNum = (ti % 15) + 1; // 1..15
+      const isRikta = [4, 9, 14].includes(tiNum) || ti === 29;
+      const isChandra = ds.h === 8;
+
+      let pts = ds.tone;
+      if (purp.goodWds.includes(wd)) pts += 0.7;
+      if (purp.goodTithis.includes(tiNum)) pts += 0.7;
+      if (purp.goodNaks.includes(ds.nk)) pts += 0.8;
+      if (ds.cb > 0) pts += 0.5;
+      if ([1, 3, 5, 7, 8].includes(ds.tb)) pts += 0.5;
+      if (isChandra) pts -= 3.0;
+      if (isRikta) pts -= 1.5;
+
+      const stars = Math.max(1, Math.min(5, Math.round(pts * 0.72)));
+      const st = E.sunTimes(year, month, d, dayLoc.lat, dayLoc.lon, dayLoc.tz);
+      let bestWin = 'Morning (9:00–11:00 am)';
+      if (st) {
+        const dl = st.set - st.rise;
+        const abStart = st.rise + 7 * dl / 15, abEnd = st.rise + 8 * dl / 15;
+        bestWin = `Abhijit ${E.fmtTimeMin(abStart)}–${E.fmtTimeMin(abEnd)}`;
+      }
+      const tiNm = ti % 15 === 14 ? (ti === 14 ? 'Purnima' : 'Amavasya') : E.TN[ti % 15];
+      const item = {
+        day: d, wd, stars, pts, isChandra, isRikta,
+        nak: E.NK[ds.nk], nakTa: E.NKT[ds.nk],
+        tithi: `${ti < 15 ? 'Shukla' : 'Krishna'} ${tiNm}`,
+        tara: E.TARAE[ds.tb], chandraH: ds.h, bestWin
+      };
+      allDays.push(item);
+      if (isChandra || isRikta) avoidDays.push(item);
+    }
+
+    const best = [...allDays].filter((x) => !x.isChandra && !x.isRikta).sort((a, b) => b.pts - a.pts).slice(0, 8);
+    return { purpose: purp, best, avoidDays: avoidDays.filter((x) => x.isChandra), allDays };
+  }
+
+  /* ========================================================================
+     5. VARSHAPHALA (TAJIKA SOLAR RETURN — 10-YEAR ANNUAL FORECAST)
+     ======================================================================== */
+  function findSolarReturnJd(natalSunSid, targetYear) {
+    // Sun moves ~0.9856°/day; search around targetYear using binary search
+    let J = E.jd(targetYear, 1, 1, 0);
+    const diffSigned = (a, b) => {
+      let d = ((a - b) % 360 + 540) % 360 - 180;
+      return d;
+    };
+    // Coarse step to get within 10 days
+    for (let step = 0; step < 370; step += 5) {
+      const Jt = J + step;
+      const d1 = diffSigned(E.sky(Jt).L[0], natalSunSid);
+      const d2 = diffSigned(E.sky(Jt + 5).L[0], natalSunSid);
+      if (d1 <= 0 && d2 >= 0) {
+        let a = Jt, b = Jt + 5;
+        for (let k = 0; k < 20; k++) {
+          const m = (a + b) / 2;
+          if (diffSigned(E.sky(m).L[0], natalSunSid) < 0) a = m;
+          else b = m;
+        }
+        return (a + b) / 2;
+      }
+    }
+    return E.jd(targetYear, 6, 15, 0);
+  }
+
+  const MUNTHA_INFO = [
+    { st: 'good', en: 'New initiatives, confidence, personal growth & fresh starts', ta: 'புதிய தொடக்கம், தன்னம்பிக்கை, தனிப்பட்ட வளர்ச்சி' },
+    { st: 'good', en: 'Income flow, savings, family joy & respected speech', ta: 'வருமானம், சேமிப்பு, குடும்ப மகிழ்ச்சி' },
+    { st: 'good', en: 'Courage, skills, short trips & sibling/team support', ta: 'தைரியம், திறமை, முயற்சி வெற்றி' },
+    { st: 'care', en: 'Home responsibilities, mother/property matters — keep calm', ta: 'வீடு, தாயார், சொத்து விஷயங்களில் நிதானம்' },
+    { st: 'good', en: 'Creativity, children, education, recognition & wise ideas', ta: 'கல்வி, குழந்தைகள், படைப்பாற்றல், புகழ்' },
+    { st: 'care', en: 'Workplace competition, health routine & debt management', ta: 'வேலைப் போட்டி, ஆரோக்கியம், கடன் கவனம்' },
+    { st: 'mixed', en: 'Partnerships, marriage & contracts need diplomacy', ta: 'துணை, கூட்டாளி உறவில் நிதானம் அவசியம்' },
+    { st: 'care', en: 'Sudden shifts & hidden expenses — avoid risky leaps', ta: 'திடீர் மாற்றம், செலவில் எச்சரிக்கை' },
+    { st: 'good', en: 'Fortune, mentors, higher study, pilgrimage & breakthroughs', ta: 'அதிர்ஷ்டம், உயர்கல்வி, பெரியோர் ஆசி' },
+    { st: 'good', en: 'Career elevation, promotions, leadership & public honours', ta: 'தொழில் உயர்வு, பதவி, சமூக மரியாதை' },
+    { st: 'good', en: 'Financial gains, network expansion & fulfilled ambitions', ta: 'பண லாபம், நட்பு வட்டம், ஆசை நிறைவேறுதல்' },
+    { st: 'care', en: 'Foreign travel/expenses & spiritual rest — budget wisely', ta: 'பயணம், செலவு கட்டுப்பாடு, ஆன்மீக அமைதி' }
+  ];
+
+  function computeVarshaphala(chart, startYear) {
+    const dobY = parseInt(chart.profile.dob.slice(0, 4), 10) || Math.floor(chart.tb);
+    const natalSun = chart.L[0];
+    const lat = Number(chart.profile.lat), lon = Number(chart.profile.lon);
+    const list = [];
+
+    for (let i = 0; i < 10; i++) {
+      const y = Math.max(dobY, startYear + i);
+      const age = y - dobY;
+      const srJ = findSolarReturnJd(natalSun, y);
+      const sk = E.sky(srJ);
+      // Approximate Varsha Lagna at Solar Return JD & birth coordinates
+      const T = (srJ - 2451545) / 36525;
+      const gmst = E.rv(280.46061837 + 360.98564736629 * (srJ - 2451545) + 0.000387933 * T * T);
+      const lst = E.rv(gmst + lon);
+      const eps = (23.439291 - 0.0130042 * T) * E.R;
+      const ramc = lst * E.R;
+      const ascTrop = E.rv(Math.atan2(Math.cos(ramc), -(Math.sin(ramc) * Math.cos(eps) + Math.tan(lat * E.R) * Math.sin(eps))) / E.R);
+      const vLagSign = E.sg(E.rv(ascTrop - sk.aya));
+      const munthaSign = (chart.LS + age) % 12;
+      const munthaHouse = (munthaSign - vLagSign + 12) % 12 + 1;
+      const varshesh = E.RS[munthaSign];
+      const vDig = E.dignityOf(varshesh, sk.L[varshesh]);
+      const mInfo = MUNTHA_INFO[munthaHouse - 1];
+      let sc = mInfo.st === 'good' ? 4 : mInfo.st === 'mixed' ? 3 : 2;
+      if (vDig[2] === 'ex' || vDig[2] === 'own') sc = Math.min(5, sc + 1);
+      else if (vDig[2] === 'de') sc = Math.max(1, sc - 1);
+
+      list.push({
+        year: y, age, srDate: E.dtxt(srJ),
+        vLagSign, munthaSign, munthaHouse,
+        varshesh, vDig, mInfo, stars: sc,
+        st: sc >= 4 ? 'good' : sc <= 2 ? 'care' : 'mixed'
+      });
+    }
+    return list;
+  }
+
+  /* ========================================================================
+     6. GEMSTONE (RATNA) SAFETY GUIDE
+     ======================================================================== */
+  const GEM_DB = [
+    { name: 'Natural Ruby (Manikkam)', ta: 'மாணிக்கம்', metal: 'Gold / Copper', finger: 'Ring finger (Right hand)', day: 'Sunday morning (Sun Hora)', wt: '3–5 carats' },
+    { name: 'Natural Pearl (Muthu)', ta: 'முத்து', metal: 'Silver', finger: 'Little or Ring finger', day: 'Monday morning (Moon Hora)', wt: '4–6 carats' },
+    { name: 'Red Coral (Pavazham)', ta: 'பவளம்', metal: 'Gold / Copper', finger: 'Ring finger', day: 'Tuesday morning (Mars Hora)', wt: '4–6 carats' },
+    { name: 'Natural Emerald (Maragatham)', ta: 'மரகதம்', metal: 'Gold / Silver', finger: 'Little finger', day: 'Wednesday morning (Mercury Hora)', wt: '3–5 carats' },
+    { name: 'Yellow Sapphire (Pushparagam)', ta: 'புஷ்பராகம்', metal: 'Gold', finger: 'Index finger', day: 'Thursday morning (Jupiter Hora)', wt: '3–5 carats' },
+    { name: 'Diamond / White Sapphire', ta: 'வைரம் / வெள்ளை புஷ்பராகம்', metal: 'Gold / Platinum / Silver', finger: 'Middle or Ring finger', day: 'Friday morning (Venus Hora)', wt: '0.5–1 ct (Diamond) / 3–5 ct (White Sapphire)' },
+    { name: 'Blue Sapphire (Neelam)', ta: 'நீலக்கல் (3-நாள் சோதனை அவசியம்)', metal: 'Silver / White Gold', finger: 'Middle finger', day: 'Saturday evening (Saturn Hora)', wt: '3–5 carats (Mandatory trial first!)' }
+  ];
+
+  function computeGemstoneGuide(chart) {
+    const es = chart.essentials;
+    const avoid = [];
+    for (let p = 0; p < 7; p++) {
+      const role = E.lagnaRole(chart, p);
+      if (role.code === 'dust' && p !== es.lagLord && p !== es.fifthLord && p !== es.ninthLord && p !== es.yk) {
+        avoid.push({ p, gem: GEM_DB[p], reason: role.en });
+      }
+    }
+    const recs = [
+      { type: 'Life Stone (Lagna Lord)', typeTa: 'உயிர் கல் (லக்னாதிபதி)', p: es.lagLord, gem: GEM_DB[es.lagLord], note: 'Supports health, confidence, and overall vitality.' },
+      ...(es.ninthLord !== es.lagLord ? [{ type: 'Lucky / Fortune Stone (9th Lord)', typeTa: 'அதிர்ஷ்ட கல் (பாக்கியாதிபதி)', p: es.ninthLord, gem: GEM_DB[es.ninthLord], note: 'Boosts luck, mentors, dharma, and timely opportunities.' }] : []),
+      ...(es.yk >= 0 && es.yk !== es.lagLord && es.yk !== es.ninthLord ? [{ type: 'Yogakaraka Power Stone', typeTa: 'யோககாரக கல்', p: es.yk, gem: GEM_DB[es.yk], note: 'Prime wealth and career catalyst for your Lagna.' }] : [])
+    ];
+    return { recs, avoid };
+  }
+
+  /* ========================================================================
+     7. DEEP-DIVE LIFE REPORTS (EDUCATION, FOREIGN/ABROAD, PROPERTY, 27-STAR)
+     ======================================================================== */
+  const NAK_PROFILE = [
+    ['Ashwini Kumaras', 'Horse', 'Strychnine Tree', 'Swift healer, pioneer, energetic starter'],
+    ['Yama', 'Elephant', 'Amla (Gooseberry)', 'Transformative, disciplined, creative bearer'],
+    ['Agni', 'Sheep', 'Fig Tree', 'Sharp intellect, purifying leadership, decisive'],
+    ['Brahma', 'Serpent', 'Jamun Tree', 'Artistic, magnetic, prosperous, builder'],
+    ['Soma (Moon)', 'Serpent', 'Khadira Tree', 'Curious researcher, traveller, gentle seeker'],
+    ['Rudra', 'Dog', 'Long Pepper', 'Analytical thinker, resilient after storms'],
+    ['Aditi', 'Cat', 'Bamboo', 'Hopeful renewer, wise teacher, hospitable'],
+    ['Brihaspati', 'Sheep', 'Peepal Tree', 'Nurturing, dharmic, steady builder of trust'],
+    ['Nagas', 'Cat', 'Naga Champa', 'Intuitive strategist, perceptive, protective'],
+    ['Pitris', 'Rat', 'Banyan Tree', 'Royal dignity, ancestral pride, leadership'],
+    ['Bhaga', 'Rat', 'Palasha Tree', 'Charismatic, artistic, joyful creator'],
+    ['Aryaman', 'Cow', 'Ficus', 'Reliable organizer, generous, loyal partner'],
+    ['Savitar', 'Buffalo', 'Hog Plum', 'Skilled hands, clever communicator, crafty'],
+    ['Vishwakarma', 'Tiger', 'Bael Tree', 'Master architect, aesthetic eye, charismatic'],
+    ['Vayu', 'Buffalo', 'Arjuna Tree', 'Independent, flexible diplomat, business-minded'],
+    ['Indra-Agni', 'Tiger', 'Wood Apple', 'Goal-driven, focused achiever, ambitious'],
+    ['Mitra', 'Hare', 'Bakula Tree', 'Devoted friend, bridge-builder, persistent'],
+    ['Indra', 'Hare', 'Pine Tree', 'Protective senior, courageous, resourceful'],
+    ['Nirriti', 'Dog', 'Sal Tree', 'Root-cause seeker, fearless truth-finder'],
+    ['Apas', 'Monkey', 'Ashoka Tree', 'Invincible optimism, persuasive speaker'],
+    ['Vishvedevas', 'Mongoose', 'Jackfruit Tree', 'Unstoppable ethics, lasting victory'],
+    ['Vishnu', 'Monkey', 'Crown Flower', 'Attentive listener, scholar, respected guide'],
+    ['Eight Vasus', 'Lion', 'Shami Tree', 'Rhythmic, resourceful, wealth & music affinity'],
+    ['Varuna', 'Horse', 'Kadamba Tree', 'Independent visionary, healer, tech & research mind'],
+    ['Aja Ekapada', 'Lion', 'Mango Tree', 'Deep philosopher, passionate reformer'],
+    ['Ahir Budhnya', 'Cow', 'Neem Tree', 'Calm wisdom, spiritual depth, charitable'],
+    ['Pushan', 'Elephant', 'Mahua Tree', 'Compassionate guide, safe traveller, creative']
+  ];
+
+  function computeDeepDives(chart) {
+    const scoreHouses = (hs, karakas) => {
+      let s = 3;
+      hs.forEach((h) => {
+        const l = E.RS[(chart.LS + h - 1) % 12];
+        const dg = E.dignityOf(l, chart.L[l]);
+        if (dg[2] === 'ex' || dg[2] === 'own') s += 0.6;
+        else if (dg[2] === 'de') s -= 0.5;
+        if (chart.ashtakavarga.sav[(chart.LS + h - 1) % 12] >= 30) s += 0.4;
+      });
+      karakas.forEach((k) => {
+        const dg = E.dignityOf(k, chart.L[k]);
+        if (dg[2] === 'ex' || dg[2] === 'own' || dg[2] === 'fr') s += 0.4;
+      });
+      return Math.max(1, Math.min(5, Math.round(s)));
+    };
+
+    const eduScore = scoreHouses([4, 5, 9], [3, 4]);
+    const h5Sign = (chart.LS + 4) % 12;
+    const h5Lord = E.RS[h5Sign];
+    const streamMap = [
+      'Leadership, Government, Medicine or Management', 'Psychology, Hospitality, Nursing or Design',
+      'Engineering, Technology, Sports or Defence', 'Computer Science, Finance, Analytics or Communication',
+      'Law, Teaching, Advisory, Economics or Philosophy', 'Arts, Architecture, Media, Luxury or Commerce',
+      'Mechanical/Civil Engineering, Law, Operations or Research'
+    ];
+
+    const foreignScore = scoreHouses([9, 12, 3], [7]);
+    const l12 = E.RS[(chart.LS + 11) % 12], l9 = E.RS[(chart.LS + 8) % 12];
+    const rahuH = chart.hs(7);
+    const abroadYoga = [3, 7, 9, 12].includes(rahuH) || [9, 12].includes(chart.hs(E.RS[chart.LS])) || chart.hs(l12) === 1 || chart.hs(l9) === 12;
+
+    const propScore = scoreHouses([4, 11], [2, 5]);
+    const h4Sav = chart.ashtakavarga.sav[(chart.LS + 3) % 12];
+
+    const np = NAK_PROFILE[chart.nakIdx];
+    const syl = NAK_SYLLABLES[chart.nakIdx];
+
+    return {
+      education: {
+        stars: eduScore,
+        st: eduScore >= 4 ? 'good' : eduScore <= 2 ? 'care' : 'mixed',
+        streams: streamMap[h5Lord],
+        detailEn: `5th lord ${E.NM[h5Lord]} sits in House ${chart.hs(h5Lord)} (${E.S[E.sg(chart.L[h5Lord])]}). Mercury (${E.dignityOf(3, chart.L[3])[0]}) & Jupiter (${E.dignityOf(4, chart.L[4])[0]}) shape analytical and higher-study strength.`,
+        detailTa: `5ஆம் அதிபதி ${E.NMT[h5Lord]} (${chart.hs(h5Lord)}ஆம் வீடு). புதன் மற்றும் குருவின் பலம் உயர்கல்வி & திறமைக்கு வழிகாட்டும்.`
+      },
+      foreign: {
+        stars: Math.min(5, foreignScore + (abroadYoga ? 1 : 0)),
+        st: (foreignScore >= 4 || abroadYoga) ? 'good' : 'mixed',
+        abroadYoga,
+        detailEn: `${abroadYoga ? 'Strong Foreign / Overseas Yoga active! ' : ''}Rahu in House ${rahuH}, 9th lord ${E.NM[l9]} in House ${chart.hs(l9)}, 12th lord ${E.NM[l12]} in House ${chart.hs(l12)}. Best overseas/visa windows open during Rahu, 9th-lord, or 12th-lord Antardashas.`,
+        detailTa: `${abroadYoga ? 'வலுவான வெளிநாட்டு யோகம் உள்ளது! ' : ''}ராகு ${rahuH}ஆம் வீட்டில், 9ஆம் அதிபதி ${E.NMT[l9]} (${chart.hs(l9)}), 12ஆம் அதிபதி ${E.NMT[l12]} (${chart.hs(l12)}). ராகு அல்லது 9/12 அதிபதி புக்தியில் வெளிநாட்டு வாய்ப்பு சிறக்கும்.`
+      },
+      property: {
+        stars: propScore,
+        st: propScore >= 4 ? 'good' : propScore <= 2 ? 'care' : 'mixed',
+        h4Sav,
+        detailEn: `4th house (${E.S[(chart.LS + 3) % 12]}) carries ${h4Sav} SAV bindus (${h4Sav >= 30 ? 'strong asset promise' : 'steady build-up'}). Mars (${E.dignityOf(2, chart.L[2])[0]}) governs land/real estate and Venus (${E.dignityOf(5, chart.L[5])[0]}) governs home comfort & vehicles.`,
+        detailTa: `4ஆம் வீடு (${E.ST[(chart.LS + 3) % 12]}) ${h4Sav} சர்வாஷ்டகவர்க்க பரல்கள். செவ்வாய் (நிலம்/சொத்து) மற்றும் சுக்கிரன் (வீடு/வாகனம்) சொத்து யோகத்தை நிர்ணயிப்பர்.`
+      },
+      star: {
+        name: E.NK[chart.nakIdx], nameTa: E.NKT[chart.nakIdx], pada: chart.pada,
+        lord: E.OR[chart.nakIdx % 9], deity: np[0], animal: np[1], tree: np[2], trait: np[3],
+        syllablesEn: syl[0], syllablesTa: syl[1]
+      }
+    };
+  }
+
+  /* ========================================================================
+     8. AUSPICIOUS DELIVERY WINDOW EXPLORER (INFORMATIONAL ONLY)
+     ======================================================================== */
+  function scanDeliveryWindows(startDateStr, daysCount, lat, lon, tz) {
+    const [sy, sm, sd] = startDateStr.split('-').map(Number);
+    const days = Math.max(1, Math.min(14, Number(daysCount) || 7));
+    const slots = [];
+    for (let di = 0; di < days; di++) {
+      const dt = new Date(Date.UTC(sy, sm - 1, sd + di));
+      const y = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate();
+      const dobStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      // Scan daytime clinical windows: 07:00, 09:00, 11:00, 13:00, 15:00, 17:00
+      for (const hr of [7, 9, 11, 13, 15, 17]) {
+        const tobStr = `${String(hr).padStart(2, '0')}:30`;
+        const ch = E.computeChart({ id: 'tmp', name: 'Window', dob: dobStr, tob: tobStr, place: 'Scan', lat, lon, tz });
+        const ti = ch.panchang.ti;
+        const tiNum = (ti % 15) + 1;
+        const isRikta = [4, 9, 14].includes(tiNum) || ti === 29;
+        const sev = E.checkSevvaiDosham(ch);
+        let pts = 3;
+        if (!isRikta) pts += 0.8;
+        if ([0, 1, 2, 3, 4, 5, 6, 8, 9, 11].includes(ch.LS)) pts += 0.3;
+        if (ch.yogas.some(([k]) => ['gaja', 'raja', 'dhana', 'bud', 'ham', 'mal'].includes(k))) pts += 1.0;
+        if (!sev.present) pts += 0.6;
+        if ([1, 4, 5, 7, 9, 10].includes(ch.hs(4))) pts += 0.5;
+        const stars = Math.max(1, Math.min(5, Math.round(pts * 0.85)));
+        slots.push({
+          dobStr, tobStr, stars, pts,
+          lagna: `${E.S[ch.LS]} (${E.ST[ch.LS]})`,
+          rasi: `${E.S[ch.MS]} (${E.ST[ch.MS]})`,
+          nak: `${E.NK[ch.nakIdx]} P${ch.pada}`,
+          tithi: `${ch.panchang.pakshaEn} ${ch.panchang.tithiName}`,
+          yogas: ch.yogas.slice(0, 2).map(([k]) => E.YT[k][0]).join(', ') || 'Balanced',
+          sevClear: !sev.present
+        });
+      }
+    }
+    return slots.sort((a, b) => b.pts - a.pts).slice(0, 10);
+  }
+
+  /* ========================================================================
+     9. INTERACTIVE OFFLINE PALM READING (HASTHA SAMUDRIKA + BIRTH CHART LINK)
+     ======================================================================== */
+  function palmGuideSvg() {
+    return `<svg class="palm-svg" viewBox="0 0 260 300" role="img" aria-label="Hastha Samudrika Palm Lines and Mounts Guide">
+      <defs>
+        <linearGradient id="palmGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f5d9b5" stop-opacity=".35"/>
+          <stop offset="100%" stop-color="#d4a373" stop-opacity=".2"/>
+        </linearGradient>
+      </defs>
+      <!-- Stylized Hand Silhouette -->
+      <path d="M88 282 C72 246 66 218 52 192 L30 162 C23 151 35 138 47 147 L72 170 L70 86 C70 72 90 72 90 86 L92 132 L100 54 C100 38 122 38 122 54 L122 128 L134 46 C134 30 156 30 156 46 L154 130 L168 68 C168 54 188 56 188 70 L184 148 C194 176 192 222 174 282 Z" fill="url(#palmGrad)" stroke="var(--gold)" stroke-width="2.2"/>
+      <!-- Planetary Mounts -->
+      <circle cx="84" cy="146" r="11" fill="#d97706" opacity=".25"/><text x="84" y="149" text-anchor="middle" font-size="8.5" fill="var(--ink)" font-weight="700">Ju</text>
+      <circle cx="114" cy="138" r="11" fill="#4f46e5" opacity=".25"/><text x="114" y="141" text-anchor="middle" font-size="8.5" fill="var(--ink)" font-weight="700">Sa</text>
+      <circle cx="144" cy="142" r="11" fill="#f59e0b" opacity=".25"/><text x="144" y="145" text-anchor="middle" font-size="8.5" fill="var(--ink)" font-weight="700">Su</text>
+      <circle cx="172" cy="154" r="11" fill="#16a34a" opacity=".25"/><text x="172" y="157" text-anchor="middle" font-size="8.5" fill="var(--ink)" font-weight="700">Me</text>
+      <circle cx="96" cy="226" r="16" fill="#ec4899" opacity=".22"/><text x="96" y="230" text-anchor="middle" font-size="9" fill="var(--ink)" font-weight="700">Ve</text>
+      <circle cx="164" cy="226" r="15" fill="#94a3b8" opacity=".28"/><text x="164" y="230" text-anchor="middle" font-size="9" fill="var(--ink)" font-weight="700">Mo</text>
+      <!-- Major Palm Lines -->
+      <path d="M180 174 Q138 176 92 158" fill="none" stroke="#e11d48" stroke-width="2.6" stroke-linecap="round"/>
+      <text x="184" y="176" font-size="9" fill="#e11d48" font-weight="700">Heart</text>
+      <path d="M82 178 Q128 190 174 202" fill="none" stroke="#2563eb" stroke-width="2.6" stroke-linecap="round"/>
+      <text x="178" y="205" font-size="9" fill="#2563eb" font-weight="700">Head</text>
+      <path d="M84 180 Q122 214 114 270" fill="none" stroke="#16a34a" stroke-width="2.8" stroke-linecap="round"/>
+      <text x="120" y="272" font-size="9" fill="#16a34a" font-weight="700">Life</text>
+      <path d="M132 272 Q132 210 120 150" fill="none" stroke="#9333ea" stroke-width="2.2" stroke-dasharray="4 3" stroke-linecap="round"/>
+      <text x="136" y="256" font-size="9" fill="#9333ea" font-weight="700">Fate</text>
+      <path d="M148 214 L145 156" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"/>
+      <text x="150" y="192" font-size="8.5" fill="#d97706" font-weight="700">Sun</text>
+    </svg>`;
+  }
+
+  function evaluatePalmReading(chart, sel) {
+    const shapes = {
+      earth: ['Earth Hand (Square palm, short fingers)', 'பூமி கை — நடைமுறை அறிவு, நிலையான உழைப்பு', 'Grounded, practical, loyal, excels in tangible creation, engineering, or real estate.'],
+      air: ['Air Hand (Square palm, long fingers)', 'வாயு கை — புத்திசாலித்தனம், பேச்சுத்திறன்', 'Intellectual, communicative, curious, shines in tech, writing, strategy and consulting.'],
+      fire: ['Fire Hand (Long palm, short fingers)', 'நெருப்பு கை — தலைமை, துணிச்சல்', 'Bold, energetic, charismatic leader; thrives on action, entrepreneurship and initiative.'],
+      water: ['Water Hand (Long palm, long fingers)', 'நீர் கை — கலை, உள்ளுணர்வு, கருணை', 'Intuitive, empathetic, creative; gifted in arts, healing, teaching and advisory roles.']
+    };
+    const lifeMap = {
+      deep: 'Deep, sweeping Life Line (Ayur Rekha): strong vitality, steady stamina, and protective family roots.',
+      chained: 'Chained or light Life Line: sensitive energy rhythm — prioritize consistent sleep, hydration and pacing.',
+      forked: 'Forked / Double Life Line: travel/relocation potential and strong protective resilience during major shifts.'
+    };
+    const headMap = {
+      straight: 'Straight Head Line (Buddhi Rekha): crisp logical reasoning, structured finance and clear decision-making.',
+      curved: 'Curved / Sloping Head Line: rich imagination, creative storytelling, empathy and lateral problem-solving.',
+      long: 'Long Deep Head Line: deep concentration, research mastery and methodical long-term planning.'
+    };
+    const heartMap = {
+      curved: 'Curved Heart Line (Hridaya Rekha): warm, expressive affection and emotionally open partnerships.',
+      straight: 'Straight Heart Line: loyal, steady, pragmatic devotion who shows love through dependable actions.',
+      forked: 'Forked Heart Line (Writer/Empath fork): balances head and heart gracefully with deep compassion.'
+    };
+    const fateMap = {
+      clear: 'Clear Fate Line (Bhagya Rekha): strong sense of career direction and steady milestones.',
+      rising: 'Late-rising / Mid-palm Fate Line: self-made breakthrough emerging strongly after early experimentation.',
+      faint: 'Faint / Flexible Fate Line: versatile multi-path career driven by personal free will and adaptability.'
+    };
+
+    const mountPlanet = { jupiter: 4, saturn: 6, sun: 0, mercury: 3, venus: 5, moon: 1 };
+    const pIdx = mountPlanet[sel.mount] ?? 4;
+    const dg = E.dignityOf(pIdx, chart.L[pIdx]);
+    const h = chart.hs(pIdx);
+    const sh = shapes[sel.shape] || shapes.air;
+
+    return {
+      shapeEn: sh[0], shapeTa: sh[1], shapeDesc: sh[2],
+      life: lifeMap[sel.life] || lifeMap.deep,
+      head: headMap[sel.head] || headMap.straight,
+      heart: heartMap[sel.heart] || heartMap.curved,
+      fate: fateMap[sel.fate] || fateMap.clear,
+      mountPlanetName: E.NM[pIdx], mountPlanetTa: E.NMT[pIdx],
+      chartCrossEn: `Your prominent ${E.NM[pIdx]} Mount connects directly to your natal ${E.NM[pIdx]} in House ${h} (${E.S[E.sg(chart.L[pIdx])]}, ${dg[0]}) — reinforcing ${E.TH[h - 1]} as a signature strength.`,
+      chartCrossTa: `உங்கள் கையில் உயர்ந்த ${E.NMT[pIdx]} மேடு, ஜாதகத்தில் ${h}ஆம் வீட்டில் உள்ள ${E.NMT[pIdx]} (${dg[1]}) உடன் இணைந்து ${E.THT[h - 1]} துறையில் தனி பலம் தருகிறது.`
+    };
+  }
+
+  /* ========================================================================
+     10. BILINGUAL AUDIO HOROSCOPE BRIEFING (WEB SPEECH API — OFFLINE & FREE)
+     ======================================================================== */
+  function buildAudioScript(chart, py, focusT, selYear, lang = 'en') {
+    const dd = E.getDashaAt(chart, focusT);
+    const focusJ = E.yearToJd(focusT);
+    const findAt = (arr) => arr.find((x) => focusJ >= x.a && focusJ <= x.b) || arr[arr.length - 1];
+    const sT = findAt(py.sani), gT = findAt(py.guru), rkT = findAt(py.rahuKetu);
+    const es = chart.essentials;
+
+    if (lang === 'ta') {
+      return `வணக்கம் ${chart.name}. உங்கள் ஜாதக சுருக்கத்தைப் பார்ப்போம். உங்கள் லக்னம் ${E.ST[chart.LS]}, ராசி ${E.ST[chart.MS]}, நட்சத்திரம் ${E.NKT[chart.nakIdx]} பாதம் ${chart.pada}. உங்கள் ஆத்மகாரகர் ${E.NMT[es.ak]}. ${selYear} ஆம் ஆண்டில் உங்களுக்கு ${E.NMT[E.pi(dd[0])]} மகா தசை மற்றும் ${E.NMT[E.pi(dd[1])]} புக்தி நடக்கிறது. சனி பெயர்ச்சி: ${sT.personal.verdictTa}. ${sT.personal.summaryTa} குரு பெயர்ச்சி: ${gT.personal.verdictTa}. ராகு கேது பெயர்ச்சி: ${rkT.personal.verdictTa}. உங்கள் அதிர்ஷ்ட நாட்கள் ${es.daysTa.join(', ')}. வாழ்க வளமுடன்.`;
+    }
+    return `Namaste ${chart.name}. Here is your personalized Jathaka 3D audio briefing for ${selYear}. You are born with ${E.S[chart.LS]} Lagna, ${E.S[chart.MS]} Moon sign, and ${E.NK[chart.nakIdx]} Nakshatra Pada ${chart.pada}. Your Atmakaraka soul planet is ${E.NM[es.ak]}. In ${selYear}, you are running ${E.OR[dd[0]]} Mahadasha and ${E.OR[dd[1]]} Antardasha. For Saturn transit: ${sT.personal.verdictEn}. ${sT.personal.summaryEn} For Jupiter transit: ${gT.personal.verdictEn}, activating your ${E.ord(gT.hLag)} house. For Rahu and Ketu: ${rkT.personal.verdictEn}. Your favourable days are ${es.daysEn.join(', ')}. Wishing you clarity, peace, and steady progress.`;
+  }
+
+  return {
+    svgIcon, planetEmblemSvg, templeMapUrl,
+    buildPlanetRemedyCard, renderPeriodRemediesPanel,
+    computeNumerology, computeNameVibration,
+    LUCKY_PURPOSES, computeLuckyDates,
+    computeVarshaphala, computeGemstoneGuide,
+    computeDeepDives, scanDeliveryWindows,
+    palmGuideSvg, evaluatePalmReading,
+    buildAudioScript
+  };
+})();
