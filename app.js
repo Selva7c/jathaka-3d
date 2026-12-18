@@ -50,7 +50,13 @@
   let activeService = 'numerology';
   let numTestName = '';
   let luckyPurpose = 'career';
-  let palmState = { shape: 'air', life: 'deep', head: 'straight', heart: 'curved', fate: 'clear', mount: 'jupiter', photoUrl: '' };
+  let palmState = {
+    mode: 'auto', // 'auto' (Offline Canvas) | 'ai' (Gemini Vision) | 'manual' (Guided)
+    shape: 'air', life: 'deep', head: 'straight', heart: 'curved', fate: 'clear', mount: 'jupiter',
+    photoUrl: '', creaseUrl: '', showCrease: true, metrics: null,
+    aiLoading: false, aiErr: '', aiResult: null
+  };
+  const GEMINI_KEY_STORAGE = 'jathaka3d_gemini_key';
   let deliveryState = { start: '', days: 7 };
   let audioLang = 'en';
   const LEGACY_DEMO_IDS = new Set(['demo_1', 'demo_2', 'demo_3']);
@@ -332,13 +338,19 @@
     const focusLabelEn = viewingNow ? 'Right Now' : predMode === 0 ? `for ${selYear} (Age ${ageNow})` : predMode === 1 ? `for ${E.MO[selMonth]} ${selYear}` : `for ${selDay} ${E.MO[selMonth]} ${selYear}`;
     const focusLabelTa = viewingNow ? 'இன்றைய முக்கிய கிரக நிலை' : `${selYear} கிரக நிலை`;
 
-    const summaryCard = (icon, titleEn, titleTa, item, extraEn, extraTa) => {
+    const summaryCard = (pIdx, titleEn, titleTa, item, extraEn, extraTa) => {
       const per = item.personal;
       return `
       <div class="subcard">
-        <div class="row" style="justify-content:space-between;margin-bottom:6px">
-          <strong>${icon} ${S2(titleEn, titleTa)}</strong>
-          ${badgeHtml(per.st, per.st === 'good' ? 'Personal: Strong' : per.st === 'mixed' ? 'Personal: Balanced' : 'Personal: Care', per.st === 'good' ? 'தனிப்பட்ட: சாதகம்' : per.st === 'mixed' ? 'தனிப்பட்ட: சமநிலை' : 'தனிப்பட்ட: கவனம்')}
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px">
+          <div class="row" style="gap:8px;align-items:center">
+            ${SV.planetEmblemSvg(pIdx, 40)}
+            <div>
+              <strong style="display:block;line-height:1.15">${S2(titleEn, titleTa)}</strong>
+              ${badgeHtml(per.st, per.st === 'good' ? 'Personal: Strong' : per.st === 'mixed' ? 'Personal: Balanced' : 'Personal: Care', per.st === 'good' ? 'தனிப்பட்ட: சாதகம்' : per.st === 'mixed' ? 'தனிப்பட்ட: சமநிலை' : 'தனிப்பட்ட: கவனம்')}
+            </div>
+          </div>
+          ${SV.scoreGaugeSvg(per.score, 5, per.st)}
         </div>
         <div class="pey-tag" style="color:var(--acc)">🌐 ${S2(`General · ${E.S[c.MS]} Rasi`, `பொது · ${E.ST[c.MS]} ராசி`)}</div>
         <p style="font-weight:700;margin:0">${S2(item.info.t, item.info.tt)}</p>
@@ -359,21 +371,25 @@
     };
 
     $('#homeSummary').innerHTML = `
-      <div class="row" style="justify-content:space-between;flex-wrap:wrap;margin-bottom:10px">
-        <h2>✨ ${S2(`Your Cosmic Weather ${focusLabelEn}`, focusLabelTa)}</h2>
-        <span class="badge b-gold">⏳ ${E.OR[dd[0]]} – ${E.OR[dd[1]]} – ${E.OR[dd[2]]}</span>
-      </div>
-      <div class="subcard" style="margin-bottom:12px;background:var(--gold-soft)">
-        <strong>${S2(viewingNow ? 'Current Life Chapter (Vimshottari Dasha)' : `Life Chapter in ${selYear} (Vimshottari Dasha)`, 'நடக்கும் தசா – புக்தி')}</strong>
-        ${L2(
-          `<p><b>${E.OR[dd[0]]} Mahadasha</b> (ends ${E.ym(dd[6])}) · <b>${E.OR[dd[1]]} Antardasha</b> (${E.ym(dd[3])} – ${E.ym(dd[4])}). ${E.PKP[E.pi(dd[1])]} — mainly active around your ${E.ord(c.hs(E.pi(dd[1])))} house (${E.TH[c.hs(E.pi(dd[1])) - 1]}).</p>`,
-          `<p><b>${E.NMT[E.pi(dd[0])]} தசை</b> (முடிவு ${E.ym(dd[6])}) · <b>${E.NMT[E.pi(dd[1])]} புக்தி</b> (${E.ym(dd[3])} – ${E.ym(dd[4])}). உங்கள் ${c.hs(E.pi(dd[1]))}ஆம் வீடு (${E.THT[c.hs(E.pi(dd[1])) - 1]}) தொடர்பான பலன்கள் முன்னணியில் இருக்கும்.</p>`
-        )}
+      <div class="hero-banner hero-cosmos">
+        <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center">
+          <div>
+            <h2 style="margin:0">✨ ${S2(`Your Cosmic Weather ${focusLabelEn}`, focusLabelTa)}</h2>
+            <p class="mut" style="font-size:0.85rem;margin:4px 0 0">${S2(`${E.OR[dd[0]]} Mahadasha (ends ${E.ym(dd[6])}) · ${E.OR[dd[1]]} Antardasha (${E.ym(dd[3])}–${E.ym(dd[4])})`, `${E.NMT[E.pi(dd[0])]} தசை (${E.ym(dd[6])} வரை) · ${E.NMT[E.pi(dd[1])]} புக்தி`)}</p>
+          </div>
+          <span class="badge b-gold" style="background:rgba(21,17,38,0.68);color:#ffd24c">⏳ ${E.OR[dd[0]]} – ${E.OR[dd[1]]} – ${E.OR[dd[2]]}</span>
+        </div>
+        <div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(21,17,38,0.58);border:1px solid rgba(255,210,76,0.28);font-size:0.85rem">
+          ${L2(
+            `<p style="margin:0;color:#f3effc"><b>Active Focus:</b> ${E.PKP[E.pi(dd[1])]} — primarily steering your <b>${E.ord(c.hs(E.pi(dd[1])))} house</b> (${E.TH[c.hs(E.pi(dd[1])) - 1]}).</p>`,
+            `<p style="margin:3px 0 0;color:#fde68a">உங்கள் <b>${c.hs(E.pi(dd[1]))}ஆம் வீடு</b> (${E.THT[c.hs(E.pi(dd[1])) - 1]}) தொடர்பான பலன்கள் முன்னணியில் இருக்கும்.</p>`
+          )}
+        </div>
       </div>
       <div class="grid3">
-        ${summaryCard('⛓️', 'Sani / Sade Sati', 'சனி பெயர்ச்சி', curSani, `Saturn in ${E.S[curSani.sign]} (${E.ord(curSani.hMoon)} from Moon) until ${E.dtxt(curSani.b)}`, `சனி ${E.LOC[curSani.sign]} (${curSani.hMoon}ஆம் இடம்) · ${E.dtxt(curSani.b)} வரை`)}
-        ${summaryCard('🪔', 'Guru Peyarchi', 'குரு பெயர்ச்சி', curGuru, `Jupiter in ${E.S[curGuru.sign]} (${E.ord(curGuru.hMoon)} from Moon) until ${E.dtxt(curGuru.b)}`, `குரு ${E.LOC[curGuru.sign]} (${curGuru.hMoon}ஆம் இடம்) · ${E.dtxt(curGuru.b)} வரை`)}
-        ${summaryCard('🌑', 'Rahu–Ketu', 'ராகு–கேது பெயர்ச்சி', curRK, `Rahu in ${E.S[curRK.sign]} (${E.ord(curRK.hMoon)}) · Ketu in ${E.S[curRK.ketuSign]} (${E.ord(curRK.ketuHMoon)}) until ${E.dtxt(curRK.b)}`, `ராகு ${E.LOC[curRK.sign]} (${curRK.hMoon}) · கேது ${E.LOC[curRK.ketuSign]} (${curRK.ketuHMoon}) · ${E.dtxt(curRK.b)} வரை`)}
+        ${summaryCard(6, 'Sani / Sade Sati', 'சனி பெயர்ச்சி', curSani, `Saturn in ${E.S[curSani.sign]} (${E.ord(curSani.hMoon)} from Moon) until ${E.dtxt(curSani.b)}`, `சனி ${E.LOC[curSani.sign]} (${curSani.hMoon}ஆம் இடம்) · ${E.dtxt(curSani.b)} வரை`)}
+        ${summaryCard(4, 'Guru Peyarchi', 'குரு பெயர்ச்சி', curGuru, `Jupiter in ${E.S[curGuru.sign]} (${E.ord(curGuru.hMoon)} from Moon) until ${E.dtxt(curGuru.b)}`, `குரு ${E.LOC[curGuru.sign]} (${curGuru.hMoon}ஆம் இடம்) · ${E.dtxt(curGuru.b)} வரை`)}
+        ${summaryCard(7, 'Rahu–Ketu', 'ராகு–கேது பெயர்ச்சி', curRK, `Rahu in ${E.S[curRK.sign]} (${E.ord(curRK.hMoon)}) · Ketu in ${E.S[curRK.ketuSign]} (${E.ord(curRK.ketuHMoon)}) until ${E.dtxt(curRK.b)}`, `ராகு ${E.LOC[curRK.sign]} (${curRK.hMoon}) · கேது ${E.LOC[curRK.ketuSign]} (${curRK.ketuHMoon}) · ${E.dtxt(curRK.b)} வரை`)}
       </div>`;
 
     renderPredictions();
@@ -811,9 +827,18 @@
       extraPreEn: `Stay attentive around ${E.TH[transit.hLag - 1]} during ${transit.personal.mdName}–${transit.personal.adName} Dasha.`,
       extraPreTa: `${transit.personal.mdTa}–${transit.personal.adTa} காலத்தில் ${E.THT[transit.hLag - 1]} விஷயங்களில் கவனம் தேவை.`
     } : {};
-    return `<details class="drawer" open style="margin-top:14px">
+    return `<details class="drawer" open style="margin-top:12px">
       <summary>${SV.svgIcon('temple', 'm', 'ico-gold')} ${S2(`Personal Remedies, Precautions & Temples for ${E.NM[planetIdx]} (${periodLabel})`, `${E.NMT[planetIdx]} தனிப்பட்ட பரிகாரம், முன்னெச்சரிக்கை & கோயில்கள் (${periodLabel})`)}</summary>
-      <div style="margin-top:10px">${SV.buildPlanetRemedyCard(planetIdx, ctx)}</div>
+      <div class="hero-banner hero-temple" style="margin:10px 0 10px;padding:13px 16px">
+        <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
+          <div>
+            <h3 style="margin:0;font-size:1rem">🛕 ${S2(`${E.NM[planetIdx]} Personal Remedies & Sacred Temples`, `${E.NMT[planetIdx]} தனிப்பட்ட பரிகாரம் & கோயில்கள்`)}</h3>
+            <p class="mut" style="font-size:0.78rem;margin:2px 0 0">${S2(`Tailored to ${c.name}'s ${periodLabel} transit — tap any temple to open Google Maps.`, `${periodLabel} பெயர்ச்சிக்கு ஏற்ப — கோயில்களை Google Maps-இல் காண தட்டவும்.`)}</p>
+          </div>
+          <span class="badge b-gold" style="background:rgba(21,17,38,0.68);color:#ffd24c">${periodLabel}</span>
+        </div>
+      </div>
+      <div>${SV.buildPlanetRemedyCard(planetIdx, ctx)}</div>
       <p class="mut" style="font-size:0.78rem;margin-top:8px">${E.DISC[0]} ${E.DISC[1]}</p>
     </details>`;
   }
@@ -934,53 +959,98 @@
       $('#peyarchiContent').innerHTML = `
         ${legendBar}
         <div class="subcard now" style="margin-bottom:12px">
-          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
-            <h3 style="margin:0">⛓️ ${S2(`${viewingNow ? 'Current' : selYear} Sani Peyarchi: ${E.S[cur.sign]} until ${E.dtxt(cur.b)}`, `${viewingNow ? 'தற்போதைய' : selYear} சனி பெயர்ச்சி: ${E.ST[cur.sign]} (${E.dtxt(cur.b)} வரை)`)}</h3>
-            <span class="badge b-gold">${focusBadge}</span>
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
+            <div class="row" style="gap:10px;align-items:center">
+              ${SV.planetEmblemSvg(6, 48)}
+              <div>
+                <h3 style="margin:0">${S2(`${viewingNow ? 'Current' : selYear} Sani Peyarchi: ${E.S[cur.sign]} until ${E.dtxt(cur.b)}`, `${viewingNow ? 'தற்போதைய' : selYear} சனி பெயர்ச்சி: ${E.ST[cur.sign]} (${E.dtxt(cur.b)} வரை)`)}</h3>
+                <span class="badge b-gold" style="margin-top:4px">${focusBadge}</span>
+              </div>
+            </div>
+            ${SV.scoreGaugeSvg(cur.personal.score, 5, cur.personal.st)}
           </div>
           ${renderDualPeyarchiBody(cur, `Saturn in <b>${E.S[cur.sign]}</b> (${E.ord(cur.hMoon)} from Moon ${E.S[c.MS]}). `, `சனி <b>${E.LOC[cur.sign]}</b> (${cur.hMoon}ஆம் இடம்). `)}
         </div>
-        <h3>${S2('Sade Sati (Ezharai Sani) Life Timeline (Age 0–100)', 'ஏழரை சனி வாழ்க்கை கால வரிசை (வயது 0–100)')}</h3>
+        ${renderRemedyDrawer(6, cur)}
+        <h3 style="margin-top:16px">${S2('Sade Sati (Ezharai Sani) Life Timeline (Age 0–100)', 'ஏழரை சனி வாழ்க்கை கால வரிசை (வயது 0–100)')}</h3>
         <div class="sb">${barSegs}<u style="left:${na}%"></u></div>
         <div class="sk"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div>
-        <div class="grid2" style="margin:10px 0">${ssCards}</div>
-        <h3>${S2(`Sani Peyarchi Timeline (${py.startYear}–${py.endYear} · Age 0–100)`, `சனி பெயர்ச்சி அட்டவணை (${py.startYear}–${py.endYear} · 100 ஆண்டுகள்)`)}</h3>
-        ${scopeBar}
-        <div id="peyAccList">${saniRows.map((v) => renderCollapsibleItem(v, v === cur, `${E.S[v.sign]} (${E.ST[v.sign]})`, `${E.ord(v.hMoon)} Moon · ${E.ord(v.hLag)} Lagna`)).join('')}</div>
-        ${renderRemedyDrawer(6, cur)}`;
+        <details class="master-acc" style="margin-top:10px">
+          <summary class="master-acc-sum">
+            <span class="row" style="gap:10px"><span class="master-chev">▸</span><span>⛓️ ${S2(`Sade Sati 3-Phase Cycle Details (${py.sadeSati.length} Life Cycles)`, `ஏழரை சனி சுழற்சி விவரங்கள் (${py.sadeSati.length} சுழற்சிகள்)`)}</span></span>
+            <span class="badge b-info">Tap to Expand</span>
+          </summary>
+          <div class="master-acc-body"><div class="grid2">${ssCards}</div></div>
+        </details>
+        <details class="master-acc" id="masterPeyarchiAcc">
+          <summary class="master-acc-sum">
+            <span class="row" style="gap:10px"><span class="master-chev">▸</span><span>🗓️ ${S2(`Full 100-Year Sani Peyarchi Timeline (${py.startYear}–${py.endYear} · ${saniRows.length} Transits)`, `முழு 100 ஆண்டு சனி பெயர்ச்சி அட்டவணை (${py.startYear}–${py.endYear} · ${saniRows.length} பெயர்ச்சிகள்)`)}</span></span>
+            <span class="badge b-gold">Tap to Browse All Years</span>
+          </summary>
+          <div class="master-acc-body">
+            ${scopeBar}
+            <div id="peyAccList">${saniRows.map((v) => renderCollapsibleItem(v, v === cur, `${E.S[v.sign]} (${E.ST[v.sign]})`, `${E.ord(v.hMoon)} Moon · ${E.ord(v.hLag)} Lagna`)).join('')}</div>
+          </div>
+        </details>`;
     } else if (peyarchiSub === 'guru') {
       const cur = findAtFocus(py.guru);
       const guruRows = filterList(py.guru);
       $('#peyarchiContent').innerHTML = `
         ${legendBar}
         <div class="subcard now" style="margin-bottom:12px">
-          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
-            <h3 style="margin:0">🪔 ${S2(`${viewingNow ? 'Current' : selYear} Guru Peyarchi: ${E.S[cur.sign]} until ${E.dtxt(cur.b)}`, `${viewingNow ? 'தற்போதைய' : selYear} குரு பெயர்ச்சி: ${E.ST[cur.sign]} (${E.dtxt(cur.b)} வரை)`)}</h3>
-            <span class="badge b-gold">${focusBadge}</span>
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
+            <div class="row" style="gap:10px;align-items:center">
+              ${SV.planetEmblemSvg(4, 48)}
+              <div>
+                <h3 style="margin:0">${S2(`${viewingNow ? 'Current' : selYear} Guru Peyarchi: ${E.S[cur.sign]} until ${E.dtxt(cur.b)}`, `${viewingNow ? 'தற்போதைய' : selYear} குரு பெயர்ச்சி: ${E.ST[cur.sign]} (${E.dtxt(cur.b)} வரை)`)}</h3>
+                <span class="badge b-gold" style="margin-top:4px">${focusBadge}</span>
+              </div>
+            </div>
+            ${SV.scoreGaugeSvg(cur.personal.score, 5, cur.personal.st)}
           </div>
           ${renderDualPeyarchiBody(cur, `Jupiter in <b>${E.S[cur.sign]}</b> (${E.ord(cur.hMoon)} from Moon; aspects ${cur.aspects.map(E.ord).join(', ')}). `, `குரு <b>${E.LOC[cur.sign]}</b> (${cur.hMoon}ஆம் இடம்; பார்வை ${cur.aspects.map(E.ordT).join(', ')}). `)}
         </div>
-        <h3>${S2(`Guru Peyarchi Timeline (${py.startYear}–${py.endYear} · Age 0–100, with Retrograde Dips)`, `குரு பெயர்ச்சி அட்டவணை (${py.startYear}–${py.endYear} · 100 ஆண்டுகள்)`)}</h3>
-        ${scopeBar}
-        <div id="peyAccList">${guruRows.map((v) => renderCollapsibleItem(v, v === cur, `${E.S[v.sign]} (${E.ST[v.sign]})`, `${E.ord(v.hMoon)} Moon · ${E.ord(v.hLag)} Lagna`, `Aspects ${v.aspects.map(E.ord).join(', ')} from Moon. `, `பார்வை: ${v.aspects.map(E.ordT).join(', ')} வீடுகள். `)).join('')}</div>
-        ${renderRemedyDrawer(4, cur)}`;
+        ${renderRemedyDrawer(4, cur)}
+        <details class="master-acc" id="masterPeyarchiAcc">
+          <summary class="master-acc-sum">
+            <span class="row" style="gap:10px"><span class="master-chev">▸</span><span>🗓️ ${S2(`Full 100-Year Guru Peyarchi Timeline (${py.startYear}–${py.endYear} · ${guruRows.length} Transits)`, `முழு 100 ஆண்டு குரு பெயர்ச்சி அட்டவணை (${py.startYear}–${py.endYear} · ${guruRows.length} பெயர்ச்சிகள்)`)}</span></span>
+            <span class="badge b-gold">Tap to Browse All Years</span>
+          </summary>
+          <div class="master-acc-body">
+            ${scopeBar}
+            <div id="peyAccList">${guruRows.map((v) => renderCollapsibleItem(v, v === cur, `${E.S[v.sign]} (${E.ST[v.sign]})`, `${E.ord(v.hMoon)} Moon · ${E.ord(v.hLag)} Lagna`, `Aspects ${v.aspects.map(E.ord).join(', ')} from Moon. `, `பார்வை: ${v.aspects.map(E.ordT).join(', ')} வீடுகள். `)).join('')}</div>
+          </div>
+        </details>`;
     } else {
       const cur = findAtFocus(py.rahuKetu);
       const rkRows = filterList(py.rahuKetu);
       $('#peyarchiContent').innerHTML = `
         ${legendBar}
         <div class="subcard now" style="margin-bottom:12px">
-          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
-            <h3 style="margin:0">🌑 ${S2(`${viewingNow ? 'Current' : selYear} Rahu–Ketu: ${E.S[cur.sign]} / ${E.S[cur.ketuSign]} until ${E.dtxt(cur.b)}`, `${viewingNow ? 'தற்போதைய' : selYear} ராகு–கேது: ${E.ST[cur.sign]} / ${E.ST[cur.ketuSign]} (${E.dtxt(cur.b)} வரை)`)}</h3>
-            <span class="badge b-gold">${focusBadge}</span>
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
+            <div class="row" style="gap:10px;align-items:center">
+              ${SV.planetEmblemSvg(7, 48)}
+              <div>
+                <h3 style="margin:0">${S2(`${viewingNow ? 'Current' : selYear} Rahu–Ketu: ${E.S[cur.sign]} / ${E.S[cur.ketuSign]} until ${E.dtxt(cur.b)}`, `${viewingNow ? 'தற்போதைய' : selYear} ராகு–கேது: ${E.ST[cur.sign]} / ${E.ST[cur.ketuSign]} (${E.dtxt(cur.b)} வரை)`)}</h3>
+                <span class="badge b-gold" style="margin-top:4px">${focusBadge}</span>
+              </div>
+            </div>
+            ${SV.scoreGaugeSvg(cur.personal.score, 5, cur.personal.st)}
           </div>
           ${renderDualPeyarchiBody(cur, `Rahu in <b>${E.S[cur.sign]}</b> (${E.ord(cur.hMoon)}) · Ketu in <b>${E.S[cur.ketuSign]}</b> (${E.ord(cur.ketuHMoon)}). `, `ராகு <b>${E.LOC[cur.sign]}</b> (${cur.hMoon}) · கேது <b>${E.LOC[cur.ketuSign]}</b> (${cur.ketuHMoon}). `)}
         </div>
-        <h3>${S2(`Rahu–Ketu Peyarchi Timeline (${py.startYear}–${py.endYear} · Age 0–100)`, `ராகு–கேது பெயர்ச்சி அட்டவணை (${py.startYear}–${py.endYear} · 100 ஆண்டுகள்)`)}</h3>
-        ${scopeBar}
-        <div id="peyAccList">${rkRows.map((v) => renderCollapsibleItem(v, v === cur, `Rahu ${E.S[v.sign]} / Ketu ${E.S[v.ketuSign]}`, `Ra ${E.ord(v.hMoon)} Moon · ${E.ord(v.hLag)} Lagna`)).join('')}</div>
         ${renderRemedyDrawer(7, cur)}
-        ${renderRemedyDrawer(8, cur)}`;
+        ${renderRemedyDrawer(8, cur)}
+        <details class="master-acc" id="masterPeyarchiAcc">
+          <summary class="master-acc-sum">
+            <span class="row" style="gap:10px"><span class="master-chev">▸</span><span>🗓️ ${S2(`Full 100-Year Rahu–Ketu Timeline (${py.startYear}–${py.endYear} · ${rkRows.length} Transits)`, `முழு 100 ஆண்டு ராகு–கேது அட்டவணை (${py.startYear}–${py.endYear} · ${rkRows.length} பெயர்ச்சிகள்)`)}</span></span>
+            <span class="badge b-gold">Tap to Browse All Years</span>
+          </summary>
+          <div class="master-acc-body">
+            ${scopeBar}
+            <div id="peyAccList">${rkRows.map((v) => renderCollapsibleItem(v, v === cur, `Rahu ${E.S[v.sign]} / Ketu ${E.S[v.ketuSign]}`, `Ra ${E.ord(v.hMoon)} Moon · ${E.ord(v.hLag)} Lagna`)).join('')}</div>
+          </div>
+        </details>`;
     }
     if ($('#peyarchiScopeSeg')) {
       $('#peyarchiScopeSeg').onclick = (e) => {
@@ -1223,25 +1293,87 @@
       };
     } else if (activeService === 'palm') {
       const pr = SV.evaluatePalmReading(c, palmState);
+      let savedKey = '';
+      try { savedKey = localStorage.getItem(GEMINI_KEY_STORAGE) || ''; } catch (_) {}
+      const showImgSrc = palmState.showCrease && palmState.creaseUrl ? palmState.creaseUrl : palmState.photoUrl;
+
       box.innerHTML = `
         <section class="glass">
-          <div class="srv-hero">
-            <div class="srv-hero-ico">${SV.svgIcon('palm', 'l', 'ico-gold')}</div>
-            <div>
-              <h2 style="margin:0">${S2('Hastha Samudrika — Offline Palm Reading + Birth Chart Link', 'கை ரேகை ஆய்வு (ஹஸ்த சாமுத்ரிகா) + ஜாதக இணைப்பு')}</h2>
-              <p class="mut" style="font-size:0.84rem;margin:2px 0 0">${S2('Upload a palm photo privately (stays 100% on your device) and match your lines & mounts against the diagram.', 'உங்கள் கைப் படத்தை தனியுரிமையுடன் ஒப்பிட்டு ரேகை & மேடுகளின் பலனை அறியுங்கள்.')}</p>
+          <div class="hero-banner hero-palm">
+            <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center">
+              <div class="row" style="gap:12px;align-items:center">
+                ${SV.svgIcon('palm', 'l', 'ico-gold')}
+                <div>
+                  <h2 style="margin:0">${S2('Hastha Samudrika — Smart Palm Reading + Jathaka Link', 'கை ரேகை ஆய்வு (ஹஸ்த சாமுத்ரிகா) + ஜாதக இணைப்பு')}</h2>
+                  <p class="mut" style="font-size:0.84rem;margin:3px 0 0">${S2('Choose Offline Auto-Scan (Free), AI Vision (Gemini API), or Guided Visual Match — combined with your exact birth chart.', 'ஆஃப்லைன் தானியங்கி ஸ்கேன், AI பார்வை ஆய்வு அல்லது நேரடி வழிகாட்டி முறையைத் தேர்ந்தெடுக்கவும்.')}</p>
+                </div>
+              </div>
+              <span class="badge b-gold" style="background:rgba(21,17,38,0.7);color:#ffd24c">✋ 3 Smart Modes</span>
             </div>
           </div>
+
+          <!-- Clear How-to-Use Visual Strip -->
+          <div class="how-steps">
+            <div class="how-step">
+              <span class="how-num">1</span>
+              <div><strong>${S2('Capture Clear Palm', 'தெளிவான கைப் படம்')}</strong><br><span class="mut">${S2('Use bright, even light with fingers relaxed & palm flat (Right = active karma, Left = innate traits).', 'நல்ல வெளிச்சத்தில் உள்ளங்கையை நேராகப் படம் எடுக்கவும்.')}</span></div>
+            </div>
+            <div class="how-step">
+              <span class="how-num">2</span>
+              <div><strong>${S2('Pick Scan Mode', 'ஆய்வு முறையைத் தேர்க')}</strong><br><span class="mut">${S2('Offline Auto-Scan draws a golden crease map locally; AI Vision uses Gemini to inspect fine marks & forks.', 'ஆஃப்லைன் ஸ்கேன் அல்லது Gemini AI பார்வை ஆய்வைத் தேர்ந்தெடுக்கவும்.')}</span></div>
+            </div>
+            <div class="how-step">
+              <span class="how-num">3</span>
+              <div><strong>${S2('Read + Fine-Tune', 'பலன் & ஜாதக இணைப்பு')}</strong><br><span class="mut">${S2('Review detected lines & mounts linked to your natal planets; adjust any trait manually anytime.', 'கண்டறியப்பட்ட ரேகைகளை உங்கள் ஜாதகத்துடன் இணைத்துப் படியுங்கள்.')}</span></div>
+            </div>
+          </div>
+
+          <!-- 3-Mode Selector -->
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+            <div class="seg" id="palmModeSeg">
+              <button type="button" data-pm="auto" class="${palmState.mode === 'auto' ? 'on' : ''}">✨ Auto-Scan (Offline Free)</button>
+              <button type="button" data-pm="ai" class="${palmState.mode === 'ai' ? 'on' : ''}">🤖 AI Vision (Gemini API)</button>
+              <button type="button" data-pm="manual" class="${palmState.mode === 'manual' ? 'on' : ''}">🧭 Guided Match</button>
+            </div>
+            ${palmState.metrics ? `<span class="badge b-good">✓ Scanned · Ratio ${palmState.metrics.aspect} · Crease ${palmState.metrics.creaseStrength}</span>` : ''}
+          </div>
+
+          ${palmState.mode === 'ai' ? `
+            <div class="palm-ai-box">
+              <div class="rem-cell-h">${SV.svgIcon('spark', 'm', 'ico-acc')} <strong>${S2('Option B: Gemini AI Vision Deep Palm Scan', 'விருப்பம் B: Gemini AI பார்வை கை ரேகை ஆய்வு')}</strong></div>
+              <p class="mut" style="font-size:0.82rem;margin:0 0 8px">
+                ${S2('Get a free API key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color:var(--acc);font-weight:700">Google AI Studio</a>. Your key stays strictly in your own browser storage and sends your palm photo directly to Google Gemini Vision.', 'Google AI Studio-வில் இலவச API விசையைப் பெற்று உள்ளிடவும். உங்கள் விசை உங்கள் உலாவியில் மட்டுமே பாதுகாப்பாகச் சேமிக்கப்படும்.')}
+              </p>
+              <div class="row" style="flex-wrap:wrap;gap:8px">
+                <input id="palmApiKeyIn" type="password" value="${savedKey.replace(/"/g, '&quot;')}" placeholder="Paste Gemini API Key (AIza...)" style="flex:1;min-width:200px">
+                <button type="button" class="pill-btn primary" id="runAiPalmBtn" ${palmState.aiLoading ? 'disabled' : ''}>${palmState.aiLoading ? '⏳ Analyzing Palm...' : '🤖 Analyze Photo with AI'}</button>
+              </div>
+              ${palmState.aiErr ? `<p class="err" style="margin-top:6px">${palmState.aiErr}</p>` : ''}
+            </div>` : palmState.mode === 'auto' ? `
+            <div class="rem-period-callout rem-callout-good">
+              <strong>✨ ${S2('Option A: 100% Offline Free Auto-Scan Active', 'விருப்பம் A: 100% ஆஃப்லைன் தானியங்கி ஸ்கேன்')}</strong> —
+              <span class="mut">${S2('Upload a palm photo below to automatically measure hand proportions (Earth/Air/Fire/Water), generate a golden crease-edge map, and pre-fill your lines & mounts privately on-device.', 'கீழே கைப் படத்தை பதிவேற்றியதும் தானாகவே ரேகை வரைபடம் உருவாக்கப்பட்டு பலன்கள் கணிக்கப்படும்.')}</span>
+            </div>` : ''}
+
           <div class="palm-layout">
             <div class="palm-visual">
-              ${palmState.photoUrl ? `<img src="${palmState.photoUrl}" class="palm-photo" alt="Uploaded palm preview">` : ''}
+              ${showImgSrc ? `<img id="palmPreviewImg" src="${showImgSrc}" class="palm-photo" alt="Palm preview">` : ''}
+              ${palmState.photoUrl && palmState.creaseUrl ? `
+                <div class="seg" id="palmViewSeg">
+                  <button type="button" data-pv="crease" class="${palmState.showCrease ? 'on' : ''}">✨ Golden Crease Map</button>
+                  <button type="button" data-pv="orig" class="${!palmState.showCrease ? 'on' : ''}">📷 Original Photo</button>
+                </div>` : ''}
               ${SV.palmGuideSvg()}
-              <label class="pill-btn primary" style="cursor:pointer">
-                📷 ${S2(palmState.photoUrl ? 'Change Palm Photo' : 'Upload / Snap Palm Photo (Local)', 'கைப் படம் பதிவேற்று (தனிப்பட்டது)')}
-                <input type="file" id="palmPhotoIn" accept="image/*" style="display:none">
-              </label>
-              <small class="mut" style="text-align:center">100% private — image never leaves your browser.</small>
+              <div class="row" style="flex-wrap:wrap;gap:6px;justify-content:center">
+                <label class="pill-btn primary" style="cursor:pointer">
+                  📷 ${S2(palmState.photoUrl ? 'Change Palm Photo' : 'Upload / Snap Palm Photo', 'கைப் படம் பதிவேற்று')}
+                  <input type="file" id="palmPhotoIn" accept="image/*" style="display:none">
+                </label>
+                ${palmState.photoUrl ? `<button type="button" class="pill-btn" id="reScanOfflineBtn">✨ Re-Scan Offline</button>` : ''}
+              </div>
+              <small class="mut" style="text-align:center">${palmState.mode === 'ai' ? 'AI mode sends the photo only when you click "Analyze Photo with AI".' : '100% private — photo never leaves your device.'}</small>
             </div>
+
             <div class="subcard">
               <div class="fm" style="gap:9px">
                 <label>Palm Shape<select id="plShape">
@@ -1279,6 +1411,17 @@
                   <option value="faint"${palmState.fate === 'faint' ? ' selected' : ''}>Faint / Flexible</option>
                 </select></label>
               </div>
+
+              ${palmState.aiResult ? `
+                <div class="palm-ai-res">
+                  <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+                    <strong>🤖 ${S2('Gemini AI Vision Reading', 'Gemini AI பார்வை பலன்')}</strong>
+                    <span class="badge b-gold">${palmState.aiResult.modelUsed}</span>
+                  </div>
+                  ${L2(`<p>${palmState.aiResult.aiSummaryEn}</p><p><b>Notable Lines &amp; Marks:</b> ${palmState.aiResult.specialMarksEn}</p><p><b>Combined Guidance:</b> ${palmState.aiResult.guidanceEn}</p>`,
+                       `<p>${palmState.aiResult.aiSummaryTa}</p><p><b>சிறப்பு ரேகைகள்:</b> ${palmState.aiResult.specialMarksTa}</p><p><b>வழிகாட்டுதல்:</b> ${palmState.aiResult.guidanceTa}</p>`)}
+                </div>` : ''}
+
               <div class="rem-why" style="margin-top:12px">
                 <strong>🌟 ${S2('Birth Chart + Palm Synthesis', 'ஜாதகம் + கை ரேகை இணைப்பு')}</strong><br>
                 <span class="lE">${pr.chartCrossEn}</span><span class="lT">${pr.chartCrossTa}</span>
@@ -1293,6 +1436,70 @@
             </div>
           </div>
         </section>`;
+
+      const runOfflineAutoScan = (imgUrl) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const res = SV.analyzePalmCanvas(img);
+            palmState.shape = res.shape;
+            palmState.mount = res.mount;
+            palmState.life = res.life;
+            palmState.head = res.head;
+            palmState.heart = res.heart;
+            palmState.fate = res.fate;
+            palmState.creaseUrl = res.creaseDataUrl;
+            palmState.showCrease = true;
+            palmState.metrics = res.metrics;
+            renderServicesTab();
+          } catch (_) {}
+        };
+        img.src = imgUrl;
+      };
+
+      $('#palmModeSeg').onclick = (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        palmState.mode = b.dataset.pm;
+        palmState.aiErr = '';
+        renderServicesTab();
+      };
+      if ($('#palmViewSeg')) {
+        $('#palmViewSeg').onclick = (e) => {
+          const b = e.target.closest('button'); if (!b) return;
+          palmState.showCrease = b.dataset.pv === 'crease';
+          renderServicesTab();
+        };
+      }
+      if ($('#reScanOfflineBtn')) {
+        $('#reScanOfflineBtn').onclick = () => { if (palmState.photoUrl) runOfflineAutoScan(palmState.photoUrl); };
+      }
+      if ($('#runAiPalmBtn')) {
+        $('#runAiPalmBtn').onclick = async () => {
+          const key = ($('#palmApiKeyIn').value || '').trim();
+          if (!key) { palmState.aiErr = 'Please paste your Gemini API Key first.'; renderServicesTab(); return; }
+          if (!palmState.photoUrl) { palmState.aiErr = 'Please upload or snap a palm photo first.'; renderServicesTab(); return; }
+          try { localStorage.setItem(GEMINI_KEY_STORAGE, key); } catch (_) {}
+          palmState.aiLoading = true;
+          palmState.aiErr = '';
+          renderServicesTab();
+          try {
+            const img = await new Promise((resolve, reject) => {
+              const im = new Image();
+              im.onload = () => resolve(im);
+              im.onerror = () => reject(new Error('Could not read uploaded photo.'));
+              im.src = palmState.photoUrl;
+            });
+            const ai = await SV.analyzePalmWithGemini(img, key, c);
+            ['shape', 'mount', 'life', 'head', 'heart', 'fate'].forEach((k) => { if (ai[k]) palmState[k] = ai[k]; });
+            palmState.aiResult = ai;
+          } catch (err) {
+            palmState.aiErr = err && err.message ? err.message : 'AI Vision analysis failed.';
+          } finally {
+            palmState.aiLoading = false;
+            renderServicesTab();
+          }
+        };
+      }
       const bindP = (id, key) => { $(id).onchange = (e) => { palmState[key] = e.target.value; renderServicesTab(); }; };
       bindP('#plShape', 'shape'); bindP('#plMount', 'mount'); bindP('#plLife', 'life');
       bindP('#plHead', 'head'); bindP('#plHeart', 'heart'); bindP('#plFate', 'fate');
@@ -1301,7 +1508,12 @@
         if (!f) return;
         if (palmState.photoUrl) URL.revokeObjectURL(palmState.photoUrl);
         palmState.photoUrl = URL.createObjectURL(f);
-        renderServicesTab();
+        palmState.creaseUrl = '';
+        palmState.metrics = null;
+        palmState.aiResult = null;
+        palmState.aiErr = '';
+        if (palmState.mode === 'auto') runOfflineAutoScan(palmState.photoUrl);
+        else renderServicesTab();
       };
     }
   }

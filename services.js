@@ -282,13 +282,16 @@ window.JServices = (function () {
     const periodTitleEn = predMode === 0 ? `Year ${selYear}` : predMode === 1 ? `${E.MO[selMonth]} ${selYear}` : `${selDay} ${E.MO[selMonth]} ${selYear}`;
     return `
       <div class="rem-wrap">
-        <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
-          <div class="row" style="gap:8px">
-            ${svgIcon('temple', 'l', 'ico-gold')}
-            <div>
-              <h2 style="margin:0"><span class="lE">Personal Remedies for ${periodTitleEn}</span><span class="lT">${periodTitleEn} தனிப்பட்ட பரிகாரங்கள்</span></h2>
-              <p class="mut" style="font-size:0.82rem;margin:2px 0 0"><span class="lE">Tailored to ${chart.name}'s ${E.S[chart.LS]} Lagna, active ${E.OR[dd[0]]}–${E.OR[dd[1]]} Dasha &amp; ${periodTitleEn} transits — sorted by priority.</span><span class="lT">${chart.name} (${E.ST[chart.LS]} லக்னம்) மற்றும் ${periodTitleEn} தசா–பெயர்ச்சிக்கு ஏற்ப முன்னுரிமை வாரியாக உருவாக்கப்பட்டது.</span></p>
+        <div class="hero-banner hero-temple">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center">
+            <div class="row" style="gap:12px;align-items:center">
+              ${svgIcon('temple', 'l', 'ico-gold')}
+              <div>
+                <h2 style="margin:0"><span class="lE">Personal Remedies &amp; Temples for ${periodTitleEn}</span><span class="lT">${periodTitleEn} தனிப்பட்ட பரிகாரங்கள் &amp; கோயில்கள்</span></h2>
+                <p class="mut" style="font-size:0.83rem;margin:3px 0 0"><span class="lE">Tailored to ${chart.name}'s ${E.S[chart.LS]} Lagna, active ${E.OR[dd[0]]}–${E.OR[dd[1]]} Dasha &amp; ${periodTitleEn} transits — sorted by priority.</span><span class="lT">${chart.name} (${E.ST[chart.LS]} லக்னம்) மற்றும் ${periodTitleEn} தசா–பெயர்ச்சிக்கு ஏற்ப முன்னுரிமை வாரியாக உருவாக்கப்பட்டது.</span></p>
+              </div>
             </div>
+            <span class="badge b-gold" style="background:rgba(21,17,38,0.65);color:#ffd24c">🛕 ${periodTitleEn}</span>
           </div>
         </div>
         ${dailyBanner}${monthBanner}
@@ -777,8 +780,203 @@ window.JServices = (function () {
     };
   }
 
+  function scoreGaugeSvg(score, max = 5, st = 'good') {
+    const pct = Math.max(0, Math.min(1, score / max));
+    const r = 21, circ = 2 * Math.PI * r;
+    const dash = (pct * circ).toFixed(1);
+    const col = st === 'good' ? '#16a34a' : st === 'care' ? '#e11d48' : '#e5a100';
+    return `<svg class="gauge-svg" width="56" height="56" viewBox="0 0 56 56" aria-label="Score ${score} of ${max}">
+      <circle cx="28" cy="28" r="${r}" fill="none" stroke="var(--line)" stroke-width="5"/>
+      <circle cx="28" cy="28" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round"
+        stroke-dasharray="${dash} ${circ.toFixed(1)}" transform="rotate(-90 28 28)"/>
+      <text x="28" y="32" text-anchor="middle" font-family="Fraunces,serif" font-size="13.5" font-weight="700" fill="var(--ink)">${score}/${max}</text>
+    </svg>`;
+  }
+
   /* ========================================================================
-     10. BILINGUAL AUDIO HOROSCOPE BRIEFING (WEB SPEECH API — OFFLINE & FREE)
+     10. AUTOMATIC PALM PHOTO ANALYZERS (OFFLINE CANVAS + GEMINI VISION API)
+     ======================================================================== */
+  function analyzePalmCanvas(imgEl) {
+    const W = 240, H = 300;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    // Center-crop cover fit
+    const ir = imgEl.naturalWidth / (imgEl.naturalHeight || 1);
+    const tr = W / H;
+    let sx = 0, sy = 0, sw = imgEl.naturalWidth, sh = imgEl.naturalHeight;
+    if (ir > tr) { sw = sh * tr; sx = (imgEl.naturalWidth - sw) / 2; }
+    else { sh = sw / tr; sy = (imgEl.naturalHeight - sh) / 2; }
+    ctx.drawImage(imgEl, sx, sy, sw, sh, 0, 0, W, H);
+
+    const imgData = ctx.getImageData(0, 0, W, H);
+    const d = imgData.data;
+    const gray = new Float32Array(W * H);
+    const skin = new Uint8Array(W * H);
+    let minX = W, maxX = 0, minY = H, maxY = 0, skinCnt = 0;
+    let upperSkin = 0, lowerSkin = 0;
+
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const idx = (y * W + x) * 4;
+        const r = d[idx], g = d[idx + 1], b = d[idx + 2];
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        gray[y * W + x] = lum;
+        // YCbCr inclusive skin-tone check across all complexions
+        const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+        const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+        const isSkin = lum > 35 && cb >= 74 && cb <= 132 && cr >= 128 && cr <= 178;
+        if (isSkin) {
+          skin[y * W + x] = 1;
+          skinCnt++;
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+          if (y < H * 0.42) upperSkin++;
+          else lowerSkin++;
+        }
+      }
+    }
+
+    // Sobel edge magnitude for crease detection + glowing golden crease visualization
+    const mag = new Float32Array(W * H);
+    const out = ctx.createImageData(W, H);
+    const od = out.data;
+    for (let y = 1; y < H - 1; y++) {
+      for (let x = 1; x < W - 1; x++) {
+        const p = y * W + x;
+        const gx = -gray[p - W - 1] + gray[p - W + 1] - 2 * gray[p - 1] + 2 * gray[p + 1] - gray[p + W - 1] + gray[p + W + 1];
+        const gy = -gray[p - W - 1] - 2 * gray[p - W] - gray[p - W + 1] + gray[p + W - 1] + 2 * gray[p + W] + gray[p + W + 1];
+        const m = Math.hypot(gx, gy);
+        mag[p] = m;
+        const oIdx = p * 4;
+        const baseR = d[oIdx] * 0.48, baseG = d[oIdx + 1] * 0.46, baseB = d[oIdx + 2] * 0.54;
+        if (skin[p] && m > 36) {
+          const k = Math.min(1, (m - 36) / 95);
+          od[oIdx] = Math.min(255, baseR + 245 * k);
+          od[oIdx + 1] = Math.min(255, baseG + 185 * k);
+          od[oIdx + 2] = Math.min(255, baseB + 35 * k);
+          od[oIdx + 3] = 255;
+        } else {
+          od[oIdx] = baseR; od[oIdx + 1] = baseG; od[oIdx + 2] = baseB; od[oIdx + 3] = 255;
+        }
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+    const creaseDataUrl = cv.toDataURL('image/jpeg', 0.88);
+
+    // Region averages (normalized inside detected hand bbox)
+    const bw = Math.max(40, maxX - minX), bh = Math.max(40, maxY - minY);
+    const sampleZone = (fx0, fy0, fx1, fy1) => {
+      const x0 = Math.max(1, Math.floor(minX + bw * fx0)), x1 = Math.min(W - 2, Math.floor(minX + bw * fx1));
+      const y0 = Math.max(1, Math.floor(minY + bh * fy0)), y1 = Math.min(H - 2, Math.floor(minY + bh * fy1));
+      let eSum = 0, lSum = 0, cnt = 0;
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const p = y * W + x;
+          eSum += mag[p]; lSum += gray[p]; cnt++;
+        }
+      }
+      return { edge: cnt ? eSum / cnt : 0, lum: cnt ? lSum / cnt : 0 };
+    };
+
+    const aspect = bh / bw;
+    const uRatio = upperSkin / (lowerSkin || 1);
+    const shape = aspect >= 1.38 && uRatio < 0.72 ? 'water'
+      : aspect >= 1.30 ? 'fire'
+      : uRatio < 0.75 ? 'air' : 'earth';
+
+    const zHeart = sampleZone(0.22, 0.44, 0.82, 0.56);
+    const zHead = sampleZone(0.20, 0.56, 0.78, 0.68);
+    const zLife = sampleZone(0.22, 0.62, 0.52, 0.88);
+    const zFate = sampleZone(0.44, 0.54, 0.60, 0.88);
+
+    const life = zLife.edge > 42 ? 'deep' : zLife.edge > 26 ? 'forked' : 'chained';
+    const head = zHead.edge > 44 ? 'long' : zHead.edge > 28 ? 'straight' : 'curved';
+    const heart = zHeart.edge > 42 ? 'curved' : zHeart.edge > 28 ? 'forked' : 'straight';
+    const fate = zFate.edge > 40 ? 'clear' : zFate.edge > 25 ? 'rising' : 'faint';
+
+    const mounts = [
+      ['jupiter', sampleZone(0.20, 0.38, 0.36, 0.48).lum],
+      ['saturn', sampleZone(0.38, 0.36, 0.54, 0.46).lum],
+      ['sun', sampleZone(0.55, 0.37, 0.70, 0.47).lum],
+      ['mercury', sampleZone(0.71, 0.40, 0.86, 0.50).lum],
+      ['venus', sampleZone(0.18, 0.68, 0.44, 0.88).lum],
+      ['moon', sampleZone(0.62, 0.68, 0.86, 0.88).lum]
+    ].sort((a, b) => b[1] - a[1]);
+
+    return {
+      shape, mount: mounts[0][0], life, head, heart, fate,
+      creaseDataUrl,
+      metrics: {
+        aspect: aspect.toFixed(2),
+        skinPct: Math.round((skinCnt / (W * H)) * 100),
+        creaseStrength: Math.round((zHeart.edge + zHead.edge + zLife.edge) / 3)
+      }
+    };
+  }
+
+  async function analyzePalmWithGemini(imgEl, apiKey, chart) {
+    // Resize image to <= 960px JPEG for fast, low-token Vision upload
+    const maxDim = 960;
+    const scale = Math.min(1, maxDim / Math.max(imgEl.naturalWidth || 1, imgEl.naturalHeight || 1));
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(imgEl.naturalWidth * scale));
+    cv.height = Math.max(1, Math.round(imgEl.naturalHeight * scale));
+    cv.getContext('2d').drawImage(imgEl, 0, 0, cv.width, cv.height);
+    const b64 = cv.toDataURL('image/jpeg', 0.86).split(',')[1];
+
+    const prompt = `You are a master Vedic Hastha Samudrika (Palmistry) & Jyotisha expert. Analyze the uploaded palm photo together with the person's birth chart (${E.S[chart.LS]} Lagna, ${E.S[chart.MS]} Rasi, ${E.NK[chart.nakIdx]} Nakshatra Pada ${chart.pada}).
+Return ONLY valid JSON with these exact keys:
+{
+  "shape": "earth"|"air"|"fire"|"water",
+  "mount": "jupiter"|"saturn"|"sun"|"mercury"|"venus"|"moon",
+  "life": "deep"|"forked"|"chained",
+  "head": "straight"|"curved"|"long",
+  "heart": "curved"|"straight"|"forked",
+  "fate": "clear"|"rising"|"faint",
+  "aiSummaryEn": "3-4 crisp sentences summarizing the actual palm lines & mounts visible in this photo.",
+  "aiSummaryTa": "Natural Tamil summary of the palm reading.",
+  "specialMarksEn": "Mention visible Sun line, Marriage/affection lines, forks, triangles, stars, or clarity observed.",
+  "specialMarksTa": "Tamil description of notable lines/marks observed.",
+  "guidanceEn": "2 practical, empowering sentences combining this palm with their ${E.S[chart.LS]} Lagna & ${E.S[chart.MS]} Rasi.",
+  "guidanceTa": "2 practical Tamil sentences combining palm & Jathaka."
+}`;
+
+    const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+    let lastErr = null;
+    for (const model of models) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: 'image/jpeg', data: b64 } }
+            ]
+          }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.4 }
+        })
+      });
+      if (!res.ok) {
+        const errTxt = await res.text().catch(() => '');
+        lastErr = new Error(`Gemini API (${model}) returned ${res.status}: ${errTxt.slice(0, 140)}`);
+        continue;
+      }
+      const data = await res.json();
+      const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const cleaned = raw.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+      const parsed = JSON.parse(cleaned);
+      return { ...parsed, modelUsed: model };
+    }
+    throw lastErr || new Error('Unable to reach Gemini Vision API.');
+  }
+
+  /* ========================================================================
+     11. BILINGUAL AUDIO HOROSCOPE BRIEFING (WEB SPEECH API — OFFLINE & FREE)
      ======================================================================== */
   function buildAudioScript(chart, py, focusT, selYear, lang = 'en') {
     const dd = E.getDashaAt(chart, focusT);
@@ -794,13 +992,13 @@ window.JServices = (function () {
   }
 
   return {
-    svgIcon, planetEmblemSvg, templeMapUrl,
+    svgIcon, planetEmblemSvg, scoreGaugeSvg, templeMapUrl,
     buildPlanetRemedyCard, renderPeriodRemediesPanel,
     computeNumerology, computeNameVibration,
     LUCKY_PURPOSES, computeLuckyDates,
     computeVarshaphala, computeGemstoneGuide,
     computeDeepDives, scanDeliveryWindows,
-    palmGuideSvg, evaluatePalmReading,
+    palmGuideSvg, evaluatePalmReading, analyzePalmCanvas, analyzePalmWithGemini,
     buildAudioScript
   };
 })();

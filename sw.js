@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jathaka-3d-pwa-v6';
+const CACHE_NAME = 'jathaka-3d-pwa-v7';
 const ASSETS = [
   './',
   './index.html',
@@ -9,7 +9,10 @@ const ASSETS = [
   './app.js',
   './manifest.webmanifest',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './art-cosmos.jpg',
+  './art-temple.jpg',
+  './art-palm.jpg'
 ];
 
 self.addEventListener('install', (e) => {
