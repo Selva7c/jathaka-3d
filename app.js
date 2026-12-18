@@ -44,7 +44,33 @@
   let cmpMatchSys = 'both'; // 'south' | 'north' | 'both'
   let cmpTimelineScope = 'all'; // 'all' | 'upcoming'
   let lastCompareResult = null;
+  let shareCancelToken = 0;
+  let shareObjectUrl = null;
   const LEGACY_DEMO_IDS = new Set(['demo_1', 'demo_2', 'demo_3']);
+
+  function getFocusTime() {
+    const now = new Date();
+    if (predMode === 0) return selYear === now.getFullYear() ? E.nowYear() : selYear + 0.5;
+    if (predMode === 1) return selYear + (selMonth + 0.5) / 12;
+    return selYear + (selMonth + (selDay - 0.5) / 31) / 12;
+  }
+
+  function isViewingToday() {
+    const now = new Date();
+    if (selYear !== now.getFullYear()) return false;
+    if (predMode >= 1 && selMonth !== now.getMonth()) return false;
+    if (predMode === 2 && selDay !== now.getDate()) return false;
+    return true;
+  }
+
+  function onPeriodChanged() {
+    if (!activeChart) return;
+    renderGlobalControls();
+    renderHome();
+    renderPeyarchiTab();
+    renderCompareTab();
+    if (currentTab === '3d') render3DTab();
+  }
 
   /* ---------- 14 Life Areas Data ---------- */
   const AREAS = [
@@ -222,7 +248,50 @@
     $('#appViews').classList.remove('hid');
     renderProfileStrip();
     renderActiveHeader();
+    renderGlobalControls();
     renderAllViews();
+  }
+
+  function renderGlobalControls() {
+    const c = activeChart;
+    if (!c) return;
+    const dobYear = parseInt(c.profile.dob.slice(0, 4), 10) || Math.floor(c.tb);
+    const maxYear = dobYear + 100;
+    if (selYear < dobYear || selYear > maxYear) {
+      selYear = Math.min(maxYear, Math.max(dobYear, new Date().getFullYear()));
+    }
+    const yearOpts = Array.from({ length: 101 }, (_, i) => dobYear + i)
+      .map((y) => `<option value="${y}"${y === selYear ? ' selected' : ''}>${y} (Age ${y - dobYear})</option>`).join('');
+    const monthOpts = E.MO.map((m, i) => `<option value="${i}"${i === selMonth ? ' selected' : ''}>${m} · ${E.MOT[i]}</option>`).join('');
+
+    let ctrl = `<label class="dock-field"><span>Year</span><select id="pYearSel">${yearOpts}</select></label>`;
+    if (predMode >= 1) {
+      ctrl += `<label class="dock-field"><span>Month</span><select id="pMonthSel">${monthOpts}</select></label>`;
+    }
+    if (predMode === 2) {
+      ctrl += `<label class="dock-field dock-loc"><span>Place</span><input id="dayLocIn" value="${dayLoc.label}" placeholder="Town or Lat, Lon"><button type="button" class="pill-btn active" id="setDayLocBtn" style="padding:4px 10px;font-size:0.78rem">Set</button></label>`;
+    }
+    $('#predControls').innerHTML = ctrl;
+    if ($('#resetTodayBtn')) {
+      $('#resetTodayBtn').classList.toggle('hid', isViewingToday());
+    }
+
+    $('#pYearSel').onchange = (e) => { selYear = +e.target.value; onPeriodChanged(); };
+    if ($('#pMonthSel')) $('#pMonthSel').onchange = (e) => { selMonth = +e.target.value; selDay = 1; onPeriodChanged(); };
+    if ($('#setDayLocBtn')) {
+      $('#setDayLocBtn').onclick = () => {
+        const q = $('#dayLocIn').value.trim();
+        if (!q) { dayLoc = { label: c.profile.place, lat: +c.profile.lat, lon: +c.profile.lon, tz: +c.profile.tz }; onPeriodChanged(); return; }
+        const co = E.parseCoord(q);
+        if (co) {
+          dayLoc = { label: q, lat: co[0], lon: co[1], tz: E.estimateTzFromCoords(co[0], co[1]) };
+          onPeriodChanged();
+          return;
+        }
+        const h = E.findPlace(q);
+        if (h) { dayLoc = { label: E.lab(h), lat: h.la, lon: h.lo, tz: h.tz }; onPeriodChanged(); }
+      };
+    }
   }
 
   function renderActiveHeader() {
@@ -242,11 +311,17 @@
      ======================================================================== */
   function renderHome() {
     const c = activeChart, py = activePeyarchi;
-    const nowY = E.nowYear();
-    const dd = E.getDashaAt(c, nowY);
-    const curSani = py.sani.find((x) => x.status === 'now') || py.sani[0];
-    const curGuru = py.guru.find((x) => x.status === 'now') || py.guru[0];
-    const curRK = py.rahuKetu.find((x) => x.status === 'now') || py.rahuKetu[0];
+    const focusT = getFocusTime();
+    const focusJ = E.yearToJd(focusT);
+    const dd = E.getDashaAt(c, focusT);
+    const findAt = (arr) => arr.find((x) => focusJ >= x.a && focusJ <= x.b) || arr.find((x) => x.status === 'now') || arr[arr.length - 1];
+    const curSani = findAt(py.sani);
+    const curGuru = findAt(py.guru);
+    const curRK = findAt(py.rahuKetu);
+    const viewingNow = isViewingToday();
+    const ageNow = Math.max(0, Math.floor(focusT - c.tb));
+    const focusLabelEn = viewingNow ? 'Right Now' : predMode === 0 ? `for ${selYear} (Age ${ageNow})` : predMode === 1 ? `for ${E.MO[selMonth]} ${selYear}` : `for ${selDay} ${E.MO[selMonth]} ${selYear}`;
+    const focusLabelTa = viewingNow ? 'இன்றைய முக்கிய கிரக நிலை' : `${selYear} கிரக நிலை`;
 
     const summaryCard = (icon, titleEn, titleTa, item, extraEn, extraTa) => {
       const per = item.personal;
@@ -276,11 +351,11 @@
 
     $('#homeSummary').innerHTML = `
       <div class="row" style="justify-content:space-between;flex-wrap:wrap;margin-bottom:10px">
-        <h2>✨ ${S2('Your Cosmic Weather Right Now', 'இன்றைய முக்கிய கிரக நிலை')}</h2>
+        <h2>✨ ${S2(`Your Cosmic Weather ${focusLabelEn}`, focusLabelTa)}</h2>
         <span class="badge b-gold">⏳ ${E.OR[dd[0]]} – ${E.OR[dd[1]]} – ${E.OR[dd[2]]}</span>
       </div>
       <div class="subcard" style="margin-bottom:12px;background:var(--gold-soft)">
-        <strong>${S2('Current Life Chapter (Vimshottari Dasha)', 'நடக்கும் தசா – புக்தி')}</strong>
+        <strong>${S2(viewingNow ? 'Current Life Chapter (Vimshottari Dasha)' : `Life Chapter in ${selYear} (Vimshottari Dasha)`, 'நடக்கும் தசா – புக்தி')}</strong>
         ${L2(
           `<p><b>${E.OR[dd[0]]} Mahadasha</b> (ends ${E.ym(dd[6])}) · <b>${E.OR[dd[1]]} Antardasha</b> (${E.ym(dd[3])} – ${E.ym(dd[4])}). ${E.PKP[E.pi(dd[1])]} — mainly active around your ${E.ord(c.hs(E.pi(dd[1])))} house (${E.TH[c.hs(E.pi(dd[1])) - 1]}).</p>`,
           `<p><b>${E.NMT[E.pi(dd[0])]} தசை</b> (முடிவு ${E.ym(dd[6])}) · <b>${E.NMT[E.pi(dd[1])]} புக்தி</b> (${E.ym(dd[3])} – ${E.ym(dd[4])}). உங்கள் ${c.hs(E.pi(dd[1]))}ஆம் வீடு (${E.THT[c.hs(E.pi(dd[1])) - 1]}) தொடர்பான பலன்கள் முன்னணியில் இருக்கும்.</p>`
@@ -299,37 +374,12 @@
   function renderPredictions() {
     const c = activeChart;
     const dobYear = parseInt(c.profile.dob.slice(0, 4), 10) || Math.floor(c.tb);
-    const maxYear = dobYear + 100;
-    if (selYear < dobYear || selYear > maxYear) {
-      selYear = Math.min(maxYear, Math.max(dobYear, new Date().getFullYear()));
-    }
-    const yearOpts = Array.from({ length: 101 }, (_, i) => dobYear + i)
-      .map((y) => `<option value="${y}"${y === selYear ? ' selected' : ''}>${y} (Age ${y - dobYear})</option>`).join('');
-    const monthOpts = E.MO.map((m, i) => `<option value="${i}"${i === selMonth ? ' selected' : ''}>${m} · ${E.MOT[i]}</option>`).join('');
-
-    let ctrl = `<label style="min-width:110px">Year<select id="pYearSel">${yearOpts}</select></label>`;
-    if (predMode >= 1) ctrl += `<label style="min-width:155px">Month<select id="pMonthSel">${monthOpts}</select></label>`;
-    if (predMode === 2) {
-      ctrl += `<label style="flex:1;min-width:200px">Timings Place<div class="row"><input id="dayLocIn" value="${dayLoc.label}" placeholder="Town or Lat, Lon"><button type="button" class="pill-btn active" id="setDayLocBtn">Set</button></div></label>`;
-    }
-    $('#predControls').innerHTML = ctrl;
-
-    $('#pYearSel').onchange = (e) => { selYear = +e.target.value; renderPredictions(); renderAreaDetail(); };
-    if ($('#pMonthSel')) $('#pMonthSel').onchange = (e) => { selMonth = +e.target.value; selDay = 1; renderPredictions(); renderAreaDetail(); };
-    if ($('#setDayLocBtn')) {
-      $('#setDayLocBtn').onclick = () => {
-        const q = $('#dayLocIn').value.trim();
-        if (!q) { dayLoc = { label: c.profile.place, lat: +c.profile.lat, lon: +c.profile.lon, tz: +c.profile.tz }; renderPredictions(); return; }
-        const co = E.parseCoord(q);
-        if (co) {
-          // FIXED TIMEZONE BUG: estimate local TZ for pasted coordinates
-          dayLoc = { label: q, lat: co[0], lon: co[1], tz: E.estimateTzFromCoords(co[0], co[1]) };
-          renderPredictions();
-          return;
-        }
-        const h = E.findPlace(q);
-        if (h) { dayLoc = { label: E.lab(h), lat: h.la, lon: h.lo, tz: h.tz }; renderPredictions(); }
-      };
+    if ($('#predPeriodBadge')) {
+      $('#predPeriodBadge').textContent = predMode === 0
+        ? `📅 ${selYear} · Age ${selYear - dobYear}`
+        : predMode === 1
+        ? `🗓️ ${E.MO[selMonth]} ${selYear}`
+        : `🌅 ${selDay} ${E.MO[selMonth]} ${selYear}`;
     }
 
     if (predMode === 0) renderYearPred();
@@ -532,7 +582,7 @@
       ${calHtml}`;
 
     $$('#predBody button[data-day]').forEach((b) => {
-      b.onclick = () => { selDay = +b.dataset.day; renderDayPred(); renderAreaDetail(); };
+      b.onclick = () => { selDay = +b.dataset.day; onPeriodChanged(); };
     });
     if ($('#dlIcsMonth')) $('#dlIcsMonth').onclick = () => downloadMonthIcs(y, m);
   }
@@ -809,19 +859,26 @@
       </div>`;
     const filterList = (arr) => peyarchiScope === 'upcoming' ? arr.filter((v) => v.status !== 'past') : arr;
 
+    const focusT = getFocusTime();
+    const focusJ = E.yearToJd(focusT);
+    const viewingNow = isViewingToday();
+    const focusBadge = viewingNow ? 'NOW' : `SELECTED: ${selYear}`;
+    const findAtFocus = (arr) => arr.find((x) => focusJ >= x.a && focusJ <= x.b) || arr.find((x) => x.status === 'now') || arr[arr.length - 1];
+
     if (peyarchiSub === 'sani') {
-      const cur = py.sani.find((x) => x.status === 'now') || py.sani[py.sani.length - 1];
+      const cur = findAtFocus(py.sani);
       const barSegs = py.sadeSati.map((cy) => cy.iv.map((x) => {
         const a = Math.max(0, E.jdToYear(x.a) - c.tb), b = E.jdToYear(x.b) - c.tb;
         return `<i class="ph${x.p}" style="left:${a}%;width:${Math.max(0.5, b - a)}%" title="Phase ${x.p}: ${E.dtxt(x.a)} – ${E.dtxt(x.b)}"></i>`;
       }).join('')).join('');
-      const na = Math.max(0, Math.min(100, E.jdToYear(nowJ) - c.tb));
+      const na = Math.max(0, Math.min(100, focusT - c.tb));
 
       const ssCards = py.sadeSati.map((cy, idx) => {
         const lbl = ['Cycle 1 · Mangu Sani (மங்கு சனி)', 'Cycle 2 · Pongu Sani (பொங்கு சனி)', 'Cycle 3 · Maranam Sani (மரண சனி)', 'Cycle 4'][Math.min(idx, 3)];
-        const st = nowJ < cy.a ? 'Future' : nowJ > cy.b ? 'Past' : 'Running Now';
-        return `<div class="subcard${st === 'Running Now' ? ' now' : ''}">
-          <div class="row" style="justify-content:space-between"><strong>${lbl}</strong><span class="badge ${st === 'Running Now' ? 'b-care' : 'b-info'}">${st}</span></div>
+        const st = focusJ < cy.a ? 'Future' : focusJ > cy.b ? 'Past' : (viewingNow ? 'Running Now' : `Active in ${selYear}`);
+        const isActive = focusJ >= cy.a && focusJ <= cy.b;
+        return `<div class="subcard${isActive ? ' now' : ''}">
+          <div class="row" style="justify-content:space-between"><strong>${lbl}</strong><span class="badge ${isActive ? 'b-care' : 'b-info'}">${st}</span></div>
           <p class="mut">${E.dtxt(cy.a)} (${ageTxt(cy.a)}) → ${E.dtxt(cy.b)} (${ageTxt(cy.b)})</p>
           <ul class="tl-list">${cy.phases.map((ph) => {
             const pNames = ['Phase 1: Viraya Sani (12th)', 'Phase 2: Janma Sani (1st)', 'Phase 3: Paadha Sani (2nd)'];
@@ -838,8 +895,8 @@
         ${legendBar}
         <div class="subcard now" style="margin-bottom:12px">
           <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
-            <h3 style="margin:0">⛓️ ${S2(`Current Sani Peyarchi: ${E.S[cur.sign]} until ${E.dtxt(cur.b)}`, `தற்போதைய சனி பெயர்ச்சி: ${E.ST[cur.sign]} (${E.dtxt(cur.b)} வரை)`)}</h3>
-            <span class="badge b-gold">NOW</span>
+            <h3 style="margin:0">⛓️ ${S2(`${viewingNow ? 'Current' : selYear} Sani Peyarchi: ${E.S[cur.sign]} until ${E.dtxt(cur.b)}`, `${viewingNow ? 'தற்போதைய' : selYear} சனி பெயர்ச்சி: ${E.ST[cur.sign]} (${E.dtxt(cur.b)} வரை)`)}</h3>
+            <span class="badge b-gold">${focusBadge}</span>
           </div>
           ${renderDualPeyarchiBody(cur, `Saturn in <b>${E.S[cur.sign]}</b> (${E.ord(cur.hMoon)} from Moon ${E.S[c.MS]}). `, `சனி <b>${E.LOC[cur.sign]}</b> (${cur.hMoon}ஆம் இடம்). `)}
         </div>
@@ -849,54 +906,54 @@
         <div class="grid2" style="margin:10px 0">${ssCards}</div>
         <h3>${S2(`Sani Peyarchi Timeline (${py.startYear}–${py.endYear} · Age 0–100)`, `சனி பெயர்ச்சி அட்டவணை (${py.startYear}–${py.endYear} · 100 ஆண்டுகள்)`)}</h3>
         ${scopeBar}
-        <ul class="tl-list">${saniRows.map((v) => `<li class="st-${v.personal.st}${v.status === 'now' ? ' now' : ''}">
+        <ul class="tl-list">${saniRows.map((v) => `<li class="st-${v.personal.st}${v === cur ? ' now' : ''}">
           <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
             <b>${E.dtxt(v.a)} → ${E.dtxt(v.b)} <small class="mut">(${ageTxt(v.a)} – ${ageTxt(v.b)})</small> · ${E.S[v.sign]} (${E.ST[v.sign]})</b>
-            <span>${v.status === 'now' ? '<span class="badge b-gold">NOW</span> ' : ''}${v.retroDip ? '<span class="badge b-mixed">↩ Retrograde Dip</span> ' : ''}<span class="badge b-info">${E.ord(v.hMoon)} Moon · ${E.ord(v.hLag)} Lagna</span></span>
+            <span>${v === cur ? `<span class="badge b-gold">${focusBadge}</span> ` : v.status === 'now' ? '<span class="badge b-gold">NOW</span> ' : ''}${v.retroDip ? '<span class="badge b-mixed">↩ Retrograde Dip</span> ' : ''}<span class="badge b-info">${E.ord(v.hMoon)} Moon · ${E.ord(v.hLag)} Lagna</span></span>
           </div>
           ${renderDualPeyarchiBody(v)}
         </li>`).join('')}</ul>
         ${renderRemedyDrawer(6)}`;
     } else if (peyarchiSub === 'guru') {
-      const cur = py.guru.find((x) => x.status === 'now') || py.guru[py.guru.length - 1];
+      const cur = findAtFocus(py.guru);
       const guruRows = filterList(py.guru);
       $('#peyarchiContent').innerHTML = `
         ${legendBar}
         <div class="subcard now" style="margin-bottom:12px">
           <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
-            <h3 style="margin:0">🪔 ${S2(`Current Guru Peyarchi: ${E.S[cur.sign]} until ${E.dtxt(cur.b)}`, `தற்போதைய குரு பெயர்ச்சி: ${E.ST[cur.sign]} (${E.dtxt(cur.b)} வரை)`)}</h3>
-            <span class="badge b-gold">NOW</span>
+            <h3 style="margin:0">🪔 ${S2(`${viewingNow ? 'Current' : selYear} Guru Peyarchi: ${E.S[cur.sign]} until ${E.dtxt(cur.b)}`, `${viewingNow ? 'தற்போதைய' : selYear} குரு பெயர்ச்சி: ${E.ST[cur.sign]} (${E.dtxt(cur.b)} வரை)`)}</h3>
+            <span class="badge b-gold">${focusBadge}</span>
           </div>
           ${renderDualPeyarchiBody(cur, `Jupiter in <b>${E.S[cur.sign]}</b> (${E.ord(cur.hMoon)} from Moon; aspects ${cur.aspects.map(E.ord).join(', ')}). `, `குரு <b>${E.LOC[cur.sign]}</b> (${cur.hMoon}ஆம் இடம்; பார்வை ${cur.aspects.map(E.ordT).join(', ')}). `)}
         </div>
         <h3>${S2(`Guru Peyarchi Timeline (${py.startYear}–${py.endYear} · Age 0–100, with Retrograde Dips)`, `குரு பெயர்ச்சி அட்டவணை (${py.startYear}–${py.endYear} · 100 ஆண்டுகள்)`)}</h3>
         ${scopeBar}
-        <ul class="tl-list">${guruRows.map((v) => `<li class="st-${v.personal.st}${v.status === 'now' ? ' now' : ''}">
+        <ul class="tl-list">${guruRows.map((v) => `<li class="st-${v.personal.st}${v === cur ? ' now' : ''}">
           <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
             <b>${E.dtxt(v.a)} → ${E.dtxt(v.b)} <small class="mut">(${ageTxt(v.a)} – ${ageTxt(v.b)})</small> · ${E.S[v.sign]} (${E.ST[v.sign]})</b>
-            <span>${v.status === 'now' ? '<span class="badge b-gold">NOW</span> ' : ''}${v.retroDip ? '<span class="badge b-mixed">↩ Retrograde Dip</span> ' : ''}<span class="badge b-info">${E.ord(v.hMoon)} Moon · ${E.ord(v.hLag)} Lagna</span></span>
+            <span>${v === cur ? `<span class="badge b-gold">${focusBadge}</span> ` : v.status === 'now' ? '<span class="badge b-gold">NOW</span> ' : ''}${v.retroDip ? '<span class="badge b-mixed">↩ Retrograde Dip</span> ' : ''}<span class="badge b-info">${E.ord(v.hMoon)} Moon · ${E.ord(v.hLag)} Lagna</span></span>
           </div>
           ${renderDualPeyarchiBody(v, `Aspects ${v.aspects.map(E.ord).join(', ')} from Moon. `, `பார்வை: ${v.aspects.map(E.ordT).join(', ')} வீடுகள். `)}
         </li>`).join('')}</ul>
         ${renderRemedyDrawer(4)}`;
     } else {
-      const cur = py.rahuKetu.find((x) => x.status === 'now') || py.rahuKetu[py.rahuKetu.length - 1];
+      const cur = findAtFocus(py.rahuKetu);
       const rkRows = filterList(py.rahuKetu);
       $('#peyarchiContent').innerHTML = `
         ${legendBar}
         <div class="subcard now" style="margin-bottom:12px">
           <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
-            <h3 style="margin:0">🌑 ${S2(`Current Rahu–Ketu: ${E.S[cur.sign]} / ${E.S[cur.ketuSign]} until ${E.dtxt(cur.b)}`, `தற்போதைய ராகு–கேது: ${E.ST[cur.sign]} / ${E.ST[cur.ketuSign]} (${E.dtxt(cur.b)} வரை)`)}</h3>
-            <span class="badge b-gold">NOW</span>
+            <h3 style="margin:0">🌑 ${S2(`${viewingNow ? 'Current' : selYear} Rahu–Ketu: ${E.S[cur.sign]} / ${E.S[cur.ketuSign]} until ${E.dtxt(cur.b)}`, `${viewingNow ? 'தற்போதைய' : selYear} ராகு–கேது: ${E.ST[cur.sign]} / ${E.ST[cur.ketuSign]} (${E.dtxt(cur.b)} வரை)`)}</h3>
+            <span class="badge b-gold">${focusBadge}</span>
           </div>
           ${renderDualPeyarchiBody(cur, `Rahu in <b>${E.S[cur.sign]}</b> (${E.ord(cur.hMoon)}) · Ketu in <b>${E.S[cur.ketuSign]}</b> (${E.ord(cur.ketuHMoon)}). `, `ராகு <b>${E.LOC[cur.sign]}</b> (${cur.hMoon}) · கேது <b>${E.LOC[cur.ketuSign]}</b> (${cur.ketuHMoon}). `)}
         </div>
         <h3>${S2(`Rahu–Ketu Peyarchi Timeline (${py.startYear}–${py.endYear} · Age 0–100)`, `ராகு–கேது பெயர்ச்சி அட்டவணை (${py.startYear}–${py.endYear} · 100 ஆண்டுகள்)`)}</h3>
         ${scopeBar}
-        <ul class="tl-list">${rkRows.map((v) => `<li class="st-${v.personal.st}${v.status === 'now' ? ' now' : ''}">
+        <ul class="tl-list">${rkRows.map((v) => `<li class="st-${v.personal.st}${v === cur ? ' now' : ''}">
           <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
             <b>${E.dtxt(v.a)} → ${E.dtxt(v.b)} <small class="mut">(${ageTxt(v.a)} – ${ageTxt(v.b)})</small> · Rahu ${E.S[v.sign]} / Ketu ${E.S[v.ketuSign]}</b>
-            <span>${v.status === 'now' ? '<span class="badge b-gold">NOW</span> ' : ''}<span class="badge b-info">Ra ${E.ord(v.hMoon)} Moon · ${E.ord(v.hLag)} Lagna</span></span>
+            <span>${v === cur ? `<span class="badge b-gold">${focusBadge}</span> ` : v.status === 'now' ? '<span class="badge b-gold">NOW</span> ' : ''}<span class="badge b-info">Ra ${E.ord(v.hMoon)} Moon · ${E.ord(v.hLag)} Lagna</span></span>
           </div>
           ${renderDualPeyarchiBody(v)}
         </li>`).join('')}</ul>
@@ -1059,8 +1116,8 @@
         <p class="mut">${S2('Spot smooth expansion years vs. years where multiple partners/family members face Sani pressure together (up to 100 years from DOB).', 'குடும்பம் அல்லது வணிக கூட்டாளிகள் அனைவருக்கும் சாதகமான மற்றும் கவனமான ஆண்டுகளை 100 ஆண்டுகள் வரை ஒரே பார்வையில் காண்க.')}</p>
         <div class="tbl-wrap"><table class="jt">
           <thead><tr><th>Year</th><th>Group Climate</th>${charts.map((ch) => `<th>${ch.name}</th>`).join('')}</tr></thead>
-          <tbody>${cmpRows.map((row) => `<tr${row.year === curYear ? ' style="background:var(--gold-soft)"' : ''}>
-            <td><b>${row.year}</b>${row.year === curYear ? ' <span class="badge b-gold">NOW</span>' : ''}</td>
+          <tbody>${cmpRows.map((row) => `<tr${row.year === selYear ? ' style="background:var(--gold-soft)"' : ''}>
+            <td><b>${row.year}</b>${row.year === curYear ? ' <span class="badge b-gold">NOW</span>' : row.year === selYear ? ' <span class="badge b-info">SELECTED</span>' : ''}</td>
             <td>${badgeHtml(row.teamStatus, row.teamStatus === 'good' ? 'Smooth / Growth' : row.teamStatus === 'mixed' ? 'Balanced' : 'Shared Caution', row.teamStatus === 'good' ? 'வளர்ச்சி' : row.teamStatus === 'mixed' ? 'சமநிலை' : 'கவனம்')}</td>
             ${row.members.map((mb) => `<td><b>${mb.md}–${mb.ad}</b><br><small class="mut">${mb.saniTag}${mb.guruGood ? ' · Guru +' : ''}</small></td>`).join('')}
           </tr>`).join('')}</tbody>
@@ -1146,9 +1203,10 @@
     const c = activeChart;
     setup3DInteractions();
 
-    // 1. 3D Sky Orrery
-    const P = E.posAtYear(E.nowYear());
-    const y0 = new Date().getFullYear();
+    // 1. 3D Sky Orrery (synced with global Focus Period)
+    const focusT = getFocusTime();
+    const P = E.posAtYear(focusT);
+    const y0 = selYear;
     const ps = (a, r, cls, x = '') => `<i class="o ps ${cls}" style="--a:${-a}deg;--rr:${r}${x}"`;
     let h = '';
     for (let i = 0; i < 65; i++) h += `<i class="o sr" style="--x:${rnd(-320, 320)};--y:${rnd(-260, 260)};--z:${rnd(-320, 320)}"></i>`;
@@ -1166,7 +1224,7 @@
     });
     BODY.forEach((b) => { h += ps(P[b[0]], b[1], 'pb' + (b[0] === 'sat' ? ' rg2' : ''), `;--c:${b[2]}`) + `>${b[3]}</i>`; });
     $('#sc').innerHTML = h + '<i class="o core"></i>';
-    $('#ov').textContent = `${E.MO[new Date().getMonth()]} ${y0}`;
+    $('#ov').textContent = predMode === 0 ? `${y0}` : `${E.MO[selMonth]} ${y0}`;
 
     // 2. 3D 12 Houses Wheel
     const occ = (s) => c.L.map((l, i) => (E.sg(l) === s ? E.AB[i] : '')).filter(Boolean);
@@ -1192,11 +1250,11 @@
       acc += w;
     });
     $('#dp').style.setProperty('--g', `conic-gradient(${g.slice(0, -1)})`);
-    const todayAng = Math.min(359, Math.max(0, ((E.nowYear() - c.tb) / TS) * 360));
+    const todayAng = Math.min(359, Math.max(0, ((focusT - c.tb) / TS) * 360));
     $('#dp').innerHTML = Array.from({ length: 7 }, (_, k) => `<i class="lay" style="--k:${k}"></i>`).join('') +
       md.map((d, k) => `<i class="dli" style="--ang:${(((d.s + d.e) / 2 - c.tb) / TS) * 360}deg" data-k="${k}"><b>${E.AB[E.pi(d.m)]}<br>${Math.round(d.e - d.s)}y</b></i>`).join('') +
       `<i class="mk" style="--c:var(--gold);--ang:${todayAng}deg"></i>`;
-    const curK = Math.max(0, md.findIndex((d) => E.nowYear() >= d.s && E.nowYear() < d.e));
+    const curK = Math.max(0, md.findIndex((d) => focusT >= d.s && focusT < d.e));
     selectDasha3D(curK);
 
     // Learn & Temple Directory
@@ -1414,37 +1472,55 @@
       </div>`);
     }
 
-    // Sani Peyarchi Timeline (100 Years — General & Personal)
+    const chunkRows = (arr, size) => {
+      const out = [];
+      for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+      return out;
+    };
+
+    // Sani Peyarchi Timeline (100 Years — General & Personal, chunked cleanly for A4 & canvas safety)
     if (sel.has('sani')) {
-      pages.push(`<div class="pb-page">
-        <h2 class="pb-h">${secNum++}. ${S2(`Sani Peyarchi — General & Personal (${span})`, `சனி பெயர்ச்சி — பொது & தனிப்பட்ட பலன் (${span})`)}</h2>
-        <table class="pb-tbl">
-          <thead><tr><th>Period &amp; Sign</th><th>General (${E.S[c.MS]} Rasi)</th><th>Personal (${c.name} · ${E.S[c.LS]} Lagna)</th></tr></thead>
-          <tbody>${py.sani.map((v) => { const per = v.personal; return `<tr><td><b>${E.dtxt(v.a)} – ${E.dtxt(v.b)}</b>${v.retroDip ? ' (↩R)' : ''}<br>${E.S[v.sign]} (${E.ST[v.sign]})<br><small>Moon ${E.ord(v.hMoon)} · Lagna ${E.ord(v.hLag)}</small></td><td><span class="pb-tag-g">GENERAL</span> <b>${S2(v.info.t, v.info.tt)}</b><br>${S2(v.info.e, v.info.ta)}</td><td><span class="pb-tag-p">PERSONAL</span> ${starStr(per.score)} <b>${S2(per.verdictEn, per.verdictTa)}</b><br><small>${per.binduLabelEn} · ${per.moorthi.en.split(' (')[0]} · Dasha: ${per.mdName}–${per.adName}${per.natalHits.length ? ' · Over Natal ' + per.natalHits.join(',') : ''}</small><br>${S2(per.summaryEn, per.summaryTa)}</td></tr>`; }).join('')}</tbody>
-        </table>
-      </div>`);
+      const n = secNum++;
+      const chunks = chunkRows(py.sani, 22);
+      chunks.forEach((chunk, ci) => {
+        pages.push(`<div class="pb-page">
+          <h2 class="pb-h">${n}. ${S2(`Sani Peyarchi — General & Personal (${span})${chunks.length > 1 ? ` · Part ${ci + 1}/${chunks.length}` : ''}`, `சனி பெயர்ச்சி — பொது & தனிப்பட்ட பலன் (${span})`)}</h2>
+          <table class="pb-tbl">
+            <thead><tr><th>Period &amp; Sign</th><th>General (${E.S[c.MS]} Rasi)</th><th>Personal (${c.name} · ${E.S[c.LS]} Lagna)</th></tr></thead>
+            <tbody>${chunk.map((v) => { const per = v.personal; return `<tr><td><b>${E.dtxt(v.a)} – ${E.dtxt(v.b)}</b>${v.retroDip ? ' (↩R)' : ''}<br>${E.S[v.sign]} (${E.ST[v.sign]})<br><small>Moon ${E.ord(v.hMoon)} · Lagna ${E.ord(v.hLag)}</small></td><td><span class="pb-tag-g">GENERAL</span> <b>${S2(v.info.t, v.info.tt)}</b><br>${S2(v.info.e, v.info.ta)}</td><td><span class="pb-tag-p">PERSONAL</span> ${starStr(per.score)} <b>${S2(per.verdictEn, per.verdictTa)}</b><br><small>${per.binduLabelEn} · ${per.moorthi.en.split(' (')[0]} · Dasha: ${per.mdName}–${per.adName}${per.natalHits.length ? ' · Over Natal ' + per.natalHits.join(',') : ''}</small><br>${S2(per.summaryEn, per.summaryTa)}</td></tr>`; }).join('')}</tbody>
+          </table>
+        </div>`);
+      });
     }
 
     // Guru Peyarchi Timeline (100 Years — General & Personal)
     if (sel.has('guru')) {
-      pages.push(`<div class="pb-page">
-        <h2 class="pb-h">${secNum++}. ${S2(`Guru Peyarchi — General & Personal (${span})`, `குரு பெயர்ச்சி — பொது & தனிப்பட்ட பலன் (${span})`)}</h2>
-        <table class="pb-tbl">
-          <thead><tr><th>Period &amp; Sign</th><th>General (${E.S[c.MS]} Rasi)</th><th>Personal (${c.name} · ${E.S[c.LS]} Lagna)</th></tr></thead>
-          <tbody>${py.guru.map((v) => { const per = v.personal; return `<tr><td><b>${E.dtxt(v.a)} – ${E.dtxt(v.b)}</b>${v.retroDip ? ' (↩R)' : ''}<br>${E.S[v.sign]} (${E.ST[v.sign]})<br><small>Moon ${E.ord(v.hMoon)} · Lagna ${E.ord(v.hLag)}</small></td><td><span class="pb-tag-g">GENERAL</span> <b>${S2(v.info.t, v.info.tt)}</b> (Aspects ${v.aspects.join(',')})<br>${S2(v.info.e, v.info.ta)}</td><td><span class="pb-tag-p">PERSONAL</span> ${starStr(per.score)} <b>${S2(per.verdictEn, per.verdictTa)}</b><br><small>${per.binduLabelEn} · ${per.moorthi.en.split(' (')[0]} · Dasha: ${per.mdName}–${per.adName}${per.natalHits.length ? ' · Over Natal ' + per.natalHits.join(',') : ''}</small><br>${S2(per.summaryEn, per.summaryTa)}</td></tr>`; }).join('')}</tbody>
-        </table>
-      </div>`);
+      const n = secNum++;
+      const chunks = chunkRows(py.guru, 22);
+      chunks.forEach((chunk, ci) => {
+        pages.push(`<div class="pb-page">
+          <h2 class="pb-h">${n}. ${S2(`Guru Peyarchi — General & Personal (${span})${chunks.length > 1 ? ` · Part ${ci + 1}/${chunks.length}` : ''}`, `குரு பெயர்ச்சி — பொது & தனிப்பட்ட பலன் (${span})`)}</h2>
+          <table class="pb-tbl">
+            <thead><tr><th>Period &amp; Sign</th><th>General (${E.S[c.MS]} Rasi)</th><th>Personal (${c.name} · ${E.S[c.LS]} Lagna)</th></tr></thead>
+            <tbody>${chunk.map((v) => { const per = v.personal; return `<tr><td><b>${E.dtxt(v.a)} – ${E.dtxt(v.b)}</b>${v.retroDip ? ' (↩R)' : ''}<br>${E.S[v.sign]} (${E.ST[v.sign]})<br><small>Moon ${E.ord(v.hMoon)} · Lagna ${E.ord(v.hLag)}</small></td><td><span class="pb-tag-g">GENERAL</span> <b>${S2(v.info.t, v.info.tt)}</b> (Aspects ${v.aspects.join(',')})<br>${S2(v.info.e, v.info.ta)}</td><td><span class="pb-tag-p">PERSONAL</span> ${starStr(per.score)} <b>${S2(per.verdictEn, per.verdictTa)}</b><br><small>${per.binduLabelEn} · ${per.moorthi.en.split(' (')[0]} · Dasha: ${per.mdName}–${per.adName}${per.natalHits.length ? ' · Over Natal ' + per.natalHits.join(',') : ''}</small><br>${S2(per.summaryEn, per.summaryTa)}</td></tr>`; }).join('')}</tbody>
+          </table>
+        </div>`);
+      });
     }
 
     // Rahu-Ketu Peyarchi Timeline (100 Years — General & Personal)
     if (sel.has('rahuKetu')) {
-      pages.push(`<div class="pb-page">
-        <h2 class="pb-h">${secNum++}. ${S2(`Rahu–Ketu Peyarchi — General & Personal (${span})`, `ராகு–கேது பெயர்ச்சி — பொது & தனிப்பட்ட பலன் (${span})`)}</h2>
-        <table class="pb-tbl">
-          <thead><tr><th>Period &amp; Signs</th><th>General (${E.S[c.MS]} Rasi)</th><th>Personal (${c.name} · ${E.S[c.LS]} Lagna)</th></tr></thead>
-          <tbody>${py.rahuKetu.map((v) => { const per = v.personal; return `<tr><td><b>${E.dtxt(v.a)} – ${E.dtxt(v.b)}</b><br>Ra ${E.S[v.sign]} / Ke ${E.S[v.ketuSign]}<br><small>Ra Moon ${E.ord(v.hMoon)} · Lagna ${E.ord(v.hLag)}</small></td><td><span class="pb-tag-g">GENERAL</span> <b>${S2(v.info.t, v.info.tt)}</b><br>${S2(v.info.e, v.info.ta)}</td><td><span class="pb-tag-p">PERSONAL</span> ${starStr(per.score)} <b>${S2(per.verdictEn, per.verdictTa)}</b><br><small>${per.binduLabelEn} · Dasha: ${per.mdName}–${per.adName}${per.natalHits.length ? ' · Over Natal ' + per.natalHits.join(',') : ''}</small><br>${S2(per.summaryEn, per.summaryTa)}</td></tr>`; }).join('')}</tbody>
-        </table>
-      </div>`);
+      const n = secNum++;
+      const chunks = chunkRows(py.rahuKetu, 22);
+      chunks.forEach((chunk, ci) => {
+        pages.push(`<div class="pb-page">
+          <h2 class="pb-h">${n}. ${S2(`Rahu–Ketu Peyarchi — General & Personal (${span})${chunks.length > 1 ? ` · Part ${ci + 1}/${chunks.length}` : ''}`, `ராகு–கேது பெயர்ச்சி — பொது & தனிப்பட்ட பலன் (${span})`)}</h2>
+          <table class="pb-tbl">
+            <thead><tr><th>Period &amp; Signs</th><th>General (${E.S[c.MS]} Rasi)</th><th>Personal (${c.name} · ${E.S[c.LS]} Lagna)</th></tr></thead>
+            <tbody>${chunk.map((v) => { const per = v.personal; return `<tr><td><b>${E.dtxt(v.a)} – ${E.dtxt(v.b)}</b><br>Ra ${E.S[v.sign]} / Ke ${E.S[v.ketuSign]}<br><small>Ra Moon ${E.ord(v.hMoon)} · Lagna ${E.ord(v.hLag)}</small></td><td><span class="pb-tag-g">GENERAL</span> <b>${S2(v.info.t, v.info.tt)}</b><br>${S2(v.info.e, v.info.ta)}</td><td><span class="pb-tag-p">PERSONAL</span> ${starStr(per.score)} <b>${S2(per.verdictEn, per.verdictTa)}</b><br><small>${per.binduLabelEn} · Dasha: ${per.mdName}–${per.adName}${per.natalHits.length ? ' · Over Natal ' + per.natalHits.join(',') : ''}</small><br>${S2(per.summaryEn, per.summaryTa)}</td></tr>`; }).join('')}</tbody>
+          </table>
+        </div>`);
+      });
     }
 
     // Vimshottari Mahadasha & Antardasha Booklet
@@ -1521,6 +1597,170 @@
     $('#printBooklet').innerHTML = pages.join('');
   }
 
+  /* ========================================================================
+     SMART SHARE PDF (html2canvas + jsPDF — Mobile Web Share + Desktop WA/Gmail)
+     ======================================================================== */
+  function closeShareModal() {
+    shareCancelToken++;
+    $('#shareModal').classList.add('hid');
+    $('#printBooklet').classList.remove('pb-capture');
+    if (shareObjectUrl) {
+      URL.revokeObjectURL(shareObjectUrl);
+      shareObjectUrl = null;
+    }
+  }
+
+  function triggerBlobDownload(blob, filename) {
+    if (shareObjectUrl) URL.revokeObjectURL(shareObjectUrl);
+    shareObjectUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = shareObjectUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  async function generateAndSharePdf(selectedSet = null) {
+    if (!activeChart) { alert('Please create or select a chart first.'); return; }
+    const token = ++shareCancelToken;
+    const modal = $('#shareModal');
+    const statusEl = $('#shareStatus');
+    const progWrap = $('#shareProgressWrap');
+    const progBar = $('#shareProgressBar');
+    const actionsEl = $('#shareActions');
+    const booklet = $('#printBooklet');
+
+    modal.classList.remove('hid');
+    actionsEl.classList.add('hid');
+    actionsEl.innerHTML = '';
+    progWrap.classList.remove('hid');
+    progBar.style.width = '0%';
+
+    if (typeof window.html2canvas !== 'function' || !window.jspdf || !window.jspdf.jsPDF) {
+      progWrap.classList.add('hid');
+      statusEl.innerHTML = S2(
+        'PDF generator libraries require an internet connection to load. You can still use 🖨️ PDF Booklet → Save as PDF completely offline!',
+        'PDF பகிர்வு நூலகம் இணைய இணைப்பு தேவைப்படுகிறது. ஆஃப்லைனில் 🖨️ PDF புத்தகம் → Save as PDF பயன்படுத்தவும்.'
+      );
+      return;
+    }
+
+    buildPrintBooklet(selectedSet);
+    const pageEls = [...booklet.querySelectorAll('.pb-page')];
+    if (!pageEls.length) {
+      progWrap.classList.add('hid');
+      statusEl.textContent = 'No sections selected to export.';
+      return;
+    }
+
+    statusEl.textContent = `Preparing page 1 of ${pageEls.length}...`;
+    booklet.classList.add('pb-capture');
+
+    try {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+      const pdfW = 190; // 210mm - 2*10mm margins
+      const pdfH = 277; // 297mm - 2*10mm margins
+      let firstPage = true;
+
+      for (let i = 0; i < pageEls.length; i++) {
+        if (token !== shareCancelToken) return;
+        statusEl.textContent = `Preparing page ${i + 1} of ${pageEls.length}...`;
+        progBar.style.width = `${Math.round(((i + 0.5) / pageEls.length) * 100)}%`;
+        await new Promise((r) => setTimeout(r, 15));
+        if (token !== shareCancelToken) return;
+
+        const canvas = await window.html2canvas(pageEls[i], {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff'
+        });
+        if (token !== shareCancelToken) return;
+
+        const pxPerMm = canvas.width / pdfW;
+        const pageSlicePx = Math.floor(pdfH * pxPerMm);
+
+        if (canvas.height <= pageSlicePx * 1.04) {
+          const ratio = Math.min(pdfW / canvas.width, pdfH / canvas.height);
+          const w = canvas.width * ratio;
+          const h = canvas.height * ratio;
+          const x = (210 - w) / 2;
+          if (!firstPage) doc.addPage();
+          doc.addImage(canvas.toDataURL('image/jpeg', 0.9), 'JPEG', x, 10, w, h);
+          firstPage = false;
+        } else {
+          for (let sy = 0; sy < canvas.height; sy += pageSlicePx) {
+            const sh = Math.min(pageSlicePx, canvas.height - sy);
+            const slice = document.createElement('canvas');
+            slice.width = canvas.width;
+            slice.height = sh;
+            const ctx = slice.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, slice.width, slice.height);
+            ctx.drawImage(canvas, 0, sy, canvas.width, sh, 0, 0, canvas.width, sh);
+            if (!firstPage) doc.addPage();
+            doc.addImage(slice.toDataURL('image/jpeg', 0.9), 'JPEG', 10, 10, pdfW, sh / pxPerMm);
+            firstPage = false;
+          }
+        }
+        progBar.style.width = `${Math.round(((i + 1) / pageEls.length) * 100)}%`;
+      }
+
+      if (token !== shareCancelToken) return;
+
+      const c = activeChart;
+      const safeName = (c.name || 'Chart').replace(/[^a-z0-9_-]/gi, '_');
+      const filename = `Jathaka_${safeName}.pdf`;
+      const pdfBlob = doc.output('blob');
+      const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
+      const shareTitle = `${c.name} — Vedic Jathaka Booklet`;
+      const shareSummary = `Vedic Jathaka Booklet for ${c.name} (${E.S[c.LS]} Lagna · ${E.S[c.MS]} Rasi · ${E.NK[c.nakIdx]} Pada ${c.pada}). Generated with Jathaka 3D PWA.`;
+      const canNativeShare = Boolean(navigator.canShare && navigator.canShare({ files: [pdfFile] }));
+
+      progWrap.classList.add('hid');
+      actionsEl.classList.remove('hid');
+
+      if (canNativeShare) {
+        statusEl.innerHTML = `✅ ${S2(`PDF ready (${filename})! Tap below to share directly.`, `PDF தயார் (${filename})! நேரடியாகப் பகிர கீழே அழுத்தவும்.`)}`;
+        actionsEl.innerHTML = `
+          <button type="button" class="pill-btn primary" id="nativeShareBtn">📲 ${S2('Tap to Share (WhatsApp / Mail)', 'பகிர் (WhatsApp / மின்னஞ்சல்)')}</button>
+          <button type="button" class="pill-btn" id="downloadPdfBtn">⬇️ ${S2('Download PDF', 'PDF பதிவிறக்கு')}</button>`;
+        $('#nativeShareBtn').onclick = async () => {
+          try {
+            await navigator.share({ files: [pdfFile], title: shareTitle, text: shareSummary });
+          } catch (err) {
+            if (err && err.name !== 'AbortError') {
+              triggerBlobDownload(pdfBlob, filename);
+            }
+          }
+        };
+        $('#downloadPdfBtn').onclick = () => triggerBlobDownload(pdfBlob, filename);
+      } else {
+        triggerBlobDownload(pdfBlob, filename);
+        const waUrl = `https://wa.me/?text=${encodeURIComponent(shareSummary)}`;
+        const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&su=${encodeURIComponent(shareTitle)}&body=${encodeURIComponent(shareSummary + '\n\n(Please attach the downloaded PDF: ' + filename + ')')}`;
+        statusEl.innerHTML = `✅ ${S2(`Downloaded ${filename}! Choose how you'd like to share:`, `${filename} பதிவிறக்கப்பட்டது! பகிர கீழே தேர்ந்தெடுக்கவும்:`)}`;
+        actionsEl.innerHTML = `
+          <a class="pill-btn share-btn-wa" href="${waUrl}" target="_blank" rel="noopener noreferrer">💬 ${S2('Open WhatsApp Web', 'WhatsApp Web திற')}</a>
+          <a class="pill-btn share-btn-gmail" href="${gmailUrl}" target="_blank" rel="noopener noreferrer">✉️ ${S2('Open Gmail', 'Gmail திற')}</a>
+          <button type="button" class="pill-btn" id="downloadPdfAgainBtn">⬇️ ${S2('Download PDF Again', 'மீண்டும் பதிவிறக்கு')}</button>
+          <div class="share-note">
+            ${L2(`<b>Tip:</b> Drag and drop the downloaded <b>${filename}</b> file from your Downloads folder into the WhatsApp chat or Gmail compose window.`,
+                 `<b>குறிப்பு:</b> உங்கள் Downloads கோப்புறையிலிருந்து <b>${filename}</b> கோப்பை இழுத்து WhatsApp அல்லது Gmail செய்தியில் இணைத்து அனுப்பவும்.`)}
+          </div>`;
+        $('#downloadPdfAgainBtn').onclick = () => triggerBlobDownload(pdfBlob, filename);
+      }
+    } catch (err) {
+      if (token !== shareCancelToken) return;
+      progWrap.classList.add('hid');
+      statusEl.textContent = `Could not generate Share PDF (${err && err.message ? err.message : 'error'}). Please use 🖨️ PDF Booklet → Save as PDF instead.`;
+    } finally {
+      booklet.classList.remove('pb-capture');
+    }
+  }
+
   /* ---------- Navigation & Event Wiring ---------- */
   function switchTab(tab) {
     currentTab = tab;
@@ -1556,12 +1796,18 @@
       const root = document.documentElement;
       root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
     };
+    $('#sharePdfBtn').onclick = () => generateAndSharePdf(null);
+    $('#closeShareModal').onclick = closeShareModal;
+    $('#shareModal').onclick = (e) => { if (e.target === $('#shareModal')) closeShareModal(); };
     $('#pdfBtn').onclick = openPdfModal;
     $('#pdfCloseBtn').onclick = closePdfModal;
     $('#pdfCancelBtn').onclick = closePdfModal;
     $('#pdfModal').onclick = (e) => { if (e.target === $('#pdfModal')) closePdfModal(); };
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !$('#pdfModal').classList.contains('hid')) closePdfModal();
+      if (e.key === 'Escape') {
+        if (!$('#pdfModal').classList.contains('hid')) closePdfModal();
+        if (!$('#shareModal').classList.contains('hid')) closeShareModal();
+      }
     });
     $('#pdfSelectAllBtn').onclick = () => {
       $$('#pdfCheckList input[type="checkbox"]:not(:disabled)').forEach((cb) => { cb.checked = true; });
@@ -1570,6 +1816,15 @@
     $('#pdfClearAllBtn').onclick = () => {
       $$('#pdfCheckList input[type="checkbox"]:not(:disabled)').forEach((cb) => { cb.checked = false; });
       updatePdfCount();
+    };
+    $('#pdfShareSelectedBtn').onclick = () => {
+      const chosen = new Set($$('#pdfCheckList input[type="checkbox"]:checked').map((cb) => cb.value));
+      if (!chosen.size) {
+        $('#pdfModalErr').textContent = 'Please select at least one section to share.';
+        return;
+      }
+      closePdfModal();
+      generateAndSharePdf(chosen);
     };
     $('#pdfConfirmBtn').onclick = () => {
       const chosen = new Set($$('#pdfCheckList input[type="checkbox"]:checked').map((cb) => cb.value));
@@ -1664,13 +1919,19 @@
       if (b) switchTab(b.dataset.tab);
     };
 
-    // Home prediction mode
+    // Global Focus Period mode & Today reset
     $('#predModeSeg').onclick = (e) => {
       const b = e.target.closest('button'); if (!b) return;
       predMode = +b.dataset.p;
       $$('#predModeSeg button').forEach((x) => x.classList.toggle('on', x === b));
-      renderPredictions();
-      renderAreaDetail();
+      onPeriodChanged();
+    };
+    $('#resetTodayBtn').onclick = () => {
+      const now = new Date();
+      selYear = now.getFullYear();
+      selMonth = now.getMonth();
+      selDay = now.getDate();
+      onPeriodChanged();
     };
 
     // Chart toggles

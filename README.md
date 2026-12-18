@@ -38,7 +38,7 @@ A 100% client-side, zero-server Progressive Web App (PWA) for **Vedic Astrology 
 | **🪐 Peyarchi Timelines (100 Years)** | Side-by-side **🌐 General (Moon Rasi Gochar)** vs. **⭐ Personal (Your Birth Chart)** analysis across **100 years from DOB** — factoring in Lagna house, functional lordship, personal Ashtakavarga bindus, Moorthi Nirnaya (Gold/Silver/Copper/Iron), natal planets triggered, and running Vimshottari Dasha — plus lifetime **Sade Sati**. |
 | **🤝 Compare (2 to 4 Charts)** | **Marriage** (South Indian 10-Porutham + North Indian 36-Guna Ashtakoota + Sevvaai Dosham with cancellations + Dasha Sandhi up to Age 100), **Business**, and **Family** modes with pairwise harmony matrix and **100-year shared transit stress calendar**. |
 | **🌌 3D Explore & Learn** | 4 interactive touch/drag 3D views (**3D Sky Orrery**, **3D 12 Houses Wheel**, **3D 9 Grahas Carousel**, **3D Dasha Rings**) plus a Simple Astrology & Temple Guide. |
-| **🖨️ Customizable PDF Booklet** | Tap **PDF Booklet** to open a **section checkbox selector** — choose only the exact details you want (Cover, Charts, Planets, Yogas, Sade Sati, Sani/Guru/Rahu–Ketu Peyarchi, Dashas, Life Areas, Remedies, Marriage/Multi-Chart) and print to crisp vector SVG + Tamil PDF. |
+| **🖨️ Customizable & Smart Share PDF** | Tap **🖨️ PDF Booklet** to select exact sections via 15 checkboxes (vector Print/Save PDF + Share Selected PDF), or tap **📤 Share PDF** to build an A4 PDF (`html2canvas` + `jsPDF`) with one-tap Mobile Web Share (WhatsApp / Mail) and Desktop auto-download + WhatsApp Web / Gmail shortcuts. |
 
 ---
 
@@ -59,7 +59,7 @@ flowchart TB
     subgraph PWA["Offline PWA Layer"]
         MAN["manifest.webmanifest — Standalone App Metadata"]
         ICONS["icon-192.png & icon-512.png — Maskable Icons"]
-        SW["sw.js (jathaka-3d-pwa-v3) — Stale-While-Revalidate Cache"]
+        SW["sw.js (jathaka-3d-pwa-v5) — Stale-While-Revalidate Cache"]
     end
 
     UI <--> CTRL
@@ -107,7 +107,7 @@ sequenceDiagram
     actor User
     participant App as Jathaka 3D UI (app.js)
     participant SW as Service Worker (sw.js)
-    participant Cache as Cache Storage (jathaka-3d-pwa-v3)
+    participant Cache as Cache Storage (jathaka-3d-pwa-v5)
     participant Local as Device localStorage
 
     User->>App: Open https://Selva7c.github.io/jathaka-3d/
@@ -258,7 +258,7 @@ jathaka-3d/
 ├── matching.js           # 100-Yr Peyarchi, Sade Sati, 10-Porutham, 36-Guna, Multi-Chart engine
 ├── app.js                # UI controller, localStorage profiles, SVG charts, 3D views & custom PDF modal
 ├── manifest.webmanifest  # PWA manifest (standalone mode, theme colors, maskable icons)
-├── sw.js                 # Offline Service Worker (stale-while-revalidate cache: jathaka-3d-pwa-v3)
+├── sw.js                 # Offline Service Worker (stale-while-revalidate cache: jathaka-3d-pwa-v5)
 ├── icon-192.png          # 192x192 PWA & Apple Touch icon
 ├── icon-512.png          # 512x512 maskable PWA splash icon
 └── README.md             # Project documentation, architecture diagrams & usage guide

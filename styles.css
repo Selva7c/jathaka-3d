@@ -194,6 +194,50 @@ main { max-width: 1060px; margin: 0 auto; padding: 14px 12px 30px; }
 .sav-row.sav-hi .sav-bar-fill { background: var(--good); }
 .sav-row.sav-lo .sav-bar-fill { background: var(--care); }
 
+/* Persistent Active Profile + Global Period Selector Banner */
+.active-banner {
+  padding: 13px 16px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.banner-top {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 10px;
+}
+.banner-dock {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 10px;
+}
+.dock-left {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+.dock-lbl {
+  font-size: 0.76rem; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 0.04em; color: var(--mut);
+}
+.dock-controls {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: 1;
+  justify-content: flex-end; min-width: 220px;
+}
+.dock-field {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--card-solid); border: 1px solid var(--line);
+  border-radius: 12px; padding: 4px 8px; font-size: 0.84rem; font-weight: 600;
+}
+.dock-field span { color: var(--mut); font-size: 0.76rem; white-space: nowrap; }
+.dock-field select, .dock-field input {
+  border: 0; background: transparent; padding: 4px 2px; font-size: 0.86rem;
+  font-weight: 600; width: auto; min-width: 115px; outline: none;
+}
+.dock-field.dock-loc { flex: 1 1 220px; }
+.dock-field.dock-loc input { flex: 1; min-width: 120px; }
+@media (max-width: 640px) {
+  .dock-controls { justify-content: flex-start; width: 100%; }
+  .dock-field { flex: 1 1 140px; }
+  .dock-field select { width: 100%; }
+}
+
 /* Profile Bar & Saved Profiles Strip */
 .prof-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
@@ -509,48 +553,98 @@ table.jt th { color: var(--gold); font-weight: 700; background: var(--gold-soft)
 .pdf-chk-body { display: flex; flex-direction: column; gap: 2px; font-size: 0.9rem; }
 .pdf-chk-body small { color: var(--mut); font-size: 0.78rem; }
 
+/* Smart Share PDF Modal */
+.share-modal-card { max-width: 480px; }
+.share-status {
+  font-size: 0.94rem; font-weight: 600; color: var(--ink);
+  margin: 4px 0 10px; min-height: 1.4em;
+}
+.share-progress {
+  width: 100%; height: 9px; border-radius: 999px;
+  background: var(--line); overflow: hidden; margin-bottom: 12px;
+}
+.share-bar {
+  height: 100%; width: 0%; border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold), var(--acc));
+  transition: width 0.2s ease;
+}
+.share-actions {
+  display: flex; flex-direction: column; gap: 10px; margin-top: 8px;
+}
+.share-actions .pill-btn {
+  justify-content: center; padding: 11px 16px; font-size: 0.92rem;
+  border-radius: 14px; text-decoration: none; width: 100%;
+}
+.share-btn-wa {
+  background: #16804b !important; color: #fff !important; border: 0 !important;
+}
+.share-btn-gmail {
+  background: #c2333e !important; color: #fff !important; border: 0 !important;
+}
+.share-note {
+  font-size: 0.82rem; color: var(--mut); background: var(--gold-soft);
+  border: 1px solid var(--line); border-left: 3.5px solid var(--gold);
+  border-radius: 12px; padding: 9px 12px; line-height: 1.45;
+}
+
 /* ==========================================================================
-   PRINT-TO-PDF TRADITIONAL JATHAKA BOOKLET (Crisp Tamil & SVG)
+   PRINT-TO-PDF & OFFSCREEN CAPTURE TRADITIONAL JATHAKA BOOKLET (Crisp Tamil & SVG)
    ========================================================================== */
 #printBooklet { display: none; }
+
+/* Shared Booklet Styling (applies to BOTH @media print AND .pb-capture offscreen canvas) */
+#printBooklet.pb-capture {
+  position: fixed; left: -9999px; top: 0; width: 794px;
+  display: block !important; background: #ffffff !important; color: #161326 !important;
+  padding: 18px 20px; font-size: 10.5pt; z-index: -1;
+  --ink: #161326; --mut: #5d5478; --gold: #b8821c; --acc: #6344d4;
+  --line: #d7cfe9; --card-solid: #ffffff;
+}
+#printBooklet .pb-page {
+  page-break-after: always; break-after: page;
+  background: #ffffff; color: #161326; padding: 6px 2px;
+}
+#printBooklet .pb-page:last-child { page-break-after: auto; break-after: auto; }
+#printBooklet .pb-cover {
+  border: 3px double #b8821c; border-radius: 14px; padding: 34px 26px;
+  text-align: center; min-height: 980px; display: flex; flex-direction: column; justify-content: space-between;
+  background: #ffffff; color: #161326;
+}
+#printBooklet .pb-cover h1 { font-size: 25pt; color: #6344d4; margin-bottom: 6px; }
+#printBooklet .pb-cover .sub { font-size: 13pt; color: #b8821c; font-weight: 700; }
+#printBooklet .pb-meta {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px;
+  text-align: left; border-top: 1px solid #d7cfe9; border-bottom: 1px solid #d7cfe9;
+  padding: 16px 0; margin: 18px 0; font-size: 10.5pt; color: #161326;
+}
+#printBooklet .pb-h {
+  border-bottom: 2px solid #b8821c; padding-bottom: 4px; margin: 0 0 10px;
+  color: #2b1d59; font-size: 14.5pt;
+}
+#printBooklet .pb-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+#printBooklet .pb-box {
+  border: 1px solid #d7cfe9; border-radius: 10px; padding: 10px; margin-bottom: 10px;
+  break-inside: avoid; background: #ffffff; color: #161326;
+}
+#printBooklet .pb-tbl { width: 100%; border-collapse: collapse; font-size: 8.8pt; margin: 6px 0 12px; color: #161326; }
+#printBooklet .pb-tbl th, #printBooklet .pb-tbl td { border: 1px solid #d7cfe9; padding: 5px 6px; text-align: left; vertical-align: top; }
+#printBooklet .pb-tbl th { background: #f3effc; color: #2b1d59; font-weight: 700; }
+#printBooklet .pb-chart svg { width: 100%; max-width: 245px; margin: 0 auto; display: block; }
+#printBooklet .ln { stroke: #5d5478 !important; }
+#printBooklet .hl { fill: #fdf4e0 !important; stroke: #b8821c !important; }
+#printBooklet .hm { fill: #efeaff !important; stroke: #6344d4 !important; }
+#printBooklet .sn { fill: #4a4263 !important; }
+#printBooklet .pl { fill: #161326 !important; }
+#printBooklet .pb-foot { font-size: 8.5pt; color: #5d5478; border-top: 1px dashed #ccc; padding-top: 8px; margin-top: 10px; }
+#printBooklet .sf { color: #c88a00 !important; text-shadow: none !important; }
+#printBooklet .se { color: #c7bfd9 !important; opacity: 1 !important; }
+#printBooklet .pb-tag-g { display: inline-block; font-size: 7.5pt; font-weight: 700; color: #4b32a8; background: #efeaff; padding: 1px 5px; border-radius: 4px; }
+#printBooklet .pb-tag-p { display: inline-block; font-size: 7.5pt; font-weight: 700; color: #8c5c00; background: #fdf4e0; padding: 1px 5px; border-radius: 4px; }
 
 @media print {
   @page { size: A4 portrait; margin: 14mm 14mm 16mm 14mm; }
   body { background: #fff !important; color: #161326 !important; padding: 0 !important; font-size: 10.5pt !important; }
-  .topbar, main, .bnav, #pdfModal { display: none !important; }
-  #printBooklet { display: block !important; color: #161326 !important; }
-
-  .pb-page { page-break-after: always; break-after: page; }
-  .pb-page:last-child { page-break-after: auto; break-after: auto; }
-  .pb-cover {
-    border: 3px double #b8821c; border-radius: 14px; padding: 36px 28px;
-    text-align: center; min-height: 245mm; display: flex; flex-direction: column; justify-content: space-between;
-  }
-  .pb-cover h1 { font-size: 26pt; color: #6344d4; margin-bottom: 6px; }
-  .pb-cover .sub { font-size: 13pt; color: #b8821c; font-weight: 700; }
-  .pb-meta {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px;
-    text-align: left; border-top: 1px solid #d7cfe9; border-bottom: 1px solid #d7cfe9;
-    padding: 16px 0; margin: 18px 0; font-size: 10.5pt;
-  }
-  .pb-h {
-    border-bottom: 2px solid #b8821c; padding-bottom: 4px; margin: 0 0 10px;
-    color: #2b1d59; font-size: 15pt;
-  }
-  .pb-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
-  .pb-box { border: 1px solid #d7cfe9; border-radius: 10px; padding: 10px; margin-bottom: 10px; break-inside: avoid; }
-  .pb-tbl { width: 100%; border-collapse: collapse; font-size: 9pt; margin: 6px 0 12px; }
-  .pb-tbl th, .pb-tbl td { border: 1px solid #d7cfe9; padding: 5px 6px; text-align: left; }
-  .pb-tbl th { background: #f3effc; color: #2b1d59; font-weight: 700; }
-  .pb-chart svg { width: 100%; max-width: 245px; margin: 0 auto; display: block; }
-  .ln { stroke: #5d5478 !important; }
-  .hl { fill: #fdf4e0 !important; stroke: #b8821c !important; }
-  .hm { fill: #efeaff !important; stroke: #6344d4 !important; }
-  .sn { fill: #4a4263 !important; }
-  .pl { fill: #161326 !important; }
-  .pb-foot { font-size: 8.5pt; color: #5d5478; border-top: 1px dashed #ccc; padding-top: 8px; margin-top: 10px; }
-  .sf { color: #c88a00 !important; text-shadow: none !important; }
-  .se { color: #c7bfd9 !important; opacity: 1 !important; }
-  .pb-tag-g { display: inline-block; font-size: 7.5pt; font-weight: 700; color: #4b32a8; background: #efeaff; padding: 1px 5px; border-radius: 4px; }
-  .pb-tag-p { display: inline-block; font-size: 7.5pt; font-weight: 700; color: #8c5c00; background: #fdf4e0; padding: 1px 5px; border-radius: 4px; }
+  .topbar, main, .bnav, #pdfModal, #shareModal { display: none !important; }
+  #printBooklet { display: block !important; color: #161326 !important; position: static !important; width: auto !important; padding: 0 !important; }
+  #printBooklet .pb-cover { min-height: 245mm; }
 }
