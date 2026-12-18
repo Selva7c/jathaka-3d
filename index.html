@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Jathaka 3D — Vedic Charts, Peyarchi, Porutham &amp; PDF Booklet</title>
-  <meta name="theme-color" content="#0b0d14">
+  <meta name="theme-color" content="#05060d">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
@@ -12,8 +12,8 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body data-l="both" data-m="2">
-  <!-- Living Animated Starfield & Celestial Nebula Backdrop -->
-  <canvas id="cosmicBg" aria-hidden="true"></canvas>
+  <!-- Interactive Three.js 3D Cosmic Background & Volumetric Nebula Glows -->
+  <canvas id="cosmicCanvas" aria-hidden="true"></canvas>
   <div class="cosmic-aura" aria-hidden="true"></div>
 
   <!-- Sticky Top App Bar -->
@@ -48,6 +48,23 @@
   </header>
 
   <main>
+    <!-- Compact Cosmic Hero Header Banner -->
+    <section class="cosmic-hero" aria-label="Jathaka 3D Hero">
+      <div>
+        <span class="eyebrow">✦ VEDIC ASTRONOMY · 3D CELESTIAL SUITE ✦</span>
+        <h1 class="cosmic-hero-title">Jathaka 3D · வேத ஜோதிடம்</h1>
+        <p class="mut" style="margin:0;font-size:0.86rem">
+          <span class="lE">Interactive 3D Orrery, Lahiri Charts, 100-Year Peyarchi, Porutham &amp; Bilingual PDF Booklet</span>
+          <span class="lT">3D வானம் · திருக்கணித ஜாதகம் · 100 ஆண்டு பெயர்ச்சி · திருமணப் பொருத்தம்</span>
+        </p>
+      </div>
+      <div class="cosmic-hero-pills">
+        <span class="badge b-gold">✦ Lahiri Ayanamsa</span>
+        <span class="badge b-info">🌌 3D Armillary &amp; Sky</span>
+        <span class="badge b-gold">📄 Offline PWA</span>
+      </div>
+    </section>
+
     <!-- Saved Family Profiles Bar (Always Accessible) -->
     <section class="glass prof-bar" id="profSection">
       <div style="flex:1;min-width:220px">
@@ -420,6 +437,7 @@
   <!-- Dedicated Print-to-PDF Traditional Jathaka Booklet Container -->
   <div id="printBooklet" aria-hidden="true"></div>
 
+  <script type="module" src="./cosmic-bg.js"></script>
   <script src="./engine.js"></script>
   <script src="./matching.js"></script>
   <script src="./services.js"></script>

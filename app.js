@@ -2692,95 +2692,6 @@
     };
   }
 
-  /* ---------- Living Celestial Starfield & Golden Stardust Animation ---------- */
-  function initCosmicStarfield() {
-    const cv = $('#cosmicBg');
-    if (!cv || !cv.getContext) return;
-    const ctx = cv.getContext('2d');
-    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let W = 0, H = 0, dpr = 1;
-    let stars = [];
-    let shooter = null;
-
-    const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth;
-      H = window.innerHeight;
-      cv.width = Math.floor(W * dpr);
-      cv.height = Math.floor(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = Math.min(95, Math.max(48, Math.floor((W * H) / 14500)));
-      stars = Array.from({ length: count }, (_, i) => ({
-        x: Math.random() * W,
-        y: Math.random() * H,
-        r: i % 5 === 0 ? 1.5 + Math.random() * 1.1 : 0.65 + Math.random() * 0.95,
-        gold: i % 3 === 0,
-        a: 0.25 + Math.random() * 0.6,
-        spd: 0.008 + Math.random() * 0.018,
-        ph: Math.random() * Math.PI * 2,
-        vy: -0.04 - Math.random() * 0.08
-      }));
-    };
-    resize();
-    window.addEventListener('resize', resize, { passive: true });
-
-    let frame = 0;
-    const draw = () => {
-      if (document.hidden) {
-        if (!reduced) requestAnimationFrame(draw);
-        return;
-      }
-      ctx.clearRect(0, 0, W, H);
-      frame++;
-      for (let i = 0; i < stars.length; i++) {
-        const s = stars[i];
-        s.ph += s.spd;
-        s.y += s.vy;
-        if (s.y < -4) { s.y = H + 4; s.x = Math.random() * W; }
-        const alpha = Math.max(0.08, s.a * (0.55 + 0.45 * Math.sin(s.ph)));
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fillStyle = s.gold ? `rgba(240, 200, 120, ${alpha.toFixed(3)})` : `rgba(236, 232, 248, ${alpha.toFixed(3)})`;
-        ctx.fill();
-        if (s.gold && s.r > 1.7) {
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, s.r * 3.1, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(232, 190, 108, ${(alpha * 0.14).toFixed(3)})`;
-          ctx.fill();
-        }
-      }
-
-      // Subtle occasional shooting star
-      if (!reduced && !shooter && frame % 420 === 0 && Math.random() < 0.7) {
-        shooter = {
-          x: W * (0.15 + Math.random() * 0.7),
-          y: H * (0.05 + Math.random() * 0.3),
-          vx: 5.5 + Math.random() * 3,
-          vy: 2.2 + Math.random() * 1.5,
-          life: 1
-        };
-      }
-      if (shooter) {
-        const g = ctx.createLinearGradient(shooter.x, shooter.y, shooter.x - shooter.vx * 14, shooter.y - shooter.vy * 14);
-        g.addColorStop(0, `rgba(248, 221, 160, ${(shooter.life * 0.85).toFixed(3)})`);
-        g.addColorStop(1, 'rgba(248, 221, 160, 0)');
-        ctx.strokeStyle = g;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(shooter.x, shooter.y);
-        ctx.lineTo(shooter.x - shooter.vx * 14, shooter.y - shooter.vy * 14);
-        ctx.stroke();
-        shooter.x += shooter.vx;
-        shooter.y += shooter.vy;
-        shooter.life -= 0.024;
-        if (shooter.life <= 0) shooter = null;
-      }
-
-      if (!reduced) requestAnimationFrame(draw);
-    };
-    draw();
-  }
-
   /* ---------- PWA Service Worker Registration ---------- */
   function registerSW() {
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
@@ -2789,7 +2700,6 @@
   }
 
   /* ---------- Boot ---------- */
-  initCosmicStarfield();
   initFormOptions();
   loadProfiles();
   bindEvents();
