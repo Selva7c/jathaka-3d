@@ -1,0 +1,1408 @@
+/* ==========================================================================
+   Jathaka 3D PWA — UI Controller, LocalStorage Profiles, 3D Views & PDF Booklet
+   (app.js)
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  const E = window.JEngine;
+  const M = window.JMatching;
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+  const STORAGE_KEY = 'jathaka3d_profiles_v1';
+
+  /* ---------- Bilingual / Style Helpers ---------- */
+  const L2 = (e, t, tag = 'div') => `<${tag} class="lE">${e}</${tag}><${tag} class="lT">${t}</${tag}>`;
+  const S2 = (e, t) => L2(e, t, 'span');
+  const both = (a, p) => `<span class="ta">${a}</span><span class="tp">${p}</span>`;
+  const badgeHtml = (st, en, ta) => {
+    const cls = st === 'good' || st === 'yes' ? 'b-good' : st === 'mixed' || st === 'mid' ? 'b-mixed' : 'b-care';
+    const dot = st === 'good' || st === 'yes' ? '🟢' : st === 'mixed' || st === 'mid' ? '🟡' : '🔴';
+    return `<span class="badge ${cls}">${dot} ${S2(en, ta)}</span>`;
+  };
+  const starStr = (v) => '★'.repeat(v) + '☆'.repeat(5 - v);
+
+  /* ---------- Application State ---------- */
+  let profiles = [];
+  let activeId = null;
+  let activeChart = null;
+  let activePeyarchi = null;
+  let currentTab = 'home';
+  let chartStyle = 0; // 0=South, 1=North
+  let chartVar = 0;   // 0=D1, 1=Chandra, 2=D9, 3=D10
+  let peyarchiSub = 'sani';
+  let predMode = 0;   // 0=Year, 1=Month, 2=Day
+  let selYear = new Date().getFullYear();
+  let selMonth = new Date().getMonth();
+  let selDay = new Date().getDate();
+  let dayLoc = null;  // { label, lat, lon, tz }
+  let selArea = 0;
+  let cmpIds = [];
+  let cmpPurpose = 'marriage';
+  let cmpMatchSys = 'both'; // 'south' | 'north' | 'both'
+  let lastCompareResult = null;
+
+  /* ---------- 14 Life Areas Data ---------- */
+  const AREAS = [
+    ['💍','Marriage','திருமணம்',[7,2,8,11],[5,4],'Committed partnership, spouse harmony and timing.','வாழ்க்கைத் துணை, உறவின் நிலைப்பு, திருமண நேரம்.','Be transparent about values and finances; avoid rushing promises.','குடும்பம், பணம், எதிர்பார்ப்பு பற்றி வெளிப்படையாகப் பேசுங்கள்.'],
+    ['❤️','Relationships','உறவுகள்',[5,7,11],[5,1],'Romance, close friendships and emotional warmth.','காதல், நெருங்கிய நட்பு, மக்களுடன் இணக்கம்.','Give consistent time and listen calmly before reacting.','நேரம் கொடுங்கள்; வாக்குவாதத்தை விட செவிசாயுங்கள்.'],
+    ['🏡','Family','குடும்பம்',[2,4],[1,4],'Home harmony, parents and shared family finances.','வீட்டு அமைதி, பெற்றோர் நலம், குடும்பப் பணம்.','Care for elders’ health and avoid harsh speech over money.','பெரியோரின் ஆரோக்கியம் கவனம்; பணம் பற்றி கடுமை வேண்டாம்.'],
+    ['👶','Children','குழந்தைகள்',[5,9],[4],'Children’s growth, creativity and family joy.','குழந்தைகள் வளர்ச்சி, படைப்பாற்றல், மகிழ்ச்சி.','Stay patient, supportive and keep a peaceful home atmosphere.','பொறுமையுடன் வழிகாட்டுங்கள்; அமைதியான வீட்டுச் சூழல் வையுங்கள்.'],
+    ['💼','Career','தொழில்',[10,6,2],[0,6,3],'Job growth, promotions, status and daily work.','வேலை, பதவி உயர்வு, அந்தஸ்து, அன்றாட பணி.','Keep skills current, document achievements and avoid angry exits.','திறமைகளை புதுப்பியுங்கள்; கோபத்தில் வேலையை விட வேண்டாம்.'],
+    ['🏪','Business','வணிகம்',[7,10,11,3],[3,6],'Entrepreneurship, partners, contracts and profits.','தொழில் தொடக்கம், கூட்டாளி, ஒப்பந்தம், லாபம்.','Test small first, keep written agreements and separate cashflows.','சிறிதாக தொடங்கி எழுத்து ஒப்பந்தத்துடன் பணத்தை நிர்வகிக்கவும்.'],
+    ['💰','Money','பணம்',[2,11,9],[4,5],'Income flow, savings, investments and gains.','வருமானம், சேமிப்பு, முதலீடு, லாபம்.','Maintain an emergency buffer and avoid get-rich-quick schemes.','அவசர நிதி வையுங்கள்; எளிதில் பணக்காரர் திட்டங்களைத் தவிர்க்கவும்.'],
+    ['🩺','Health','ஆரோக்கியம்',[1,6,8],[0,1,2],'Vitality, sleep, recovery and preventive care.','உடல்நலம், சக்தி, தூக்கம், தடுப்புப் பராமரிப்பு.','Keep regular check-ups and daily walking; consult doctors for symptoms.','வழக்கமான மருத்துவ பரிசோதனை, நடைப்பயிற்சி, சரியான தூக்கம் அவசியம்.'],
+    ['🎓','Education','கல்வி',[4,5,9],[3,4],'Studies, exams, certifications and higher learning.','படிப்பு, தேர்வு, சான்றிதழ், உயர்கல்வி.','Revise early with a steady timetable and avoid last-minute panic.','முன்கூட்டியே அட்டவணை போட்டு நிதானமாகப் படிக்கவும்.'],
+    ['🏠','Property','வீடு, சொத்து',[4,11],[2,5],'Home purchase, land, vehicles and comfort.','வீடு, நிலம், வாகனம் வாங்குதல், வசதி.','Verify legal title documents thoroughly and compare loan terms.','ஆவணங்களை சட்டப்படி சரிபார்த்து கடன்களை ஒப்பிடவும்.'],
+    ['✈️','Travel & Abroad','பயணம், வெளிநாடு',[3,9,12],[7],'Journeys, relocation, overseas study or work.','பயணம், வெளிநாட்டு படிப்பு, வேலை, இடமாற்றம்.','Double-check visas, insurance and travel backups well ahead.','ஆவணங்கள், காப்பீடு, பயண ஏற்பாடுகளை முன்கூட்டியே சரிபார்க்கவும்.'],
+    ['🕉️','Spirituality','ஆன்மீகம்',[9,12,5],[4,8],'Prayer, meditation, inner peace and dharma.','பிரார்த்தனை, தியானம், உள் அமைதி, தர்மம்.','Keep a simple daily habit; avoid fear-based rituals.','எளிய தினசரி வழிபாடு போதும்; பயமுறுத்தும் சடங்குகளைத் தவிர்க்கவும்.'],
+    ['🧠','Mind & Peace','மன அமைதி',[1,4,5],[1,3],'Emotional balance, sleep quality and clarity.','மனநிலை, மன அழுத்தம், தூக்கம், தெளிவு.','Protect sleep, reduce late-night screens and talk openly to loved ones.','தூக்கத்தைக் காப்பாற்றுங்கள்; மனதை நம்பிக்கையானவரிடம் பகிருங்கள்.'],
+    ['🍀','Luck & Support','அதிர்ஷ்டம்',[9,5,11],[4],'Timely breaks, mentors and supportive people.','நல்ல வாய்ப்புகள், பெரியோர் ஆதரவு, ஆசி.','Preparation meets opportunity — stay consistent and grateful.','தயாராக உழைப்பவருக்கே அதிர்ஷ்டம் கைகொடுக்கும்.']
+  ];
+
+  /* ---------- Profile Persistence (LocalStorage) ---------- */
+  function loadProfiles() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      profiles = raw ? JSON.parse(raw) : [];
+    } catch (_) { profiles = []; }
+    if (!Array.isArray(profiles)) profiles = [];
+  }
+
+  function saveProfiles() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles)); } catch (_) {}
+  }
+
+  function loadDemoFamily() {
+    const demos = [
+      { id: 'demo_1', name: 'Arun (Demo)', gender: 'male', dob: '1991-06-14', tob: '07:35', place: 'Sathyamangalam, Tamil Nadu', lat: 11.50, lon: 77.24, tz: 5.5, overrideLagna: '', overrideRasi: '', overrideNak: '' },
+      { id: 'demo_2', name: 'Divya (Demo)', gender: 'female', dob: '1993-11-22', tob: '10:15', place: 'Tiruppur, Tamil Nadu', lat: 11.11, lon: 77.34, tz: 5.5, overrideLagna: '', overrideRasi: '', overrideNak: '' },
+      { id: 'demo_3', name: 'Karthik (Partner)', gender: 'male', dob: '1988-02-09', tob: '18:20', place: 'Coimbatore, Tamil Nadu', lat: 11.00, lon: 76.96, tz: 5.5, overrideLagna: '', overrideRasi: '', overrideNak: '' }
+    ];
+    demos.forEach((d) => {
+      if (!profiles.some((p) => p.id === d.id)) profiles.push(d);
+    });
+    saveProfiles();
+    cmpIds = [demos[1].id, demos[0].id, demos[2].id]; // Bride first, Groom second
+    selectProfile(demos[0].id);
+  }
+
+  /* ---------- SVG Birth Chart Generators (South & North) ---------- */
+  const NP = ['200,0 300,100 200,200 100,100','0,0 200,0 100,100','0,0 100,100 0,200','0,200 100,100 200,200 100,300','0,200 100,300 0,400','0,400 100,300 200,400','200,200 100,300 200,400 300,300','200,400 300,300 400,400','400,400 300,300 400,200','400,200 300,100 200,200 300,300','400,200 300,100 400,0','400,0 300,100 200,0'];
+  const NC = [[200,95],[100,45],[45,100],[100,200],[45,300],[100,355],[200,305],[300,355],[355,300],[300,200],[355,100],[300,45]];
+  const SP = [[1,0],[2,0],[3,0],[3,1],[3,2],[3,3],[2,3],[1,3],[0,3],[0,2],[0,1],[0,0]];
+  const rowsOf = (it) => { const r = []; for (let i = 0; i < it.length; i += 2) r.push(it.slice(i, i + 2)); return r; };
+
+  function buildChartSvg(chart, style = 0, variant = 0) {
+    const v = variant === 1 ? 0 : variant;
+    const lag = variant === 1 ? chart.MS : E.vsig(v, chart.lag);
+    const ms = E.vsig(v, chart.L[1]);
+    const by = Array.from({ length: 12 }, () => []);
+    if (variant !== 1) by[lag].push(['Asc', 'as']);
+    chart.L.forEach((l, i) => by[E.vsig(v, l)].push([E.AB[i] + (chart.rt[i] ? '*' : ''), i > 6 ? 'nd' : '']));
+    const title = ['Rasi (D1)', 'Chandra', 'Navamsa (D9)', 'Dasamsa (D10)'][variant];
+
+    if (style === 1) {
+      const mh = (ms - lag + 12) % 12;
+      let s = `<svg class="jchart" viewBox="-4 -4 408 408" role="img" aria-label="North Indian ${title}"><polygon class="hl" points="${NP[0]}"/>${mh ? `<polygon class="hm" points="${NP[mh]}"/>` : ''}<rect class="ln" width="400" height="400"/><path class="ln" d="M200 0L400 200L200 400L0 200Z M0 0L400 400 M400 0L0 400"/>`;
+      NC.forEach((c, h) => {
+        const sn2 = (lag + h) % 12, ls = rowsOf(by[sn2]), y0 = c[1] - ls.length * 8;
+        s += `<text class="sn" x="${c[0]}" y="${y0}" text-anchor="middle">${sn2 + 1}</text>`;
+        ls.forEach((r, i) => {
+          s += `<text class="pl" x="${c[0]}" y="${y0 + 17 * (i + 1)}" text-anchor="middle">` + r.map((q, k) => `<tspan class="${q[1]}" dx="${k ? 8 : 0}">${q[0]}</tspan>`).join('') + '</text>';
+        });
+      });
+      return s + '</svg>';
+    }
+    let s = `<svg class="jchart" viewBox="-4 -4 408 408" role="img" aria-label="South Indian ${title}">`;
+    SP.forEach((p, i) => {
+      const x = p[0] * 100, y = p[1] * 100, ls = rowsOf(by[i]);
+      s += `<rect class="${i === lag ? 'hl' : i === ms ? 'hm' : 'ln'}" x="${x}" y="${y}" width="100" height="100"/><text class="sn" x="${x + 6}" y="${y + 15}">${E.S[i]}</text>`;
+      ls.forEach((r, j) => {
+        s += `<text class="pl" x="${x + 50}" y="${y + 56 - (ls.length - 1) * 11 + j * 22}" text-anchor="middle">` + r.map((q, k) => `<tspan class="${q[1]}" dx="${k ? 7 : 0}">${q[0]}</tspan>`).join('') + '</text>';
+      });
+    });
+    return s + `<text x="200" y="192" text-anchor="middle" fill="var(--gold)" font-size="20" font-family="Fraunces,serif" font-weight="700">${title}</text><text x="200" y="214" text-anchor="middle" fill="var(--mut)" font-size="11.5">${chart.name.slice(0, 22)}</text><text x="200" y="232" text-anchor="middle" fill="var(--mut)" font-size="10.5">Gold: Lagna · Violet: Moon</text></svg>`;
+  }
+
+  /* ---------- Profile Form & Place Search ---------- */
+  function initFormOptions() {
+    const signOpts = '<option value="">Auto</option>' + E.S.map((n, i) => `<option value="${i}">${n} · ${E.ST[i]}</option>`).join('');
+    $('#fOvL').innerHTML = signOpts;
+    $('#fOvR').innerHTML = signOpts;
+    $('#fOvN').innerHTML = '<option value="">Auto</option>' + E.NK.map((n, i) => `<option value="${i}">${n} · ${E.NKT[i]}</option>`).join('');
+  }
+
+  function applyPlaceObj(p, note = '') {
+    $('#fLat').value = Number(p.la).toFixed(4);
+    $('#fLon').value = Number(p.lo).toFixed(4);
+    $('#fTz').value = p.tz;
+    $('#placeStatus').textContent = `📍 ${E.lab(p)}: ${Number(p.la).toFixed(2)}°, ${Number(p.lo).toFixed(2)}°, UTC${p.tz >= 0 ? '+' : ''}${p.tz}${note}`;
+  }
+
+  function resolvePlaceInput() {
+    const q = $('#fPlace').value.trim();
+    if (!q) return false;
+    const c = E.parseCoord(q);
+    if (c) {
+      const tz = E.estimateTzFromCoords(c[0], c[1]);
+      applyPlaceObj({ n: 'Custom coordinates', g: '', la: c[0], lo: c[1], tz }, ' (UTC offset auto-estimated — verify if DST applied)');
+      $('#sgx').innerHTML = '';
+      return true;
+    }
+    const hit = E.findPlace(q);
+    if (hit) {
+      $('#fPlace').value = E.lab(hit);
+      applyPlaceObj(hit);
+      $('#sgx').innerHTML = '';
+      return true;
+    }
+    $('#placeStatus').textContent = 'Not in built-in list — pick your nearest town (~30 km changes Lagna by <1°) or paste Latitude, Longitude.';
+    return false;
+  }
+
+  function openForm(prof = null) {
+    $('#formPanel').classList.remove('hid');
+    $('#cancelFormBtn').classList.toggle('hid', profiles.length === 0);
+    $('#delProfBtn').classList.toggle('hid', !prof);
+    $('#formErr').textContent = '';
+    $('#sgx').innerHTML = '';
+    $('#placeStatus').textContent = '';
+    if (prof) {
+      $('#formTitle').innerHTML = S2('Edit Profile: ' + prof.name, 'திருத்து: ' + prof.name);
+      $('#fId').value = prof.id;
+      $('#fName').value = prof.name;
+      $('#fGender').value = prof.gender || 'male';
+      $('#fDob').value = prof.dob;
+      $('#fTob').value = prof.tob;
+      $('#fPlace').value = prof.place;
+      $('#fLat').value = prof.lat;
+      $('#fLon').value = prof.lon;
+      $('#fTz').value = prof.tz;
+      $('#fOvL').value = prof.overrideLagna ?? '';
+      $('#fOvR').value = prof.overrideRasi ?? '';
+      $('#fOvN').value = prof.overrideNak ?? '';
+    } else {
+      $('#formTitle').innerHTML = S2('Add Birth Details', 'புதிய ஜாதக விவரம்');
+      $('#birthForm').reset();
+      $('#fId').value = '';
+      $('#fTz').value = '5.5';
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderProfileStrip() {
+    if (!profiles.length) {
+      $('#profStrip').innerHTML = `<span class="mut" style="font-size:0.84rem">${S2('No profiles saved yet. Add yours below or click "Load Demo Family" to explore.', 'இன்னும் ஜாதகம் சேமிக்கவில்லை. கீழே உள்ளிடவும் அல்லது "மாதிரி குடும்பம்" பொத்தானை அழுத்தவும்.')}</span>`;
+      return;
+    }
+    $('#profStrip').innerHTML = profiles.map((p) => {
+      const ch = E.computeChart(p);
+      return `<button type="button" class="pchip${p.id === activeId ? ' on' : ''}" data-pid="${p.id}"><b>${p.name}</b><small>${E.S[ch.MS]} · ${E.NK[ch.nakIdx]}</small></button>`;
+    }).join('');
+  }
+
+  function selectProfile(id) {
+    const p = profiles.find((x) => x.id === id) || profiles[0];
+    if (!p) {
+      activeId = null; activeChart = null;
+      $('#appViews').classList.add('hid');
+      openForm(null);
+      renderProfileStrip();
+      return;
+    }
+    activeId = p.id;
+    activeChart = E.computeChart(p);
+    activePeyarchi = M.computePeyarchiBundle(activeChart, 2024, 2038);
+    dayLoc = { label: p.place, lat: Number(p.lat), lon: Number(p.lon), tz: Number(p.tz) };
+    if (!cmpIds.includes(activeId)) {
+      cmpIds = [activeId, ...cmpIds.filter((x) => profiles.some((pr) => pr.id === x))].slice(0, 4);
+    }
+    $('#formPanel').classList.add('hid');
+    $('#appViews').classList.remove('hid');
+    renderProfileStrip();
+    renderActiveHeader();
+    renderAllViews();
+  }
+
+  function renderActiveHeader() {
+    const c = activeChart;
+    $('#activeName').textContent = `${c.name} — ${E.S[c.LS]} Lagna · ${E.S[c.MS]} Rasi`;
+    $('#activeMeta').textContent = `${c.profile.dob} · ${c.profile.tob} · ${c.profile.place} · ${E.NK[c.nakIdx]} (${E.NKT[c.nakIdx]}) Pada ${c.pada}`;
+    if (c.overrides.length) {
+      $('#overrideWarn').classList.remove('hid');
+      $('#overrideWarn').textContent = `⚠️ Manual override active (${c.overrides.join(', ')})${c.dashaApprox ? ' — Moon set to midpoint, so Dasha dates are approximate.' : '.'}`;
+    } else {
+      $('#overrideWarn').classList.add('hid');
+    }
+  }
+
+  /* ========================================================================
+     TAB 1: HOME (Traffic-Light Dashboard + Year/Month/Day + 14 Life Areas)
+     ======================================================================== */
+  function renderHome() {
+    const c = activeChart, py = activePeyarchi;
+    const nowY = E.nowYear();
+    const dd = E.getDashaAt(c, nowY);
+    const curSani = py.sani.find((x) => x.status === 'now') || py.sani[0];
+    const curGuru = py.guru.find((x) => x.status === 'now') || py.guru[0];
+    const curRK = py.rahuKetu.find((x) => x.status === 'now') || py.rahuKetu[0];
+
+    const summaryCard = (icon, titleEn, titleTa, item, extraEn, extraTa) => `
+      <div class="subcard">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px">
+          <strong>${icon} ${S2(titleEn, titleTa)}</strong>
+          ${badgeHtml(item.info.st, item.info.st === 'good' ? 'Favourable' : item.info.st === 'mixed' ? 'Mixed' : 'Needs Care', item.info.st === 'good' ? 'சாதகம்' : item.info.st === 'mixed' ? 'கலப்பு' : 'கவனம்')}
+        </div>
+        <p style="font-weight:700;margin:0">${S2(item.info.t, item.info.tt)}</p>
+        <p class="mut" style="font-size:0.84rem">${S2(extraEn, extraTa)}</p>
+        ${L2(`<p style="font-size:0.88rem">${item.info.e}</p>`, `<p style="font-size:0.88rem">${item.info.ta}</p>`)}
+      </div>`;
+
+    $('#homeSummary').innerHTML = `
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap;margin-bottom:10px">
+        <h2>✨ ${S2('Your Cosmic Weather Right Now', 'இன்றைய முக்கிய கிரக நிலை')}</h2>
+        <span class="badge b-gold">⏳ ${E.OR[dd[0]]} – ${E.OR[dd[1]]} – ${E.OR[dd[2]]}</span>
+      </div>
+      <div class="subcard" style="margin-bottom:12px;background:var(--gold-soft)">
+        <strong>${S2('Current Life Chapter (Vimshottari Dasha)', 'நடக்கும் தசா – புக்தி')}</strong>
+        ${L2(
+          `<p><b>${E.OR[dd[0]]} Mahadasha</b> (ends ${E.ym(dd[6])}) · <b>${E.OR[dd[1]]} Antardasha</b> (${E.ym(dd[3])} – ${E.ym(dd[4])}). ${E.PKP[E.pi(dd[1])]} — mainly active around your ${E.ord(c.hs(E.pi(dd[1])))} house (${E.TH[c.hs(E.pi(dd[1])) - 1]}).</p>`,
+          `<p><b>${E.NMT[E.pi(dd[0])]} தசை</b> (முடிவு ${E.ym(dd[6])}) · <b>${E.NMT[E.pi(dd[1])]} புக்தி</b> (${E.ym(dd[3])} – ${E.ym(dd[4])}). உங்கள் ${c.hs(E.pi(dd[1]))}ஆம் வீடு (${E.THT[c.hs(E.pi(dd[1])) - 1]}) தொடர்பான பலன்கள் முன்னணியில் இருக்கும்.</p>`
+        )}
+      </div>
+      <div class="grid3">
+        ${summaryCard('⛓️', 'Sani / Sade Sati', 'சனி பெயர்ச்சி', curSani, `Saturn in ${E.S[curSani.sign]} (${E.ord(curSani.hMoon)} from Moon) until ${E.dtxt(curSani.b)}`, `சனி ${E.LOC[curSani.sign]} (${curSani.hMoon}ஆம் இடம்) · ${E.dtxt(curSani.b)} வரை`)}
+        ${summaryCard('🪔', 'Guru Peyarchi', 'குரு பெயர்ச்சி', curGuru, `Jupiter in ${E.S[curGuru.sign]} (${E.ord(curGuru.hMoon)} from Moon) until ${E.dtxt(curGuru.b)}`, `குரு ${E.LOC[curGuru.sign]} (${curGuru.hMoon}ஆம் இடம்) · ${E.dtxt(curGuru.b)} வரை`)}
+        ${summaryCard('🌑', 'Rahu–Ketu', 'ராகு–கேது பெயர்ச்சி', curRK, `Rahu in ${E.S[curRK.sign]} (${E.ord(curRK.hMoon)}) · Ketu in ${E.S[curRK.ketuSign]} (${E.ord(curRK.ketuHMoon)}) until ${E.dtxt(curRK.b)}`, `ராகு ${E.LOC[curRK.sign]} (${curRK.hMoon}) · கேது ${E.LOC[curRK.ketuSign]} (${curRK.ketuHMoon}) · ${E.dtxt(curRK.b)} வரை`)}
+      </div>`;
+
+    renderPredictions();
+    renderAreas();
+  }
+
+  function renderPredictions() {
+    const c = activeChart;
+    const baseY = new Date().getFullYear();
+    const yearOpts = Array.from({ length: 60 }, (_, i) => baseY - 5 + i)
+      .map((y) => `<option value="${y}"${y === selYear ? ' selected' : ''}>${y}</option>`).join('');
+    const monthOpts = E.MO.map((m, i) => `<option value="${i}"${i === selMonth ? ' selected' : ''}>${m} · ${E.MOT[i]}</option>`).join('');
+
+    let ctrl = `<label style="min-width:110px">Year<select id="pYearSel">${yearOpts}</select></label>`;
+    if (predMode >= 1) ctrl += `<label style="min-width:155px">Month<select id="pMonthSel">${monthOpts}</select></label>`;
+    if (predMode === 2) {
+      ctrl += `<label style="flex:1;min-width:200px">Timings Place<div class="row"><input id="dayLocIn" value="${dayLoc.label}" placeholder="Town or Lat, Lon"><button type="button" class="pill-btn active" id="setDayLocBtn">Set</button></div></label>`;
+    }
+    $('#predControls').innerHTML = ctrl;
+
+    $('#pYearSel').onchange = (e) => { selYear = +e.target.value; renderPredictions(); renderAreaDetail(); };
+    if ($('#pMonthSel')) $('#pMonthSel').onchange = (e) => { selMonth = +e.target.value; selDay = 1; renderPredictions(); renderAreaDetail(); };
+    if ($('#setDayLocBtn')) {
+      $('#setDayLocBtn').onclick = () => {
+        const q = $('#dayLocIn').value.trim();
+        if (!q) { dayLoc = { label: c.profile.place, lat: +c.profile.lat, lon: +c.profile.lon, tz: +c.profile.tz }; renderPredictions(); return; }
+        const co = E.parseCoord(q);
+        if (co) {
+          // FIXED TIMEZONE BUG: estimate local TZ for pasted coordinates
+          dayLoc = { label: q, lat: co[0], lon: co[1], tz: E.estimateTzFromCoords(co[0], co[1]) };
+          renderPredictions();
+          return;
+        }
+        const h = E.findPlace(q);
+        if (h) { dayLoc = { label: E.lab(h), lat: h.la, lon: h.lo, tz: h.tz }; renderPredictions(); }
+      };
+    }
+
+    if (predMode === 0) renderYearPred();
+    else if (predMode === 1) renderMonthPred();
+    else renderDayPred();
+  }
+
+  function renderYearPred() {
+    const c = activeChart, y = selYear;
+    const Mscores = [];
+    for (let m = 0; m < 12; m++) {
+      const t = y + (m + 0.5) / 12;
+      Mscores.push(E.metersFor(c, E.posAtYear(t), E.getDashaAt(c, t)));
+    }
+    const avg = E.MT.map((_, j) => Mscores.reduce((s, r) => s + r[j], 0) / 12);
+    const tot = Mscores.map((r) => r.reduce((s, v) => s + v, 0));
+    const srt = [...tot.keys()].sort((a, b) => tot[b] - tot[a]);
+    const best = srt.slice(0, 2).sort((a, b) => a - b);
+    const low = srt.slice(-2).sort((a, b) => a - b);
+    const ov = tot.reduce((a, b) => a + b, 0) / 72;
+    const ovSt = ov >= 3.5 ? 'good' : ov <= 2.7 ? 'care' : 'mixed';
+    const age = Math.floor(y - c.tb);
+
+    // Dasha segments in year
+    const segs = [];
+    const J0 = E.jd(y, 1, 1, 0), J1 = E.jd(y + 1, 1, 1, 0);
+    for (let J = J0; J < J1; J += 6) {
+      const t = E.jdToYear(J), d = E.getDashaAt(c, t), k = d.slice(0, 3).join(',');
+      if (!segs.length || segs[segs.length - 1].k !== k) segs.push({ k, d, t });
+    }
+
+    // Major sign changes in year via binary search
+    const evs = [];
+    [[6, 'Saturn', 'சனி'], [4, 'Jupiter', 'குரு'], [7, 'Rahu', 'ராகு']].forEach(([ix, en, ta]) => {
+      const tr = E.findSignTransits(ix, J0, J1, 3);
+      tr.slice(1).forEach((v) => {
+        evs.push([v.a, `${en} enters ${E.S[v.s]} (${E.ord(c.hm(v.s))} from Moon, ${E.ord(c.hl(v.s))} from Lagna)`, `${ta} ${E.DAT[v.s]} பெயர்ச்சி (ராசிக்கு ${c.hm(v.s)}ஆம் இடம்)`]);
+      });
+    });
+    evs.sort((a, b) => a[0] - b[0]);
+
+    $('#predBody').innerHTML = `
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap;margin-bottom:8px">
+        <h3 style="margin:0">${y} ${age >= 0 ? `(Age ${age}–${age + 1})` : ''}</h3>
+        ${badgeHtml(ovSt, ovSt === 'good' ? 'Supportive Year' : ovSt === 'mixed' ? 'Mixed Year' : 'Careful Year', ovSt === 'good' ? 'சாதகமான ஆண்டு' : ovSt === 'mixed' ? 'கலப்பு ஆண்டு' : 'கவனமான ஆண்டு')}
+      </div>
+      ${L2(
+        `<p>Best months: <b>${best.map((m) => E.MO[m]).join(', ')}</b>. Take extra care in: <b>${low.map((m) => E.MO[m]).join(', ')}</b>.</p>`,
+        `<p>சிறந்த மாதங்கள்: <b>${best.map((m) => E.MOT[m]).join(', ')}</b>. கவனம் தேவை: <b>${low.map((m) => E.MOT[m]).join(', ')}</b>.</p>`
+      )}
+      <div class="grid2" style="margin-top:10px">
+        <div class="subcard">
+          <strong>${S2('Life Areas Outlook', 'வாழ்க்கை துறை மதிப்பீடு')}</strong>
+          <div class="mt">${avg.map((v, j) => `<span>${E.AIC[j]} ${E.MT[j]}</span><u style="--v:${v.toFixed(1)}"></u>`).join('')}</div>
+        </div>
+        <div class="subcard">
+          <strong>${S2('Dasha Periods in ' + y, y + ' தசா புக்திகள்')}</strong>
+          <ul class="tl-list">${segs.slice(0, 6).map((s) => `<li><b>${E.ym(s.t)}</b>: ${E.OR[s.d[0]]} – ${E.OR[s.d[1]]} – ${E.OR[s.d[2]]}</li>`).join('')}</ul>
+        </div>
+      </div>
+      ${evs.length ? `<div class="subcard" style="margin-top:10px"><strong>${S2('Major Planetary Sign Changes in ' + y, y + ' முக்கிய பெயர்ச்சிகள்')}</strong><ul class="tl-list">${evs.map((e) => `<li><b>${E.dtxt(e[0])}</b>: ${S2(e[1], e[2])}</li>`).join('')}</ul></div>` : ''}`;
+  }
+
+  function renderMonthPred() {
+    const c = activeChart, t = selYear + (selMonth + 0.5) / 12;
+    const P = E.posAtYear(t), dd = E.getDashaAt(c, t);
+    const mt = E.metersFor(c, P, dd);
+    const sS = E.sg(P.sat), jS = E.sg(P.jup), rS = E.sg(P.rah), kS = E.sg(P.ket);
+    const sInfo = M.SANI_INFO[c.hm(sS) - 1], gInfo = M.GURU_INFO[c.hm(jS) - 1], rkInfo = M.RK_INFO[c.hm(rS) - 1];
+
+    $('#predBody').innerHTML = `
+      <h3 style="margin-top:0">${E.MO[selMonth]} ${selYear} · ${E.MOT[selMonth]} ${selYear}</h3>
+      <p class="mut">${E.OR[dd[0]]} Dasha · ${E.OR[dd[1]]} Antardasha · ${E.OR[dd[2]]} Pratyantar</p>
+      <div class="grid2" style="margin-top:10px">
+        <div class="subcard">
+          <strong>${S2('Monthly Area Meters', 'மாதாந்திர மதிப்பீடு')}</strong>
+          <div class="mt">${mt.map((v, j) => `<span>${E.AIC[j]} ${E.MT[j]}</span><u style="--v:${v}"></u>`).join('')}</div>
+        </div>
+        <div class="subcard">
+          <strong>${S2('Transits from Moon Sign', 'ராசியிலிருந்து கோச்சாரம்')}</strong>
+          <p>⛓️ <b>Saturn (${E.S[sS]}, ${E.ord(c.hm(sS))}):</b> ${S2(sInfo.t, sInfo.tt)}</p>
+          <p>🪔 <b>Jupiter (${E.S[jS]}, ${E.ord(c.hm(jS))}):</b> ${S2(gInfo.t, gInfo.tt)}</p>
+          <p>🌑 <b>Rahu/Ketu (${E.S[rS]}/${E.S[kS]}):</b> ${S2(rkInfo.t, rkInfo.tt)}</p>
+        </div>
+      </div>`;
+  }
+
+  function renderDayPred() {
+    const c = activeChart, y = selYear, m = selMonth;
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+    selDay = Math.max(1, Math.min(daysInMonth, selDay));
+    const d = selDay;
+    const wd = new Date(Date.UTC(y, m, d)).getUTCDay();
+    const st = E.sunTimes(y, m, d, dayLoc.lat, dayLoc.lon, dayLoc.tz);
+    const ds = E.dayScoresFor(c, y, m, d, dayLoc.lat, dayLoc.lon, dayLoc.tz);
+
+    // Month mini calendar
+    const firstWd = new Date(Date.UTC(y, m, 1)).getUTCDay();
+    let calHtml = '<div class="cal7">' + E.WD3.map((x) => `<b>${x}</b>`).join('');
+    for (let i = 0; i < firstWd; i++) calHtml += '<span></span>';
+    for (let i = 1; i <= daysInMonth; i++) {
+      const s = E.dayScoresFor(c, y, m, i, dayLoc.lat, dayLoc.lon, dayLoc.tz);
+      const ti = Math.floor(s.el / 12);
+      const mk = ti === 14 ? '🌕' : ti === 29 ? '🌑' : ti % 15 === 10 ? 'Ek' : '';
+      const tc = s.tone >= 4 ? 't-good' : s.tone <= 2 ? 't-care' : '';
+      calHtml += `<button type="button" data-day="${i}" class="${i === d ? 'on ' : ''}${tc}"><b>${i}</b><small>${mk || starStr(s.tone).slice(0, 1)}</small></button>`;
+    }
+    calHtml += '</div>';
+
+    if (!st) {
+      $('#predBody').innerHTML = calHtml + `<p class="mut">Sun does not rise/set normally at this latitude on this date.</p>`;
+      return;
+    }
+
+    const rJ = ds.J0 + st.rise / 1440;
+    const L = E.sky(rJ).L;
+    const dl = st.set - st.rise;
+    const nd = new Date(Date.UTC(y, m, d + 1));
+    const s2 = E.sunTimes(nd.getUTCFullYear(), nd.getUTCMonth(), nd.getUTCDate(), dayLoc.lat, dayLoc.lon, dayLoc.tz);
+    const nr = 1440 + (s2 ? s2.rise : st.rise);
+    const rng = (a, b) => E.fmtTimeMin(a) + ' – ' + E.fmtTimeMin(b);
+    const part = (p) => [st.rise + (p - 1) * dl / 8, st.rise + p * dl / 8];
+    const rk = part(E.RK[wd]), yg = part(E.YG[wd]), gk = part(E.GK[wd]);
+    const ab = [st.rise + 7 * dl / 15, st.rise + 8 * dl / 15], bm = [st.rise - 96, st.rise - 48];
+
+    const ti = Math.floor(E.mod(L[1] - L[0]) / 12);
+    const nk = Math.floor(L[1] / (360 / 27));
+    const yo = Math.floor(E.mod(L[0] + L[1]) / (360 / 27));
+    const kr = Math.floor(E.mod(L[1] - L[0]) / 6);
+    const tiNm = ti % 15 === 14 ? (ti === 14 ? 'Purnima' : 'Amavasya') : E.TN[ti % 15];
+    const tiTa = ti % 15 === 14 ? (ti === 14 ? 'பௌர்ணமி' : 'அமாவாசை') : E.TNT[ti % 15];
+    const krNm = kr === 0 ? 'Kimstughna' : kr >= 57 ? ['Shakuni', 'Chatushpada', 'Naga'][kr - 57] : E.KR[(kr - 1) % 7];
+
+    // 24 Horas
+    const horas = [];
+    for (let i = 0; i < 24; i++) {
+      const dl2 = dl / 12, nl = (nr - st.set) / 12;
+      const lord = E.HO[(E.HST[wd] + i) % 7];
+      const s = i < 12 ? st.rise + i * dl2 : st.set + (i - 12) * nl;
+      horas.push({ lord, s, e: s + (i < 12 ? dl2 : nl) });
+    }
+    const ov = (a, b, w) => Math.max(0, Math.min(b, w[1]) - Math.max(a, w[0])) / (b - a);
+    const badH = (h) => [rk, yg, gk].some((w) => ov(h.s, h.e, w) > 0.5);
+    const bestH = horas.filter((h) => E.GOODH.includes(h.lord) && !badH(h)).slice(0, 5);
+    const pc = (x) => ((x - st.rise) / (nr - st.rise) * 100).toFixed(2);
+    const seg = (a, b, col, ttl) => `<i style="left:${pc(a)}%;width:${((b - a) / (nr - st.rise) * 100).toFixed(2)}%;background:${col}" title="${ttl}"></i>`;
+
+    const toneSt = ds.tone >= 4 ? 'good' : ds.tone <= 2 ? 'care' : 'mixed';
+
+    $('#predBody').innerHTML = `
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap;margin-bottom:6px">
+        <h3 style="margin:0">${E.WDN[wd]}, ${d} ${E.MO[m]} ${y} (${dayLoc.label}, UTC${dayLoc.tz >= 0 ? '+' : ''}${dayLoc.tz})</h3>
+        ${badgeHtml(toneSt, starStr(ds.tone) + (toneSt === 'good' ? ' Good Day' : toneSt === 'mixed' ? ' Mixed Day' : ' Careful Day'), toneSt === 'good' ? 'நல்ல நாள்' : toneSt === 'mixed' ? 'கலப்பு நாள்' : 'கவன நாள்')}
+      </div>
+      <div class="grid2">
+        <div class="subcard">
+          <strong>${S2('Daily Panchang & Sunrise', 'தினசரி பஞ்சாங்கம்')}</strong>
+          <p>🌅 <b>Sunrise:</b> ${E.fmtTimeMin(st.rise)} · 🌇 <b>Sunset:</b> ${E.fmtTimeMin(st.set)}</p>
+          <p>🌙 <b>Tithi:</b> ${ti < 15 ? 'Shukla' : 'Krishna'} ${tiNm} (${tiTa})</p>
+          <p>⭐ <b>Nakshatra:</b> ${E.NK[nk]} (${E.NKT[nk]}) · <b>Yoga:</b> ${E.YN[yo]} · <b>Karana:</b> ${krNm}</p>
+          <p>🛡️ <b>Chandra Bala:</b> ${E.ord(ds.h)} from Moon (${ds.cb > 0 ? 'Favourable' : ds.h === 8 ? 'Chandrashtama — avoid new starts' : 'Routine'})</p>
+          <p>✨ <b>Tara Bala:</b> ${E.TARAE[ds.tb]} (${E.TARAT[ds.tb]}) — ${S2(E.TARAM[ds.tb][0], E.TARAM[ds.tb][1])}</p>
+        </div>
+        <div class="subcard">
+          <strong>${S2('Auspicious & Avoid Timings', 'நல்ல நேரம் & தவிர்க்க வேண்டியவை')}</strong>
+          <p>🔴 <b>Rahu Kalam:</b> ${rng(rk[0], rk[1])}</p>
+          <p>🟠 <b>Yamagandam:</b> ${rng(yg[0], yg[1])}</p>
+          <p>🟣 <b>Gulika:</b> ${rng(gk[0], gk[1])}</p>
+          <p>🟢 <b>Abhijit Muhurta:</b> ${rng(ab[0], ab[1])}${wd === 3 ? ' (avoid on Wed)' : ''}</p>
+          <p>🌅 <b>Brahma Muhurta:</b> ${rng(bm[0], bm[1])}</p>
+        </div>
+      </div>
+      <div class="subcard" style="margin-top:10px">
+        <strong>${S2('24-Hour Planetary Hora Timeline & Best Windows', 'ஹோரை கால அட்டவணை & சிறந்த நேரங்கள்')}</strong>
+        <div class="tl24">
+          <div class="r1">${horas.map((h) => seg(h.s, h.e, E.GOODH.includes(h.lord) ? 'var(--good)' : h.lord === 0 ? 'var(--gold)' : 'var(--care)', E.NM[h.lord] + ' hora ' + rng(h.s, h.e))).join('')}</div>
+          <div class="r2">${seg(rk[0], rk[1], '#c2333e', 'Rahu Kalam')}${seg(yg[0], yg[1], '#d98218', 'Yamagandam')}${seg(gk[0], gk[1], '#7b5cd6', 'Gulika')}${seg(ab[0], ab[1], '#16804b', 'Abhijit')}</div>
+          <div class="r3"><span>${E.fmtTimeMin(st.rise)}</span><span>${E.fmtTimeMin(st.set)}</span><span>${E.fmtTimeMin(nr)}</span></div>
+        </div>
+        <ul class="tl-list">${bestH.map((h) => `<li class="st-good"><b>${rng(h.s, h.e)}</b> — ${E.NM[h.lord]} Hora: ${S2(E.HGO[h.lord][0], E.HGO[h.lord][1])}</li>`).join('')}</ul>
+        <div class="row" style="margin-top:8px;flex-wrap:wrap">
+          <button type="button" class="pill-btn" id="dlIcsMonth">📆 ${S2('Download This Month (.ics)', 'இந்த மாதம் (.ics)')}</button>
+        </div>
+      </div>
+      <h4 style="margin:12px 0 4px">${S2('Tap Any Day in ' + E.MO[m] + ' ' + y, E.MOT[m] + ' ' + y + ' நாளைத் தேர்ந்தெடுக்கவும்')}</h4>
+      ${calHtml}`;
+
+    $$('#predBody button[data-day]').forEach((b) => {
+      b.onclick = () => { selDay = +b.dataset.day; renderDayPred(); renderAreaDetail(); };
+    });
+    if ($('#dlIcsMonth')) $('#dlIcsMonth').onclick = () => downloadMonthIcs(y, m);
+  }
+
+  function downloadMonthIcs(y, m) {
+    const c = activeChart, n = new Date(y, m + 1, 0).getDate();
+    const p2 = (x) => String(x).padStart(2, '0');
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Jathaka3D//PWA//EN', `X-WR-CALNAME:${c.name} Jathaka`];
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+    for (let d = 1; d <= n; d++) {
+      const s = E.dayScoresFor(c, y, m, d, dayLoc.lat, dayLoc.lon, dayLoc.tz);
+      const nx = new Date(Date.UTC(y, m, d + 1));
+      const a = `${y}${p2(m + 1)}${p2(d)}`, b = `${nx.getUTCFullYear()}${p2(nx.getUTCMonth() + 1)}${p2(nx.getUTCDate())}`;
+      lines.push('BEGIN:VEVENT', `UID:j3d-${a}-${c.id}@local`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${a}`, `DTEND;VALUE=DATE:${b}`,
+        `SUMMARY:${starStr(s.tone)} Jathaka Day`,
+        `DESCRIPTION:Moon in ${E.S[s.ms]} (${E.NK[s.nk]}). Chandra Bala house ${s.h}. Tara: ${E.TARAE[s.tb]}.`,
+        'END:VEVENT');
+    }
+    lines.push('END:VCALENDAR');
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `${c.name.replace(/[^a-z0-9]/gi, '_')}_${y}_${p2(m + 1)}.ics`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  /* ---------- 14 Life Areas ---------- */
+  function natalAreaScore(chart, houses, karakas) {
+    let sum = 0, wt = 0;
+    houses.forEach((h, i) => {
+      const w = i === 0 ? 2 : 1;
+      const L = E.RS[(chart.LS + h - 1) % 12];
+      const lh = chart.hs(L), dg = E.dignityOf(L, chart.L[L]);
+      const v = E.DV[dg[2]] + ([1, 4, 5, 7, 9, 10].includes(lh) ? 0.5 : ([6, 8, 12].includes(lh) && ![6, 8, 12].includes(h)) ? -0.5 : 0);
+      sum += v * w; wt += w;
+    });
+    karakas.forEach((p) => {
+      if (p < 7) {
+        const dg = E.dignityOf(p, chart.L[p]);
+        sum += (E.DV[dg[2]] - (chart.comb[p] ? 0.5 : 0)) * 1.5;
+        wt += 1.5;
+      }
+    });
+    return Math.max(1, Math.min(5, Math.round(3 + (sum / (wt || 1)) * 2)));
+  }
+
+  function renderAreas() {
+    const c = activeChart;
+    $('#areaCarousel').innerHTML = AREAS.map((a, i) => {
+      const ns = natalAreaScore(c, a[3], a[4]);
+      return `<button type="button" class="ac${i === selArea ? ' on' : ''}" data-ai="${i}"><i>${a[0]}</i><b>${a[1]}</b><span>${a[2]}</span><em>${starStr(ns)}</em></button>`;
+    }).join('');
+    $$('#areaCarousel .ac').forEach((b) => {
+      b.onclick = () => { selArea = +b.dataset.ai; renderAreas(); };
+    });
+    renderAreaDetail();
+  }
+
+  function renderAreaDetail() {
+    const c = activeChart, a = AREAS[selArea];
+    const t = predMode === 0 ? selYear + 0.5 : selYear + (selMonth + 0.5) / 12;
+    const P = E.posAtYear(t), dd = E.getDashaAt(c, t);
+    const ns = natalAreaScore(c, a[3], a[4]);
+    const hj = c.hl(E.sg(P.jup)), js = [hj, (hj + 3) % 12 + 1, (hj + 5) % 12 + 1, (hj + 7) % 12 + 1];
+    const hsSat = c.hl(E.sg(P.sat));
+    let ps = 3;
+    if (a[3].some((h) => js.includes(h))) ps += 1;
+    if (a[3].includes(hsSat)) ps -= 1;
+    const adP = E.pi(dd[1]);
+    if (a[3].includes(c.hs(adP)) || (adP < 7 && c.lordsOf(adP).some((h) => a[3].includes(h)))) ps += 1;
+    ps = Math.max(1, Math.min(5, ps));
+    const st = ps >= 4 ? 'good' : ps <= 2 ? 'care' : 'mixed';
+
+    $('#areaDetail').innerHTML = `
+      <div class="subcard">
+        <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+          <h3 style="margin:0">${a[0]} ${S2(a[1], a[2])}</h3>
+          ${badgeHtml(st, `Period ${starStr(ps)}`, `இந்த காலம் ${starStr(ps)}`)}
+        </div>
+        ${L2(`<p>${a[5]}</p><p><b>Natal Promise:</b> ${starStr(ns)} (Key houses: ${a[3].map(E.ord).join(', ')}; Karakas: ${a[4].map((p) => E.NM[p]).join(', ')}).</p><p><b>Practical Advice:</b> ${a[7]}</p>`,
+             `<p>${a[6]}</p><p><b>பிறப்பு பலம்:</b> ${starStr(ns)} (முக்கிய வீடுகள்: ${a[3].map(E.ordT).join(', ')}; காரகர்: ${a[4].map((p) => E.NMT[p]).join(', ')}).</p><p><b>நடைமுறை ஆலோசனை:</b> ${a[8]}</p>`)}
+      </div>`;
+  }
+
+  /* ========================================================================
+     TAB 2: CHART (SVG South/North, D1/Chandra/D9/D10, Panchang, Table, Yogas)
+     ======================================================================== */
+  function renderChartTab() {
+    const c = activeChart;
+    const vNames = ['Rasi (D1) — Birth Chart', 'Chandra Lagna — Moon Chart', 'Navamsa (D9) — Marriage & Dharma', 'Dasamsa (D10) — Career & Status'];
+    $('#chartHeading').textContent = (chartStyle ? 'North Indian · ' : 'South Indian · ') + vNames[chartVar];
+    $('#chartSvgBox').innerHTML = buildChartSvg(c, chartStyle, chartVar);
+    $('#chartLegend').textContent = '* = Retrograde (வக்ரம்) · Gold = Lagna · Violet = Moon Rasi';
+
+    // Planet chips
+    $('#planetChips').innerHTML = `<button type="button" class="cp on" data-pi="-1"><small>Lagna</small><b>${E.S[c.LS]} ${E.fmtDeg(c.lag)}</b></button>` +
+      c.L.map((l, i) => `<button type="button" class="cp" data-pi="${i}"><small>${E.NM[i]} · ${E.NMT[i]}</small><b>${E.S[E.sg(l)]} ${E.fmtDeg(l)}${c.rt[i] ? '*' : ''}</b></button>`).join('');
+    $$('#planetChips .cp').forEach((b) => {
+      b.onclick = () => {
+        $$('#planetChips .cp').forEach((x) => x.classList.toggle('on', x === b));
+        renderPlanetExplain(+b.dataset.pi);
+      };
+    });
+    renderPlanetExplain(-1);
+
+    // Real-Sunrise Birth Panchang
+    const p = c.panchang;
+    $('#panchangChips').innerHTML = [
+      ['Vara (Weekday)', `${E.VR[p.varaIdx][0]} · ${E.VR[p.varaIdx][2]}`, `${E.VR[p.varaIdx][1]} · Sunrise ${p.sunriseText}${p.beforeSunrise ? ' (born before sunrise → previous Vedic day)' : ''}`],
+      ['Tithi', `${p.pakshaEn} ${p.tithiName}`, `${p.pakshaTa} ${p.tithiTa}`],
+      ['Nakshatra', `${p.nakName} · ${p.nakTa}`, `Pada ${c.pada} · Lord ${p.nakLord}`],
+      ['Yoga', p.yogaName, 'Sun + Moon longitude'],
+      ['Karana', p.karanaName, 'Half Tithi']
+    ].map(([k, v, s]) => `<div class="cp"><small>${k}</small><b>${v}</b><small>${s}</small></div>`).join('');
+
+    // Planet table
+    $('#planetTable').innerHTML = `<thead><tr><th>Graha</th><th>Sign &amp; House</th><th>Degree</th><th>Nakshatra, Pada</th><th>Dignity</th><th>Flags</th><th>Rules</th></tr></thead><tbody>` +
+      c.L.map((l, i) => {
+        const u = 360 / 27, nk = Math.floor(l / u), pd = Math.floor((l - nk * u) / (u / 4)) + 1;
+        const dg = E.dignityOf(i, l), lr = i < 7 ? c.lordsOf(i) : [];
+        const fl = [c.rt[i] ? 'Retrograde' : '', c.comb[i] ? 'Combust' : ''].filter(Boolean).join(', ') || '—';
+        return `<tr><td><b>${E.PICO[i]} ${E.NM[i]}</b> · ${E.NMT[i]}</td><td>${E.S[E.sg(l)]}, House ${c.hs(i)}</td><td>${E.fmtDeg(l)}</td><td>${E.NK[nk]} (${pd})</td><td>${dg[0]} · ${dg[1]}</td><td>${fl}</td><td>${lr.length ? lr.map(E.ord).join(', ') : '—'}</td></tr>`;
+      }).join('') + '</tbody>';
+
+    // Yogas & Doshas
+    $('#yogasGrid').innerHTML = c.yogas.length
+      ? c.yogas.map(([k, why]) => `<div class="subcard"><h3 style="margin:0 0 4px">✨ ${S2(E.YT[k][0], E.YT[k][1])}</h3><p class="mut" style="font-size:0.84rem">${why}</p>${L2(`<p>${E.YT[k][2]}</p>`, `<p>${E.YT[k][3]}</p>`)}</div>`).join('')
+      : `<div class="subcard"><p>No major classical Yogas matched the standard checklist; subtle planetary yogas may still exist.</p></div>`;
+  }
+
+  function renderPlanetExplain(idx) {
+    const c = activeChart;
+    if (idx < 0) {
+      const nk = Math.floor(c.lag / (360 / 27));
+      $('#planetExplain').innerHTML = `
+        <h3 style="margin:0 0 4px">🌅 Lagna: ${E.S[c.LS]} ${E.fmtDeg(c.lag)} (${E.ST[c.LS]})</h3>
+        <p>${both(`Rising sign in ${E.NK[nk]} (Lord ${E.OR[nk % 9]}). Ruled by ${E.NM[E.RS[c.LS]]}. Sets House 1.`, `Your core personality, physical vitality and starting point of all 12 houses.`)}</p>
+        ${L2('', `<p>லக்னம்: ${E.ST[c.LS]}, ${E.NKT[nk]} நட்சத்திரம், அதிபதி ${E.NMT[E.RS[c.LS]]}.</p>`)}`;
+      return;
+    }
+    const l = c.L[idx], h = c.hs(idx), s = E.sg(l), u = 360 / 27;
+    const nk = Math.floor(l / u), pd = Math.floor((l - nk * u) / (u / 4)) + 1;
+    const dg = E.dignityOf(idx, l), lr = idx < 7 ? c.lordsOf(idx) : [];
+    const px = E.PX[idx];
+    $('#planetExplain').innerHTML = `
+      <h3 style="margin:0 0 4px">${E.PICO[idx]} ${E.NM[idx]} (${E.NMT[idx]}) in ${E.S[s]} ${E.fmtDeg(l)}</h3>
+      <p>${both(`House ${h} (${E.TH[h - 1]}). ${idx < 7 ? `Rules ${lr.map(E.ord).join(' & ')} house. Dignity: ${dg[0]}.` : 'Shadow node.'} Nakshatra ${E.NK[nk]} Pada ${pd}.`, `${E.PKP[idx]}. Active around ${E.TH[h - 1]}.`)}</p>
+      ${L2(`<p class="mut"><b>Precaution:</b> ${px.pre[0]}</p>`, `<p>${E.NMT[idx]} ${E.LOC[s]}, ${h}ஆம் வீடு (${dg[1]}), ${E.NKT[nk]} பாதம் ${pd}. <b>கவனம்:</b> ${px.pre[1]}</p>`)}`;
+  }
+
+  /* ========================================================================
+     TAB 3: PEYARCHI (Sade Sati/Sani, Guru, Rahu-Ketu — Past to 2038)
+     ======================================================================== */
+  function renderRemedyDrawer(planetIdx) {
+    const p = E.PX[planetIdx];
+    return `<details class="drawer">
+      <summary>🛕 ${S2(`Remedies, Precautions & Temples for ${E.NM[planetIdx]}`, `${E.NMT[planetIdx]} பரிகாரம், முன்னெச்சரிக்கை & கோயில்கள்`)}</summary>
+      ${L2(
+        `<p><b>Precaution:</b> ${p.pre[0]}</p><p><b>Mantra:</b> ${p.mt.split(' · ')[0]} · <b>Day &amp; Deity:</b> ${p.dy[0]}</p><p><b>Give / Practice:</b> ${p.dn[0]}; ${p.pr[0]}.</p><p><b>South Temples:</b> ${p.tS.map((x) => x[0]).join('; ')}<br><b>North Temples:</b> ${p.tN.map((x) => x[0]).join('; ')}</p><p class="mut" style="font-size:0.8rem">${E.DISC[0]}</p>`,
+        `<p><b>முன்னெச்சரிக்கை:</b> ${p.pre[1]}</p><p><b>மந்திரம்:</b> ${p.mt.split(' · ')[1] || p.mt} · <b>நாள்/தெய்வம்:</b> ${p.dy[1]}</p><p><b>தானம்/பழக்கம்:</b> ${p.dn[1]}; ${p.pr[1]}.</p><p><b>தென்னிந்திய கோயில்கள்:</b> ${p.tS.map((x) => x[1]).join('; ')}<br><b>வட இந்தியா:</b> ${p.tN.map((x) => x[1]).join('; ')}</p><p class="mut" style="font-size:0.8rem">${E.DISC[1]}</p>`
+      )}
+    </details>`;
+  }
+
+  function renderPeyarchiTab() {
+    const c = activeChart, py = activePeyarchi;
+    const nowJ = E.yearToJd(E.nowYear());
+    const ageTxt = (J) => {
+      const a = E.jdToYear(J) - c.tb;
+      if (a < 0) return 'before birth';
+      const y = Math.floor(a), mo = Math.floor((a - y) * 12);
+      return `${y}y ${mo}m`;
+    };
+
+    if (peyarchiSub === 'sani') {
+      const cur = py.sani.find((x) => x.status === 'now') || py.sani[0];
+      const barSegs = py.sadeSati.map((cy) => cy.iv.map((x) => {
+        const a = Math.max(0, E.jdToYear(x.a) - c.tb), b = E.jdToYear(x.b) - c.tb;
+        return `<i class="ph${x.p}" style="left:${a}%;width:${Math.max(0.5, b - a)}%" title="Phase ${x.p}: ${E.dtxt(x.a)} – ${E.dtxt(x.b)}"></i>`;
+      }).join('')).join('');
+      const na = Math.max(0, Math.min(100, E.jdToYear(nowJ) - c.tb));
+
+      const ssCards = py.sadeSati.map((cy, idx) => {
+        const lbl = ['Cycle 1 · Mangu Sani (மங்கு சனி)', 'Cycle 2 · Pongu Sani (பொங்கு சனி)', 'Cycle 3 · Maranam Sani (மரண சனி)', 'Cycle 4'][Math.min(idx, 3)];
+        const st = nowJ < cy.a ? 'Future' : nowJ > cy.b ? 'Past' : 'Running Now';
+        return `<div class="subcard${st === 'Running Now' ? ' now' : ''}">
+          <div class="row" style="justify-content:space-between"><strong>${lbl}</strong><span class="badge ${st === 'Running Now' ? 'b-care' : 'b-info'}">${st}</span></div>
+          <p class="mut">${E.dtxt(cy.a)} (${ageTxt(cy.a)}) → ${E.dtxt(cy.b)} (${ageTxt(cy.b)})</p>
+          <ul class="tl-list">${cy.phases.map((ph) => {
+            const pNames = ['Phase 1: Viraya Sani (12th)', 'Phase 2: Janma Sani (1st)', 'Phase 3: Paadha Sani (2nd)'];
+            const pSign = (c.MS + (ph.p === 1 ? 11 : ph.p === 2 ? 0 : 1)) % 12;
+            const hasDip = ph.sa - ph.fa > 25;
+            return `<li class="st-care"><b>${pNames[ph.p - 1]} — ${E.S[pSign]} (${E.ST[pSign]})</b><br>${E.dtxt(ph.fa)} → ${E.dtxt(ph.eb)}${hasDip ? ` <span class="badge b-mixed">↩ Retrograde re-entry: ${E.dtxt(ph.sa)}</span>` : ''}</li>`;
+          }).join('')}</ul>
+        </div>`;
+      }).join('');
+
+      $('#peyarchiContent').innerHTML = `
+        <div class="subcard now" style="margin-bottom:12px">
+          <div class="row" style="justify-content:space-between">
+            <h3 style="margin:0">⛓️ ${S2('Current Saturn Status', 'தற்போதைய சனி நிலை')}</h3>
+            ${badgeHtml(cur.info.st, cur.info.t, cur.info.tt)}
+          </div>
+          ${L2(`<p>Saturn is in <b>${E.S[cur.sign]}</b> (${E.ord(cur.hMoon)} from your Moon ${E.S[c.MS]}) until <b>${E.dtxt(cur.b)}</b>. ${cur.info.e}</p>`,
+               `<p>சனி <b>${E.LOC[cur.sign]}</b> (உங்கள் ${E.ST[c.MS]} ராசிக்கு ${cur.hMoon}ஆம் இடம்) <b>${E.dtxt(cur.b)}</b> வரை. ${cur.info.ta}</p>`)}
+        </div>
+        <h3>${S2('Sade Sati (Ezharai Sani) Life Timeline (Age 0–100)', 'ஏழரை சனி வாழ்க்கை கால வரிசை (வயது 0–100)')}</h3>
+        <div class="sb">${barSegs}<u style="left:${na}%"></u></div>
+        <div class="sk"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div>
+        <div class="grid2" style="margin:10px 0">${ssCards}</div>
+        <h3>${S2('Sani Peyarchi Timeline (2024–2038)', 'சனி பெயர்ச்சி அட்டவணை (2024–2038)')}</h3>
+        <ul class="tl-list">${py.sani.map((v) => `<li class="st-${v.info.st}${v.status === 'now' ? ' now' : ''}">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+            <b>${E.dtxt(v.a)} → ${E.dtxt(v.b)} · ${E.S[v.sign]} (${E.ST[v.sign]})</b>
+            <span>${v.retroDip ? '<span class="badge b-mixed">↩ Retrograde Dip</span> ' : ''}${badgeHtml(v.info.st, E.ord(v.hMoon) + ' from Moon', v.hMoon + 'ஆம் இடம்')}</span>
+          </div>
+          ${L2(`<p class="mut">${v.info.t}: ${v.info.e}</p>`, `<p class="mut">${v.info.tt}: ${v.info.ta}</p>`)}
+        </li>`).join('')}</ul>
+        ${renderRemedyDrawer(6)}`;
+    } else if (peyarchiSub === 'guru') {
+      const cur = py.guru.find((x) => x.status === 'now') || py.guru[0];
+      $('#peyarchiContent').innerHTML = `
+        <div class="subcard now" style="margin-bottom:12px">
+          <div class="row" style="justify-content:space-between">
+            <h3 style="margin:0">🪔 ${S2('Current Guru Peyarchi', 'தற்போதைய குரு பெயர்ச்சி')}</h3>
+            ${badgeHtml(cur.info.st, cur.info.t, cur.info.tt)}
+          </div>
+          ${L2(`<p>Jupiter is in <b>${E.S[cur.sign]}</b> (${E.ord(cur.hMoon)} from Moon ${E.S[c.MS]}) until <b>${E.dtxt(cur.b)}</b>. Guru’s auspicious 5th, 7th &amp; 9th aspects bless your <b>${cur.aspects.map(E.ord).join(', ')}</b> houses from Moon.</p><p>${cur.info.e}</p>`,
+               `<p>குரு <b>${E.LOC[cur.sign]}</b> (${E.ST[c.MS]} ராசிக்கு ${cur.hMoon}ஆம் இடம்) <b>${E.dtxt(cur.b)}</b> வரை. குரு பார்வை உங்கள் <b>${cur.aspects.map(E.ordT).join(', ')}</b> வீடுகளுக்கு அருள் தரும்.</p><p>${cur.info.ta}</p>`)}
+        </div>
+        <h3>${S2('Guru Peyarchi Timeline (2024–2038, with Retrograde Dips)', 'குரு பெயர்ச்சி அட்டவணை (2024–2038, வக்ர நகர்வுகளுடன்)')}</h3>
+        <ul class="tl-list">${py.guru.map((v) => `<li class="st-${v.info.st}${v.status === 'now' ? ' now' : ''}">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+            <b>${E.dtxt(v.a)} → ${E.dtxt(v.b)} · ${E.S[v.sign]} (${E.ST[v.sign]})</b>
+            <span>${v.retroDip ? '<span class="badge b-mixed">↩ Retrograde Dip</span> ' : ''}${badgeHtml(v.info.st, E.ord(v.hMoon) + ' from Moon', v.hMoon + 'ஆம் இடம்')}</span>
+          </div>
+          ${L2(`<p class="mut">${v.info.t} · Aspects ${v.aspects.map(E.ord).join(', ')} from Moon. ${v.info.e}</p>`,
+               `<p class="mut">${v.info.tt} · பார்வை: ${v.aspects.map(E.ordT).join(', ')} வீடுகள். ${v.info.ta}</p>`)}
+        </li>`).join('')}</ul>
+        ${renderRemedyDrawer(4)}`;
+    } else {
+      const cur = py.rahuKetu.find((x) => x.status === 'now') || py.rahuKetu[0];
+      $('#peyarchiContent').innerHTML = `
+        <div class="subcard now" style="margin-bottom:12px">
+          <div class="row" style="justify-content:space-between">
+            <h3 style="margin:0">🌑 ${S2('Current Rahu–Ketu Peyarchi', 'தற்போதைய ராகு–கேது பெயர்ச்சி')}</h3>
+            ${badgeHtml(cur.info.st, cur.info.t, cur.info.tt)}
+          </div>
+          ${L2(`<p>Rahu is in <b>${E.S[cur.sign]}</b> (${E.ord(cur.hMoon)} from Moon) and Ketu in <b>${E.S[cur.ketuSign]}</b> (${E.ord(cur.ketuHMoon)} from Moon) until <b>${E.dtxt(cur.b)}</b> (Mean Node, Lahiri).</p><p>${cur.info.e}</p>`,
+               `<p>ராகு <b>${E.LOC[cur.sign]}</b> (${cur.hMoon}ஆம் இடம்) மற்றும் கேது <b>${E.LOC[cur.ketuSign]}</b> (${cur.ketuHMoon}ஆம் இடம்) <b>${E.dtxt(cur.b)}</b> வரை.</p><p>${cur.info.ta}</p>`)}
+        </div>
+        <h3>${S2('Rahu–Ketu Peyarchi Timeline (2024–2038)', 'ராகு–கேது பெயர்ச்சி அட்டவணை (2024–2038)')}</h3>
+        <ul class="tl-list">${py.rahuKetu.map((v) => `<li class="st-${v.info.st}${v.status === 'now' ? ' now' : ''}">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+            <b>${E.dtxt(v.a)} → ${E.dtxt(v.b)} · Rahu ${E.S[v.sign]} / Ketu ${E.S[v.ketuSign]}</b>
+            ${badgeHtml(v.info.st, `Ra ${E.ord(v.hMoon)} · Ke ${E.ord(v.ketuHMoon)}`, `ராகு ${v.hMoon} · கேது ${v.ketuHMoon}`)}
+          </div>
+          ${L2(`<p class="mut">${v.info.t}: ${v.info.e}</p>`, `<p class="mut">${v.info.tt}: ${v.info.ta}</p>`)}
+        </li>`).join('')}</ul>
+        ${renderRemedyDrawer(7)}
+        ${renderRemedyDrawer(8)}`;
+    }
+  }
+
+  /* ========================================================================
+     TAB 4: COMPARE (2 to 4 Charts — Marriage, Business, Family)
+     ======================================================================== */
+  function renderCompareTab() {
+    // Keep only valid IDs
+    cmpIds = cmpIds.filter((id) => profiles.some((p) => p.id === id));
+    if (cmpIds.length < 2 && profiles.length >= 2) {
+      cmpIds = profiles.slice(0, 2).map((p) => p.id);
+    }
+
+    $('#cmpPicks').innerHTML = profiles.map((p) => {
+      const idx = cmpIds.indexOf(p.id);
+      const roleTag = cmpPurpose === 'marriage' && idx === 0 ? ' (1st · Bride)' : cmpPurpose === 'marriage' && idx === 1 ? ' (2nd · Groom)' : idx >= 0 ? ` (#${idx + 1})` : '';
+      return `<button type="button" class="cmp-pick${idx >= 0 ? ' on' : ''}" data-cid="${p.id}">${idx >= 0 ? '✓' : '+'} ${p.name}${roleTag}</button>`;
+    }).join('');
+
+    $$('#cmpPicks .cmp-pick').forEach((b) => {
+      b.onclick = () => {
+        const id = b.dataset.cid;
+        if (cmpIds.includes(id)) {
+          if (cmpIds.length > 1) cmpIds = cmpIds.filter((x) => x !== id);
+        } else if (cmpIds.length < 4) {
+          cmpIds.push(id);
+        }
+        renderCompareTab();
+      };
+    });
+
+    if (cmpIds.length < 2) {
+      lastCompareResult = null;
+      $('#cmpResults').innerHTML = `<section class="glass"><p>${S2('Please add and select at least 2 profiles to run Comparison (you can click "Load Demo Family" above to test immediately).', 'ஒப்பீடு பார்க்க குறைந்தது 2 ஜாதகங்களைச் சேர்த்துத் தேர்ந்தெடுக்கவும்.')}</p></section>`;
+      return;
+    }
+
+    const charts = cmpIds.map((id) => E.computeChart(profiles.find((p) => p.id === id)));
+    const res = M.compareCharts(charts, cmpPurpose);
+    lastCompareResult = res;
+
+    let html = '';
+
+    // 1. Marriage Detailed Section (10-Porutham + 36-Guna + Sevvaai + Dasha Sandhi)
+    if (res.marriage) {
+      const m = res.marriage;
+      html += `
+        <section class="glass">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+            <div>
+              <h2 style="margin:0">💍 ${m.bride.name} &amp; ${m.groom.name}</h2>
+              <p class="mut">${E.S[m.bride.MS]} (${E.NK[m.bride.nakIdx]}) × ${E.S[m.groom.MS]} (${E.NK[m.groom.nakIdx]})</p>
+            </div>
+            ${badgeHtml(m.badge, m.overallEn, m.overallTa)}
+          </div>
+
+          <div class="grid2" style="margin-bottom:12px">
+            <div class="subcard" style="text-align:center">
+              <strong>${S2('South Indian 10-Porutham', 'தென்னிந்திய தச பொருத்தம்')}</strong>
+              <div style="font:700 2rem Fraunces,serif;color:var(--gold)">${m.southScore} / 10</div>
+              <small class="mut">Rajju &amp; Vedha checked strictly</small>
+            </div>
+            <div class="subcard" style="text-align:center">
+              <strong>${S2('North Indian Ashtakoota', 'வட இந்திய 36 குண பொருத்தம்')}</strong>
+              <div style="font:700 2rem Fraunces,serif;color:var(--acc)">${m.northTotal} / 36</div>
+              <small class="mut">${m.northTotal >= 24 ? 'Very Good (24+)' : m.northTotal >= 18 ? 'Acceptable (18+)' : 'Below 18 — Review'}</small>
+            </div>
+          </div>
+
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;margin-bottom:8px">
+            <strong>${S2('Matching System View', 'பொருத்த முறை')}</strong>
+            <div class="seg" id="matchSysSeg">
+              <button type="button" data-ms="south" class="${cmpMatchSys === 'south' ? 'on' : ''}">South 10-Porutham</button>
+              <button type="button" data-ms="north" class="${cmpMatchSys === 'north' ? 'on' : ''}">North 36-Guna</button>
+              <button type="button" data-ms="both" class="${cmpMatchSys === 'both' ? 'on' : ''}">Both</button>
+            </div>
+          </div>
+
+          ${cmpMatchSys !== 'north' ? `
+            <h3>${S2('South Indian 10-Porutham (Dasa Porutham)', 'தச பொருத்தம் (10 பொருத்தங்கள்)')}</h3>
+            <div class="tbl-wrap"><table class="jt">
+              <thead><tr><th>Porutham</th><th>Status</th><th>Details</th></tr></thead>
+              <tbody>${m.poruthams.map((p) => `<tr><td><b>${p.en}</b><br><small class="mut">${p.ta}</small></td><td>${badgeHtml(p.st, p.st === 'yes' ? 'Match' : p.st === 'mid' ? 'Moderate' : 'No Match', p.st === 'yes' ? 'உண்டு' : p.st === 'mid' ? 'மத்திமம்' : 'இல்லை')}</td><td>${S2(p.detailEn, p.detailTa)}</td></tr>`).join('')}</tbody>
+            </table></div>` : ''}
+
+          ${cmpMatchSys !== 'south' ? `
+            <h3>${S2('North Indian Ashtakoota (36 Gunas)', 'அஷ்டகூட பொருத்தம் (36 குணங்கள்)')}</h3>
+            <div class="tbl-wrap"><table class="jt">
+              <thead><tr><th>Koota</th><th>Score</th><th>Notes</th></tr></thead>
+              <tbody>${m.ashtakoota.map((k) => `<tr><td><b>${k.en}</b> (${k.ta})</td><td><b>${k.pts} / ${k.max}</b></td><td>${k.note}</td></tr>`).join('')}</tbody>
+            </table></div>` : ''}
+
+          <div class="grid2" style="margin-top:12px">
+            <div class="subcard">
+              <div class="row" style="justify-content:space-between"><strong>🔥 ${S2('Sevvaai / Mangal Dosham', 'செவ்வாய் தோஷ ஒப்பீடு')}</strong>${badgeHtml(m.sevOk ? 'good' : 'care', m.sevOk ? 'Balanced' : 'Check', m.sevOk ? 'சமநிலை' : 'கவனம்')}</div>
+              <p><b>${m.bride.name}:</b> ${m.sevB.level} (${m.sevB.levelTa}) — Lag:${m.sevB.fromLag}, Mo:${m.sevB.fromMoon}, Ve:${m.sevB.fromVen}</p>
+              <p><b>${m.groom.name}:</b> ${m.sevG.level} (${m.sevG.levelTa}) — Lag:${m.sevG.fromLag}, Mo:${m.sevG.fromMoon}, Ve:${m.sevG.fromVen}</p>
+              ${L2(`<p class="mut">${m.sevVerdictEn}</p>`, `<p class="mut">${m.sevVerdictTa}</p>`)}
+            </div>
+            <div class="subcard">
+              <div class="row" style="justify-content:space-between"><strong>⏳ ${S2('Dasha Sandhi Check (35 Yrs)', 'தசா சந்தி ஆய்வு')}</strong>${badgeHtml(m.dashaSandhi.present ? 'mixed' : 'good', m.dashaSandhi.present ? 'Overlap Found' : 'Clear', m.dashaSandhi.present ? 'சந்தி உண்டு' : 'சந்தி இல்லை')}</div>
+              ${m.dashaSandhi.present
+                ? `<ul class="tl-list">${m.dashaSandhi.hits.map((h) => `<li class="st-mixed">${m.bride.name} (${h.p1} ends ${Math.floor(h.y1)}) &amp; ${m.groom.name} (${h.p2} ends ${Math.floor(h.y2)}) — ~${h.diffMonths} months apart</li>`).join('')}</ul>`
+                : `<p class="mut">${S2('No close Mahadasha transitions within 12 months of each other over the next 35 years.', 'அடுத்த 35 ஆண்டுகளில் இருவருக்கும் ஒரே நேரத்தில் மகா தசை மாற்றம் (தசா சந்தி) இல்லை.')}</p>`}
+            </div>
+          </div>
+
+          <h3>${S2('Side-by-Side Birth Charts (D1)', 'இருவரின் ராசி கட்டங்கள்')}</h3>
+          <div class="grid2">
+            <div class="chart-wrap">${buildChartSvg(m.bride, chartStyle, 0)}</div>
+            <div class="chart-wrap">${buildChartSvg(m.groom, chartStyle, 0)}</div>
+          </div>
+        </section>`;
+    }
+
+    // 2. Pairwise Harmony Matrix (Works for 2, 3, or 4 charts in Marriage, Business, or Family)
+    html += `
+      <section class="glass">
+        <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+          <h2>🤝 ${S2(`Pairwise ${cmpPurpose.toUpperCase()} Harmony (${charts.length} Charts)`, `${charts.length} ஜாதக இணக்க அட்டவணை`)}</h2>
+          <span class="badge b-gold">Avg Synergy: ${res.avgPairScore}%</span>
+        </div>
+        <div class="grid2" style="margin-top:10px">
+          ${res.pairs.map((pr) => `<div class="subcard">
+            <div class="row" style="justify-content:space-between">
+              <strong>${pr.c1.name} ↔ ${pr.c2.name}</strong>
+              ${badgeHtml(pr.st, pr.score + '%', pr.score + '%')}
+            </div>
+            <p class="mut">${E.S[pr.c1.MS]} × ${E.S[pr.c2.MS]}</p>
+            ${L2(`<ul style="padding-left:18px;margin:4px 0">${pr.notesEn.map((x) => `<li>${x}</li>`).join('')}</ul>`,
+                 `<ul style="padding-left:18px;margin:4px 0">${pr.notesTa.map((x) => `<li>${x}</li>`).join('')}</ul>`)}
+          </div>`).join('')}
+        </div>
+      </section>`;
+
+    // 3. Dasha Overlap & Shared Transit Stress Timeline (2026-2038)
+    html += `
+      <section class="glass">
+        <h2>📆 ${S2('Shared Dasha & Transit Stress Timeline (2026–2038)', 'கூட்டு தசை & பெயர்ச்சி அழுத்த அட்டவணை (2026–2038)')}</h2>
+        <p class="mut">${S2('Spot smooth expansion years vs. years where multiple partners/family members face Sani pressure together.', 'குடும்பம் அல்லது வணிக கூட்டாளிகள் அனைவருக்கும் சாதகமான மற்றும் கவனமான ஆண்டுகளை ஒரே பார்வையில் காண்க.')}</p>
+        <div class="tbl-wrap"><table class="jt">
+          <thead><tr><th>Year</th><th>Group Climate</th>${charts.map((ch) => `<th>${ch.name}</th>`).join('')}</tr></thead>
+          <tbody>${res.timeline.map((row) => `<tr>
+            <td><b>${row.year}</b></td>
+            <td>${badgeHtml(row.teamStatus, row.teamStatus === 'good' ? 'Smooth / Growth' : row.teamStatus === 'mixed' ? 'Balanced' : 'Shared Caution', row.teamStatus === 'good' ? 'வளர்ச்சி' : row.teamStatus === 'mixed' ? 'சமநிலை' : 'கவனம்')}</td>
+            ${row.members.map((mb) => `<td><b>${mb.md}–${mb.ad}</b><br><small class="mut">${mb.saniTag}${mb.guruGood ? ' · Guru +' : ''}</small></td>`).join('')}
+          </tr>`).join('')}</tbody>
+        </table></div>
+      </section>`;
+
+    $('#cmpResults').innerHTML = html;
+    if ($('#matchSysSeg')) {
+      $('#matchSysSeg').onclick = (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        cmpMatchSys = b.dataset.ms;
+        renderCompareTab();
+      };
+    }
+  }
+
+  /* ========================================================================
+     TAB 5: ALL 4 INTERACTIVE 3D VIEWS + LEARN & TEMPLE GUIDE
+     ======================================================================== */
+  let ry = 20, rx = -58, drag = 0, lx = 0, ly = 0, wA = 0, wB = 0, dD = 0;
+  let hD = () => 0, hD2 = () => 0, dDr = () => 0;
+  let animStarted = false;
+  const rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rnd = (() => { let s = 7; return (a, b) => { s = (s * 16807) % 2147483647; return Math.round(a + (b - a) * (s / 2147483647)); }; })();
+  const BODY = [['sat',125,'oklch(.5 .07 250)','Sa'],['jup',160,'oklch(.72 .15 85)','Ju'],['rah',92,'oklch(.4 .12 300)','Ra'],['ket',92,'oklch(.58 .15 40)','Ke']];
+
+  function setup3DInteractions() {
+    if (animStarted) return;
+    animStarted = true;
+    const st = $('#st'), hw = $('#hw'), hw2 = $('#hw2'), dn = $('#dn');
+    const ro = new ResizeObserver(() => {
+      if (st.clientWidth) st.style.setProperty('--u', st.clientWidth / 520);
+      if (dn.clientWidth) dn.style.setProperty('--u', dn.clientWidth / 520);
+      if (hw.clientWidth) hw.style.setProperty('--u', hw.clientWidth / 380);
+      if (hw2.clientWidth) hw2.style.setProperty('--u', hw2.clientWidth / 380);
+    });
+    [st, dn, hw, hw2].forEach((x) => ro.observe(x));
+
+    st.onpointerdown = (e) => { drag = 1; lx = e.clientX; ly = e.clientY; st.setPointerCapture(e.pointerId); };
+    st.onpointermove = (e) => { if (!drag) return; ry += (e.clientX - lx) * 0.5; rx = Math.min(-15, Math.max(-85, rx - (e.clientY - ly) * 0.3)); lx = e.clientX; ly = e.clientY; };
+    st.onpointerup = st.onpointercancel = () => { drag = 0; };
+
+    const spin = (el, sl, mvf, tap) => {
+      let dr = 0, x0 = 0, mv = 0, t = null;
+      el.addEventListener('pointerdown', (e) => { dr = 1; x0 = e.clientX; mv = 0; t = e.target.closest(sl); el.setPointerCapture(e.pointerId); });
+      el.addEventListener('pointermove', (e) => { if (!dr) return; const d = e.clientX - x0; x0 = e.clientX; mv += Math.abs(d); mvf(d); });
+      el.addEventListener('pointerup', () => { if (!dr) return; dr = 0; if (mv < 6 && t) tap(t); });
+      el.addEventListener('pointercancel', () => { dr = 0; });
+      return () => dr;
+    };
+    hD = spin(hw, '.hp', (d) => { wA += d * 0.4; }, (t) => selectHouse3D(+t.dataset.h));
+    hD2 = spin(hw2, '.hp', (d) => { wB += d * 0.4; }, (t) => selectGraha3D(+t.dataset.h));
+    dDr = spin(dn, '.dli', (d) => { dD += d * 0.4; }, (t) => selectDasha3D(+t.dataset.k));
+
+    (function loop() {
+      if (currentTab === '3d' && !rm) {
+        if (!drag) ry += 0.12;
+        if (!hD()) wA += 0.12;
+        if (!hD2()) wB += 0.12;
+        if (!dDr()) dD += 0.05;
+      }
+      if ($('#sc')) {
+        $('#sc').style.setProperty('--rx', rx + 'deg');
+        $('#sc').style.setProperty('--ry', ry + 'deg');
+        $('#cy').style.setProperty('--w', wA + 'deg');
+        $('#cy2').style.setProperty('--w', wB + 'deg');
+        $('#dp').style.setProperty('--d', dD + 'deg');
+      }
+      requestAnimationFrame(loop);
+    })();
+  }
+
+  function render3DTab() {
+    const c = activeChart;
+    setup3DInteractions();
+
+    // 1. 3D Sky Orrery
+    const P = E.posAtYear(E.nowYear());
+    const y0 = new Date().getFullYear();
+    const ps = (a, r, cls, x = '') => `<i class="o ps ${cls}" style="--a:${-a}deg;--rr:${r}${x}"`;
+    let h = '';
+    for (let i = 0; i < 65; i++) h += `<i class="o sr" style="--x:${rnd(-320, 320)};--y:${rnd(-260, 260)};--z:${rnd(-320, 320)}"></i>`;
+    h += `<i class="o sec" style="--f:${180 + 30 * c.LS}deg;--c:var(--gold)"></i><i class="o sec" style="--f:${180 + 30 * c.MS}deg;--c:var(--acc)"></i>`;
+    for (let i = 0; i < 6; i++) h += `<i class="o sp" style="--a:${-30 * i}deg"></i>`;
+    [200, 160, 125, 92, 56].forEach((r) => { h += `<i class="o rg" style="--rr:${r}"></i>`; });
+    E.S.forEach((n, i) => { h += ps(i * 30 + 15, 224, 'lb' + (i === c.LS ? ' lg' : i === c.MS ? ' mn' : '')) + `>${E.ZG[i]} ${n}<small>H${c.hl(i)}</small></i>`; });
+    c.L.forEach((l, i) => { h += ps(l, 38 + (i % 4) * 10, 'nt') + `>${E.AB[i]}</i>`; });
+    h += ps(c.lag, 200, 'lb lg') + '>Lagna ▲</i>';
+    BODY.slice(0, 3).forEach((b) => {
+      for (let k = 0; k < 12; k++) {
+        const yy = y0 + k;
+        h += `<i class="o ps tr${k === 0 ? ' on' : ''}" style="--a:${-E.posAtYear(yy + 0.5)[b[0]]}deg;--rr:${b[1]};--c:${b[2]}">${String(yy).slice(2)}</i>`;
+      }
+    });
+    BODY.forEach((b) => { h += ps(P[b[0]], b[1], 'pb' + (b[0] === 'sat' ? ' rg2' : ''), `;--c:${b[2]}`) + `>${b[3]}</i>`; });
+    $('#sc').innerHTML = h + '<i class="o core"></i>';
+    $('#ov').textContent = `${E.MO[new Date().getMonth()]} ${y0}`;
+
+    // 2. 3D 12 Houses Wheel
+    const occ = (s) => c.L.map((l, i) => (E.sg(l) === s ? E.AB[i] : '')).filter(Boolean);
+    $('#cy').innerHTML = Array.from({ length: 12 }, (_, hi) => {
+      const s = (c.LS + hi) % 12;
+      return `<div class="hp${s === c.LS ? ' lg' : ''}${s === c.MS ? ' mn' : ''}" style="--i:${hi}" data-h="${hi}"><b>${hi + 1}</b><strong>${E.S[s]}</strong><span>${E.ST[s]}</span><em>${E.TH[hi]}</em><u>${occ(s).join(' ') || '·'}</u></div>`;
+    }).join('');
+    selectHouse3D(0);
+
+    // 3. 3D 9 Grahas Wheel
+    $('#cy2').innerHTML = c.L.map((l, i) => {
+      const dg = E.dignityOf(i, l);
+      return `<div class="hp" style="--i:${i};--st:40deg;--c:${E.GC[i]}" data-h="${i}"><i class="ball${i === 6 ? ' r3' : ''}"></i><strong>${E.NM[i]}</strong><span>${E.NMT[i]}</span><em>${E.S[E.sg(l)]}, H${c.hs(i)}</em><u>${dg[0]}</u></div>`;
+    }).join('');
+    selectGraha3D(0);
+
+    // 4. 3D Dasha Rings
+    const md = c.dashas, TS = md[md.length - 1].e - c.tb;
+    let g = '', acc = 0;
+    md.forEach((d) => {
+      const w = ((d.e - d.s) / TS) * 360;
+      g += `hsl(${d.m * 42 + 200} 62% 54%) ${acc}deg ${acc + w}deg,`;
+      acc += w;
+    });
+    $('#dp').style.setProperty('--g', `conic-gradient(${g.slice(0, -1)})`);
+    const todayAng = Math.min(359, Math.max(0, ((E.nowYear() - c.tb) / TS) * 360));
+    $('#dp').innerHTML = Array.from({ length: 7 }, (_, k) => `<i class="lay" style="--k:${k}"></i>`).join('') +
+      md.map((d, k) => `<i class="dli" style="--ang:${(((d.s + d.e) / 2 - c.tb) / TS) * 360}deg" data-k="${k}"><b>${E.AB[E.pi(d.m)]}<br>${Math.round(d.e - d.s)}y</b></i>`).join('') +
+      `<i class="mk" style="--c:var(--gold);--ang:${todayAng}deg"></i>`;
+    const curK = Math.max(0, md.findIndex((d) => E.nowYear() >= d.s && E.nowYear() < d.e));
+    selectDasha3D(curK);
+
+    // Learn & Temple Directory
+    $('#learnBox').innerHTML = E.PX.map((p, i) => `<details class="drawer">
+      <summary>${E.PICO[i]} ${S2(`${E.NM[i]} — House ${c.hs(i)} (${E.S[E.sg(c.L[i])]})`, `${E.NMT[i]} — ${c.hs(i)}ஆம் வீடு (${E.ST[E.sg(c.L[i])]})`)}</summary>
+      ${L2(`<p>${p.n[0]}</p><p><b>Precaution:</b> ${p.pre[0]}</p><p><b>South Temples:</b> ${p.tS.map((x) => x[0]).join('; ')} · <b>North:</b> ${p.tN.map((x) => x[0]).join('; ')}</p>`,
+           `<p>${p.n[1]}</p><p><b>கவனம்:</b> ${p.pre[1]}</p><p><b>தென்னிந்தியா:</b> ${p.tS.map((x) => x[1]).join('; ')} · <b>வட இந்தியா:</b> ${p.tN.map((x) => x[1]).join('; ')}</p>`)}
+    </details>`).join('');
+  }
+
+  function selectHouse3D(hi) {
+    const c = activeChart, s = (c.LS + hi) % 12, ld = E.RS[s];
+    const oc = c.L.map((l, i) => (E.sg(l) === s ? i : -1)).filter((i) => i >= 0);
+    $$('#cy .hp').forEach((e, j) => e.classList.toggle('on', j === hi));
+    $('#hx').innerHTML = `<h3 style="margin:0 0 4px">House ${hi + 1}: ${E.S[s]} (${E.ST[s]})</h3>` +
+      L2(`<p>${E.HEX[hi][2]} Lord: <b>${E.NM[ld]}</b> in House ${c.hs(ld)}. ${oc.length ? 'Occupied by: ' + oc.map((i) => E.NM[i]).join(', ') + '.' : 'Empty house — lord carries results.'}</p>`,
+         `<p>${E.HEX[hi][3]} அதிபதி <b>${E.NMT[ld]}</b> (${c.hs(ld)}ஆம் வீடு). ${oc.length ? 'உள்ள கிரகங்கள்: ' + oc.map((i) => E.NMT[i]).join(', ') : 'கிரகங்கள் இல்லை.'}</p>`);
+  }
+
+  function selectGraha3D(i) {
+    const c = activeChart, dg = E.dignityOf(i, c.L[i]), px = E.PX[i];
+    $$('#cy2 .hp').forEach((e, j) => e.classList.toggle('on', j === i));
+    $('#gx').innerHTML = `<h3 style="margin:0 0 4px">${E.PICO[i]} ${E.NM[i]} (${E.NMT[i]}) — ${E.S[E.sg(c.L[i])]}, House ${c.hs(i)}</h3>` +
+      L2(`<p><b>Dignity:</b> ${dg[0]}. ${px.n[0]}</p><p><b>Remedy:</b> ${px.dy[0]} · ${px.dn[0]}.</p>`,
+         `<p><b>பலம்:</b> ${dg[1]}. ${px.n[1]}</p><p><b>பரிகாரம்:</b> ${px.dy[1]} · ${px.dn[1]}.</p>`);
+  }
+
+  function selectDasha3D(k) {
+    const c = activeChart, d = c.dashas[k], p = E.pi(d.m);
+    $$('#dp .dli').forEach((e, j) => e.classList.toggle('on', j === k));
+    $('#dx').innerHTML = `<h3 style="margin:0 0 4px">${E.OR[d.m]} Mahadasha (${E.NMT[p]} தசை): ${E.ym(d.s)} – ${E.ym(d.e)}</h3>
+      <p class="mut">Age ${Math.max(0, Math.round(d.s - c.tb))} to ${Math.round(d.e - c.tb)} · House ${c.hs(p)} (${E.TH[c.hs(p) - 1]})</p>
+      <div class="chips" style="margin-top:6px">${d.ads.map((a) => `<span class="badge b-info">${E.OR[a.a]}: ${E.ym(a.s)}–${E.ym(a.e)}</span>`).join('')}</div>`;
+  }
+
+  /* ========================================================================
+     8-12+ PAGE PRINT-TO-PDF TRADITIONAL JATHAKA BOOKLET GENERATOR
+     ======================================================================== */
+  function buildPrintBooklet() {
+    if (!activeChart) return;
+    const c = activeChart, py = activePeyarchi, p = c.panchang;
+    const ddNow = E.getDashaAt(c, E.nowYear());
+    const sev = E.checkSevvaiDosham(c);
+
+    // Page 1: Cover Page
+    const p1 = `<div class="pb-page"><div class="pb-cover">
+      <div>
+        <p class="sub">॥ श्री गणेशाय नमः · ஓம் கணேசாய நம: ॥</p>
+        <h1>${S2('Traditional Vedic Jathaka Booklet', 'பாரம்பரிய வேத ஜாதகப் புத்தகம்')}</h1>
+        <h2 style="font-size:20pt;color:#221b38;margin-top:10px">${c.name}</h2>
+        <p class="mut">${E.S[c.LS]} Lagna (${E.ST[c.LS]}) · ${E.S[c.MS]} Rasi (${E.ST[c.MS]}) · ${E.NK[c.nakIdx]} (${E.NKT[c.nakIdx]}) Pada ${c.pada}</p>
+      </div>
+      <div class="pb-meta">
+        <div><b>Date of Birth:</b> ${c.profile.dob}</div>
+        <div><b>Time of Birth:</b> ${c.profile.tob}</div>
+        <div><b>Birth Place:</b> ${c.profile.place}</div>
+        <div><b>Coordinates / TZ:</b> ${c.profile.lat}°, ${c.profile.lon}° (UTC+${c.profile.tz})</div>
+        <div><b>Vara (Real Sunrise):</b> ${E.VR[p.varaIdx][0]} · ${E.VR[p.varaIdx][2]} (${p.sunriseText})</div>
+        <div><b>Tithi / Yoga / Karana:</b> ${p.pakshaEn} ${p.tithiName} / ${p.yogaName} / ${p.karanaName}</div>
+        <div><b>Current Dasha:</b> ${E.OR[ddNow[0]]} – ${E.OR[ddNow[1]]} – ${E.OR[ddNow[2]]}</div>
+        <div><b>Sevvaai Dosham:</b> ${sev.level} (${sev.levelTa})</div>
+      </div>
+      <div class="pb-foot">
+        Generated offline by Jathaka 3D PWA · Chitra Paksha Lahiri Ayanamsa (Thirukanitha) · Printed on ${new Date().toLocaleDateString()}
+      </div>
+    </div></div>`;
+
+    // Page 2: Birth Charts (South + North D1, Navamsa D9, Dasamsa D10)
+    const p2 = `<div class="pb-page">
+      <h2 class="pb-h">1. ${S2('Birth Charts (D1 Rasi, D9 Navamsa & D10 Dasamsa)', 'ஜாதகக் கட்டங்கள் (ராசி, நவாம்சம், தசாம்சம்)')}</h2>
+      <div class="pb-grid2">
+        <div class="pb-box pb-chart"><h4 style="text-align:center;margin-bottom:6px">South Indian — Rasi (D1)</h4>${buildChartSvg(c, 0, 0)}</div>
+        <div class="pb-box pb-chart"><h4 style="text-align:center;margin-bottom:6px">North Indian — Lagna Kundali (D1)</h4>${buildChartSvg(c, 1, 0)}</div>
+        <div class="pb-box pb-chart"><h4 style="text-align:center;margin-bottom:6px">Navamsa (D9) — Marriage &amp; Dharma</h4>${buildChartSvg(c, chartStyle, 2)}</div>
+        <div class="pb-box pb-chart"><h4 style="text-align:center;margin-bottom:6px">Dasamsa (D10) — Career &amp; Status</h4>${buildChartSvg(c, chartStyle, 3)}</div>
+      </div>
+    </div>`;
+
+    // Page 3: Planetary Positions Table & Yogas
+    const p3 = `<div class="pb-page">
+      <h2 class="pb-h">2. ${S2('Planetary Positions, Dignity & Yogas', 'கிரக நிலைகள், பலம் மற்றும் யோகங்கள்')}</h2>
+      <table class="pb-tbl">
+        <thead><tr><th>Graha</th><th>Sign &amp; House</th><th>Degree</th><th>Nakshatra (Pada)</th><th>Dignity</th><th>Flags</th><th>House Lord</th></tr></thead>
+        <tbody>${c.L.map((l, i) => {
+          const u = 360 / 27, nk = Math.floor(l / u), pd = Math.floor((l - nk * u) / (u / 4)) + 1;
+          const dg = E.dignityOf(i, l), lr = i < 7 ? c.lordsOf(i) : [];
+          return `<tr><td><b>${E.NM[i]}</b> · ${E.NMT[i]}</td><td>${E.S[E.sg(l)]}, H${c.hs(i)}</td><td>${E.fmtDeg(l)}</td><td>${E.NK[nk]} (${pd})</td><td>${dg[0]} · ${dg[1]}</td><td>${[c.rt[i] ? 'R' : '', c.comb[i] ? 'C' : ''].filter(Boolean).join(',') || '—'}</td><td>${lr.length ? lr.map(E.ord).join(', ') : '—'}</td></tr>`;
+        }).join('')}</tbody>
+      </table>
+      <h3 style="margin:10px 0 6px">${S2('Classical Yogas & Doshas Identified', 'ஜாதக யோகங்கள் மற்றும் தோஷங்கள்')}</h3>
+      <div class="pb-grid2">${c.yogas.map(([k, w]) => `<div class="pb-box"><b>${E.YT[k][0]} · ${E.YT[k][1]}</b><br><small>${w}</small><p style="font-size:8.8pt;margin:4px 0 0">${S2(E.YT[k][2], E.YT[k][3])}</p></div>`).join('')}</div>
+    </div>`;
+
+    // Page 4: Sade Sati & Sani Peyarchi
+    const p4 = `<div class="pb-page">
+      <h2 class="pb-h">3. ${S2('Sade Sati (Ezharai Sani) & Sani Peyarchi to 2038', 'ஏழரை சனி & சனி பெயர்ச்சி (2038 வரை)')}</h2>
+      <div class="pb-box"><b>Life Sade Sati Cycles (Moon Sign: ${E.S[c.MS]} / ${E.ST[c.MS]})</b>
+        <table class="pb-tbl" style="margin-top:6px">
+          <thead><tr><th>Cycle</th><th>Start → End</th><th>Phase Breakdown (12th, 1st, 2nd from Moon)</th></tr></thead>
+          <tbody>${py.sadeSati.map((cy, i) => `<tr><td><b>Cycle ${i + 1}</b></td><td>${E.dtxt(cy.a)} → ${E.dtxt(cy.b)}</td><td>${cy.phases.map((ph) => `Ph${ph.p}: ${E.dtxt(ph.fa)}–${E.dtxt(ph.eb)}`).join(' · ')}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>
+      <table class="pb-tbl">
+        <thead><tr><th>Period</th><th>Saturn Sign</th><th>From Moon</th><th>Guidance</th></tr></thead>
+        <tbody>${py.sani.map((v) => `<tr><td>${E.dtxt(v.a)} – ${E.dtxt(v.b)}${v.retroDip ? ' (↩R)' : ''}</td><td>${E.S[v.sign]} (${E.ST[v.sign]})</td><td>${E.ord(v.hMoon)}</td><td><b>${S2(v.info.t, v.info.tt)}:</b> ${S2(v.info.e, v.info.ta)}</td></tr>`).join('')}</tbody>
+      </table>
+      <div class="pb-box"><b>Saturn Precautions &amp; Temples:</b> ${E.PX[6].pre[0]} · <b>South:</b> ${E.PX[6].tS.map((x) => x[0]).join('; ')} · <b>North:</b> ${E.PX[6].tN.map((x) => x[0]).join('; ')}</div>
+    </div>`;
+
+    // Page 5: Guru Peyarchi & Rahu-Ketu Peyarchi
+    const p5 = `<div class="pb-page">
+      <h2 class="pb-h">4. ${S2('Guru Peyarchi & Rahu–Ketu Peyarchi to 2038', 'குரு & ராகு–கேது பெயர்ச்சி (2038 வரை)')}</h2>
+      <h4>🪔 Guru Peyarchi (Jupiter Transits from ${E.S[c.MS]})</h4>
+      <table class="pb-tbl">
+        <thead><tr><th>Period</th><th>Sign</th><th>From Moon</th><th>Aspects &amp; Guidance</th></tr></thead>
+        <tbody>${py.guru.map((v) => `<tr><td>${E.dtxt(v.a)} – ${E.dtxt(v.b)}${v.retroDip ? ' (↩R)' : ''}</td><td>${E.S[v.sign]}</td><td>${E.ord(v.hMoon)}</td><td><b>${S2(v.info.t, v.info.tt)}</b> (Aspects ${v.aspects.join(',')}). ${S2(v.info.e, v.info.ta)}</td></tr>`).join('')}</tbody>
+      </table>
+      <h4>🌑 Rahu–Ketu Peyarchi (Mean Node, Lahiri)</h4>
+      <table class="pb-tbl">
+        <thead><tr><th>Period</th><th>Rahu / Ketu</th><th>Houses from Moon</th><th>Guidance</th></tr></thead>
+        <tbody>${py.rahuKetu.map((v) => `<tr><td>${E.dtxt(v.a)} – ${E.dtxt(v.b)}</td><td>${E.S[v.sign]} / ${E.S[v.ketuSign]}</td><td>Ra ${E.ord(v.hMoon)} · Ke ${E.ord(v.ketuHMoon)}</td><td><b>${S2(v.info.t, v.info.tt)}:</b> ${S2(v.info.e, v.info.ta)}</td></tr>`).join('')}</tbody>
+      </table>
+    </div>`;
+
+    // Pages 6-7: Full Vimshottari Mahadasha & Antardasha Booklet
+    const renderDashaSlice = (slice, title) => `<div class="pb-page">
+      <h2 class="pb-h">${title}</h2>
+      <div class="pb-grid2">${slice.map((d) => `<div class="pb-box">
+        <b>${E.OR[d.m]} Mahadasha (${E.NMT[E.pi(d.m)]} தசை)</b><br>
+        <small>${E.ym(d.s)} – ${E.ym(d.e)} (Age ${Math.max(0, Math.round(d.s - c.tb))}–${Math.round(d.e - c.tb)})</small>
+        <table class="pb-tbl" style="margin:4px 0 0;font-size:8pt">
+          <thead><tr><th>Antardasha</th><th>Period</th></tr></thead>
+          <tbody>${d.ads.map((a) => `<tr><td>${E.OR[a.a]} (${E.NMT[E.pi(a.a)]})</td><td>${E.ym(a.s)} – ${E.ym(a.e)}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>`).join('')}</div>
+    </div>`;
+    const p6 = renderDashaSlice(c.dashas.slice(0, 4), '5. Vimshottari Mahadasha & Antardasha (Part 1)');
+    const p7 = renderDashaSlice(c.dashas.slice(4), '5. Vimshottari Mahadasha & Antardasha (Part 2)');
+
+    // Page 8: Life Areas & Navagraha Remedies / Temple Guide
+    const p8 = `<div class="pb-page">
+      <h2 class="pb-h">6. ${S2('Life-Area Promise, Precautions & Temple Guide', 'வாழ்க்கை துறை பலம் & நவகிரக கோயில் வழிகாட்டி')}</h2>
+      <table class="pb-tbl">
+        <thead><tr><th>Life Area</th><th>Natal Rating</th><th>Practical Guidance</th></tr></thead>
+        <tbody>${AREAS.map((a) => `<tr><td><b>${a[1]}</b> (${a[2]})</td><td>${starStr(natalAreaScore(c, a[3], a[4]))}</td><td>${S2(a[7], a[8])}</td></tr>`).join('')}</tbody>
+      </table>
+      <h4>🛕 Navagraha Remedies &amp; Temples (Optional Cultural Guide)</h4>
+      <table class="pb-tbl">
+        <thead><tr><th>Planet</th><th>Day / Mantra</th><th>South &amp; North India Temples</th></tr></thead>
+        <tbody>${E.PX.map((px, i) => `<tr><td><b>${E.NM[i]}</b> (${E.NMT[i]})</td><td>${px.dy[0]}<br><small>${px.mt.split(' · ')[0]}</small></td><td>South: ${px.tS[0][0]} · North: ${px.tN[0][0]}</td></tr>`).join('')}</tbody>
+      </table>
+      <div class="pb-foot">${E.DISC[0]} ${E.DISC[1]}</div>
+    </div>`;
+
+    // Optional Pages 9-10: Multi-Chart / Marriage Comparison Appendix (if active)
+    let pCmp = '';
+    if (lastCompareResult && lastCompareResult.charts.length >= 2) {
+      const r = lastCompareResult;
+      if (r.marriage) {
+        const m = r.marriage;
+        pCmp += `<div class="pb-page">
+          <h2 class="pb-h">7. Marriage Matching Report — ${m.bride.name} &amp; ${m.groom.name}</h2>
+          <div class="pb-box"><b>Verdict:</b> ${S2(m.overallEn, m.overallTa)} · <b>South 10-Porutham:</b> ${m.southScore}/10 · <b>North 36-Guna:</b> ${m.northTotal}/36<br><b>Sevvaai Dosham:</b> ${S2(m.sevVerdictEn, m.sevVerdictTa)}</div>
+          <div class="pb-grid2">
+            <div><h4>South Indian 10-Porutham</h4><table class="pb-tbl"><thead><tr><th>Porutham</th><th>Result</th></tr></thead><tbody>${m.poruthams.map((x) => `<tr><td>${x.en} (${x.ta})</td><td><b>${x.st.toUpperCase()}</b></td></tr>`).join('')}</tbody></table></div>
+            <div><h4>North Indian 36-Guna Ashtakoota</h4><table class="pb-tbl"><thead><tr><th>Koota</th><th>Score</th></tr></thead><tbody>${m.ashtakoota.map((x) => `<tr><td>${x.en}</td><td>${x.pts}/${x.max}</td></tr>`).join('')}</tbody></table></div>
+          </div>
+          <div class="pb-grid2" style="margin-top:8px">
+            <div class="pb-box pb-chart"><h4 style="text-align:center">${m.bride.name} (D1)</h4>${buildChartSvg(m.bride, chartStyle, 0)}</div>
+            <div class="pb-box pb-chart"><h4 style="text-align:center">${m.groom.name} (D1)</h4>${buildChartSvg(m.groom, chartStyle, 0)}</div>
+          </div>
+        </div>`;
+      }
+      pCmp += `<div class="pb-page">
+        <h2 class="pb-h">${r.marriage ? '8' : '7'}. Multi-Chart Comparison &amp; Shared Transit Timeline (${r.charts.map((x) => x.name).join(', ')})</h2>
+        <div class="pb-grid2">${r.pairs.map((pr) => `<div class="pb-box"><b>${pr.c1.name} ↔ ${pr.c2.name} (${pr.score}%)</b><br><small>${pr.notesEn.join(' ')}</small></div>`).join('')}</div>
+        <table class="pb-tbl">
+          <thead><tr><th>Year</th><th>Team Climate</th>${r.charts.map((ch) => `<th>${ch.name}</th>`).join('')}</tr></thead>
+          <tbody>${r.timeline.map((row) => `<tr><td><b>${row.year}</b></td><td>${row.teamStatus.toUpperCase()}</td>${row.members.map((mb) => `<td>${mb.md}–${mb.ad} (${mb.saniTag})</td>`).join('')}</tr>`).join('')}</tbody>
+        </table>
+      </div>`;
+    }
+
+    $('#printBooklet').innerHTML = p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + pCmp;
+  }
+
+  /* ---------- Navigation & Event Wiring ---------- */
+  function switchTab(tab) {
+    currentTab = tab;
+    $$('#bottomNav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+    $$('.tab-view').forEach((v) => v.classList.toggle('hid', v.id !== 'view-' + tab));
+    if (tab === '3d' && activeChart) render3DTab();
+    if (tab === 'compare') renderCompareTab();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderAllViews() {
+    if (!activeChart) return;
+    renderHome();
+    renderChartTab();
+    renderPeyarchiTab();
+    renderCompareTab();
+    if (currentTab === '3d') render3DTab();
+  }
+
+  function bindEvents() {
+    // Top bar toggles
+    $('#langSeg').onclick = (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      document.body.dataset.l = b.dataset.l;
+      $$('#langSeg button').forEach((x) => x.classList.toggle('on', x === b));
+    };
+    $('#modeSeg').onclick = (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      document.body.dataset.m = b.dataset.m;
+      $$('#modeSeg button').forEach((x) => x.classList.toggle('on', x === b));
+    };
+    $('#themeBtn').onclick = () => {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    };
+    $('#pdfBtn').onclick = () => {
+      if (!activeChart) { alert('Please create or load a chart first.'); return; }
+      buildPrintBooklet();
+      setTimeout(() => window.print(), 120);
+    };
+
+    // Profile strip & actions
+    $('#profStrip').onclick = (e) => {
+      const b = e.target.closest('button[data-pid]');
+      if (b) selectProfile(b.dataset.pid);
+    };
+    $('#newProfBtn').onclick = () => openForm(null);
+    $('#addForCmpBtn').onclick = () => openForm(null);
+    $('#cancelFormBtn').onclick = () => $('#formPanel').classList.add('hid');
+    $('#demoBtn').onclick = loadDemoFamily;
+    $('#editActiveBtn').onclick = () => {
+      const p = profiles.find((x) => x.id === activeId);
+      if (p) openForm(p);
+    };
+    $('#quickCompareBtn').onclick = () => switchTab('compare');
+
+    // Place autocomplete
+    $('#fPlace').oninput = () => {
+      const v = $('#fPlace').value.trim().toLowerCase();
+      if (!v) { $('#sgx').innerHTML = ''; return; }
+      const hits = E.PL.filter((p) => p.n.toLowerCase().startsWith(v))
+        .concat(E.PL.filter((p) => !p.n.toLowerCase().startsWith(v) && (p.n + ' ' + p.g).toLowerCase().includes(v)))
+        .slice(0, 6);
+      $('#sgx').innerHTML = hits.map((p) => `<button type="button" data-i="${E.PL.indexOf(p)}">${E.lab(p)}</button>`).join('');
+    };
+    $('#sgx').onclick = (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      const p = E.PL[+b.dataset.i];
+      $('#fPlace').value = E.lab(p);
+      applyPlaceObj(p);
+      $('#sgx').innerHTML = '';
+    };
+    $('#findPlaceBtn').onclick = resolvePlaceInput;
+
+    // Form submit & delete
+    $('#birthForm').onsubmit = (e) => {
+      e.preventDefault();
+      if ($('#fLat').value === '' || $('#fLon').value === '') {
+        if (!resolvePlaceInput()) {
+          $('#formErr').textContent = 'Please select a town suggestion or enter Latitude and Longitude.';
+          return;
+        }
+      }
+      const id = $('#fId').value || ('p_' + Date.now());
+      const prof = {
+        id,
+        name: $('#fName').value.trim(),
+        gender: $('#fGender').value,
+        dob: $('#fDob').value,
+        tob: $('#fTob').value,
+        place: $('#fPlace').value.trim(),
+        lat: parseFloat($('#fLat').value),
+        lon: parseFloat($('#fLon').value),
+        tz: parseFloat($('#fTz').value),
+        overrideLagna: $('#fOvL').value,
+        overrideRasi: $('#fOvR').value,
+        overrideNak: $('#fOvN').value
+      };
+      if (!prof.name || !prof.dob || !prof.tob || isNaN(prof.lat) || isNaN(prof.lon)) {
+        $('#formErr').textContent = 'Please complete Name, Date, Time, and Coordinates.';
+        return;
+      }
+      const idx = profiles.findIndex((x) => x.id === id);
+      if (idx >= 0) profiles[idx] = prof;
+      else profiles.push(prof);
+      saveProfiles();
+      selectProfile(id);
+    };
+
+    $('#delProfBtn').onclick = () => {
+      const id = $('#fId').value;
+      if (!id || !confirm('Delete this saved profile from this device?')) return;
+      profiles = profiles.filter((x) => x.id !== id);
+      cmpIds = cmpIds.filter((x) => x !== id);
+      saveProfiles();
+      selectProfile(profiles[0] ? profiles[0].id : null);
+    };
+
+    // Bottom nav
+    $('#bottomNav').onclick = (e) => {
+      const b = e.target.closest('button[data-tab]');
+      if (b) switchTab(b.dataset.tab);
+    };
+
+    // Home prediction mode
+    $('#predModeSeg').onclick = (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      predMode = +b.dataset.p;
+      $$('#predModeSeg button').forEach((x) => x.classList.toggle('on', x === b));
+      renderPredictions();
+      renderAreaDetail();
+    };
+
+    // Chart toggles
+    $('#chartStyleSeg').onclick = (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      chartStyle = +b.dataset.s;
+      $$('#chartStyleSeg button').forEach((x) => x.classList.toggle('on', x === b));
+      renderChartTab();
+      if (currentTab === 'compare') renderCompareTab();
+    };
+    $('#chartVarSeg').onclick = (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      chartVar = +b.dataset.v;
+      $$('#chartVarSeg button').forEach((x) => x.classList.toggle('on', x === b));
+      renderChartTab();
+    };
+
+    // Peyarchi sub-tabs
+    $('#peyarchiSubSeg').onclick = (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      peyarchiSub = b.dataset.k;
+      $$('#peyarchiSubSeg button').forEach((x) => x.classList.toggle('on', x === b));
+      renderPeyarchiTab();
+    };
+
+    // Compare purpose & swap
+    $('#cmpPurposeSeg').onclick = (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      cmpPurpose = b.dataset.u;
+      $$('#cmpPurposeSeg button').forEach((x) => x.classList.toggle('on', x === b));
+      renderCompareTab();
+    };
+    $('#swapPairBtn').onclick = () => {
+      if (cmpIds.length >= 2) {
+        [cmpIds[0], cmpIds[1]] = [cmpIds[1], cmpIds[0]];
+        renderCompareTab();
+      }
+    };
+  }
+
+  /* ---------- PWA Service Worker Registration ---------- */
+  function registerSW() {
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  }
+
+  /* ---------- Boot ---------- */
+  initFormOptions();
+  loadProfiles();
+  bindEvents();
+  registerSW();
+  if (profiles.length) selectProfile(profiles[0].id);
+  else { renderProfileStrip(); openForm(null); }
+})();

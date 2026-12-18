@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Jathaka 3D — Vedic Charts, Peyarchi, Porutham &amp; PDF Booklet</title>
+  <meta name="theme-color" content="#6344d4">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Hanken+Grotesk:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body data-l="both" data-m="2">
+
+  <!-- Sticky Top App Bar -->
+  <header class="topbar">
+    <div class="topbar-in">
+      <div class="brand">
+        <img src="./icon-192.png" alt="Jathaka 3D icon">
+        <div>
+          <div class="brand-t">Jathaka 3D</div>
+          <div class="mut" style="font-size:0.72rem;line-height:1.1">
+            <span class="lE">Vedic Charts · Peyarchi · Porutham</span>
+            <span class="lT">ஜாதகம் · பெயர்ச்சி · பொருத்தம்</span>
+          </div>
+        </div>
+      </div>
+      <div class="top-acts">
+        <div class="seg" id="langSeg" role="group" aria-label="Language">
+          <button type="button" data-l="en">EN</button>
+          <button type="button" data-l="ta">தமிழ்</button>
+          <button type="button" data-l="both" class="on">Both</button>
+        </div>
+        <div class="seg" id="modeSeg" role="group" aria-label="Explanation style">
+          <button type="button" data-m="1">Plain</button>
+          <button type="button" data-m="0">Jyotish</button>
+          <button type="button" data-m="2" class="on">Both</button>
+        </div>
+        <button type="button" class="pill-btn" id="themeBtn" title="Toggle Dark/Light">🌓</button>
+        <button type="button" class="pill-btn primary" id="pdfBtn">🖨️ <span class="lE">PDF Booklet</span><span class="lT">PDF புத்தகம்</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Saved Family Profiles Bar (Always Accessible) -->
+    <section class="glass prof-bar" id="profSection">
+      <div style="flex:1;min-width:220px">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px">
+          <strong style="font-size:0.9rem">
+            👨‍👩‍👧‍👦 <span class="lE">Saved Profiles (On This Device)</span>
+            <span class="lT">சேமித்த ஜாதகங்கள்</span>
+          </strong>
+          <div class="row">
+            <button type="button" class="pill-btn" id="demoBtn">✨ <span class="lE">Load Demo Family</span><span class="lT">மாதிரி குடும்பம்</span></button>
+            <button type="button" class="pill-btn primary" id="newProfBtn">+ <span class="lE">New Chart</span><span class="lT">புதிய ஜாதகம்</span></button>
+          </div>
+        </div>
+        <div class="prof-strip" id="profStrip"></div>
+      </div>
+    </section>
+
+    <!-- Birth Details Form Modal / Panel -->
+    <section class="glass" id="formPanel">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <h2 id="formTitle">
+          <span class="lE">Enter Birth Details</span>
+          <span class="lT">பிறப்பு விவரங்களை உள்ளிடவும்</span>
+        </h2>
+        <button type="button" class="pill-btn hid" id="cancelFormBtn">✕ Close</button>
+      </div>
+      <form class="fm" id="birthForm" autocomplete="off">
+        <input type="hidden" id="fId">
+        <label>
+          <span><span class="lE">Name *</span> <span class="lT">பெயர் *</span></span>
+          <input id="fName" required placeholder="e.g. Karthik / Priya">
+        </label>
+        <label>
+          <span><span class="lE">Role / Gender</span> <span class="lT">பாலினம்</span></span>
+          <select id="fGender">
+            <option value="male">Male / ஆண்</option>
+            <option value="female">Female / பெண்</option>
+            <option value="other">Other / மற்றவை</option>
+          </select>
+        </label>
+        <label>
+          <span><span class="lE">Date of Birth *</span> <span class="lT">பிறந்த தேதி *</span></span>
+          <input id="fDob" type="date" required>
+        </label>
+        <label>
+          <span><span class="lE">Time of Birth *</span> <span class="lT">பிறந்த நேரம் *</span></span>
+          <input id="fTob" type="time" required>
+          <small>Exact time ensures accurate Lagna, D9 &amp; Dasha dates.</small>
+        </label>
+        <div class="full">
+          <label>
+            <span><span class="lE">Place of Birth * (Town, City, or paste Lat, Lon / Google Maps link)</span> <span class="lT">பிறந்த ஊர் *</span></span>
+          </label>
+          <div class="row" style="margin-top:4px">
+            <input id="fPlace" required placeholder="e.g. Sathyamangalam, Tiruppur, Chennai, or 11.50, 77.24">
+            <button type="button" class="pill-btn active" id="findPlaceBtn">📍 Find</button>
+          </div>
+          <div id="sgx"></div>
+          <p class="mut" id="placeStatus" style="margin-top:4px;font-size:0.82rem"></p>
+        </div>
+        <div class="g3">
+          <label>Latitude<input id="fLat" type="number" step="0.0001" required></label>
+          <label>Longitude<input id="fLon" type="number" step="0.0001" required></label>
+          <label>UTC Offset<input id="fTz" type="number" step="0.25" value="5.5" required></label>
+        </div>
+        <details class="drawer full">
+          <summary><span class="lE">Optional: Manual Lagna / Rasi / Nakshatra override</span> <span class="lT">விருப்பம்: லக்னம் / ராசி / நட்சத்திரம்</span></summary>
+          <div class="g3" style="margin-top:8px">
+            <label>Lagna<select id="fOvL"></select></label>
+            <label>Rasi (Moon)<select id="fOvR"></select></label>
+            <label>Nakshatra<select id="fOvN"></select></label>
+          </div>
+          <p class="mut" style="margin-top:6px;font-size:0.8rem">Note: Overriding Moon Rasi/Nakshatra sets the Moon to the midpoint, making Dasha dates approximate.</p>
+        </details>
+        <div class="full row" style="justify-content:flex-end;gap:10px">
+          <button type="button" class="pill-btn hid" id="delProfBtn" style="color:var(--care);border-color:var(--care)">🗑️ Delete Profile</button>
+          <button type="submit" class="pill-btn primary" style="padding:10px 22px">✨ <span class="lE">Save &amp; Build Chart</span><span class="lT">சேமித்து ஜாதகம் உருவாக்கு</span></button>
+        </div>
+        <p class="err full" id="formErr"></p>
+      </form>
+    </section>
+
+    <!-- Main App Views (Visible once a profile is active) -->
+    <div id="appViews" class="hid">
+      <!-- Active Profile Header Banner -->
+      <div class="glass row" style="justify-content:space-between;flex-wrap:wrap;padding:12px 16px" id="activeBanner">
+        <div>
+          <h2 id="activeName" style="margin:0;color:var(--gold)"></h2>
+          <p class="mut" id="activeMeta" style="margin:2px 0 0;font-size:0.84rem"></p>
+          <p id="overrideWarn" class="hid" style="margin:4px 0 0;font-size:0.8rem;color:var(--mixed);font-weight:600"></p>
+        </div>
+        <div class="row">
+          <button type="button" class="pill-btn" id="editActiveBtn">✏️ <span class="lE">Edit</span><span class="lT">திருத்து</span></button>
+          <button type="button" class="pill-btn" id="quickCompareBtn">🤝 <span class="lE">Compare</span><span class="lT">ஒப்பிடு</span></button>
+        </div>
+      </div>
+
+      <!-- TAB 1: HOME (Common-Person Traffic Light Summary + Year/Month/Day + 14 Life Areas) -->
+      <div class="tab-view" id="view-home">
+        <section class="glass" id="homeSummary"></section>
+
+        <section class="glass">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;margin-bottom:10px">
+            <h2><span class="lE">Your Predictions</span> <span class="lT">உங்கள் பலன்கள்</span></h2>
+            <div class="seg" id="predModeSeg">
+              <button type="button" data-p="0" class="on">📅 Year</button>
+              <button type="button" data-p="1">🗓️ Month</button>
+              <button type="button" data-p="2">🌅 Day &amp; Timings</button>
+            </div>
+          </div>
+          <div class="row" style="flex-wrap:wrap;gap:10px;margin-bottom:10px" id="predControls"></div>
+          <div id="predBody"></div>
+        </section>
+
+        <section class="glass">
+          <h2><span class="lE">Focus on a Life Area</span> <span class="lT">வாழ்க்கை துறை வாரியாக</span></h2>
+          <p class="mut"><span class="lE">Tap any card to check your birth-chart strength and current period outlook.</span> <span class="lT">எந்த துறையையும் தொட்டு பிறப்பு பலம் மற்றும் இன்றைய பலனைப் பார்க்கவும்.</span></p>
+          <div class="car" id="areaCarousel"></div>
+          <div id="areaDetail"></div>
+        </section>
+      </div>
+
+      <!-- TAB 2: CHART (South/North SVG, D1/Chandra/D9/D10, Panchang, Planets Table, Yogas) -->
+      <div class="tab-view hid" id="view-chart">
+        <section class="glass">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+            <h2><span class="lE">Birth Charts</span> <span class="lT">ஜாதகக் கட்டங்கள்</span></h2>
+            <div class="seg" id="chartStyleSeg">
+              <button type="button" data-s="0" class="on">South · தென்னிந்திய</button>
+              <button type="button" data-s="1">North · வட இந்திய</button>
+            </div>
+          </div>
+          <div class="seg" id="chartVarSeg" style="margin-bottom:8px">
+            <button type="button" data-v="0" class="on">Rasi D1</button>
+            <button type="button" data-v="1">Chandra</button>
+            <button type="button" data-v="2">Navamsa D9</button>
+            <button type="button" data-v="3">Dasamsa D10</button>
+          </div>
+          <h3 id="chartHeading" style="margin-top:6px"></h3>
+          <div class="chart-wrap" id="chartSvgBox"></div>
+          <p class="mut" id="chartLegend" style="text-align:center;font-size:0.84rem"></p>
+          <div class="chips" id="planetChips" style="margin-top:12px"></div>
+          <div class="subcard" id="planetExplain" style="margin-top:10px"></div>
+        </section>
+
+        <section class="glass">
+          <h2><span class="lE">Birth Panchang (Real Sunrise)</span> <span class="lT">பிறப்பு பஞ்சாங்கம்</span></h2>
+          <div class="chips" id="panchangChips"></div>
+        </section>
+
+        <section class="glass">
+          <h2><span class="lE">Planetary Positions &amp; Strengths</span> <span class="lT">கிரக நிலைகளும் பலமும்</span></h2>
+          <div class="tbl-wrap"><table class="jt" id="planetTable"></table></div>
+        </section>
+
+        <section class="glass">
+          <h2><span class="lE">Classical Yogas &amp; Doshas</span> <span class="lT">யோகங்கள் மற்றும் தோஷங்கள்</span></h2>
+          <div class="grid2" id="yogasGrid"></div>
+        </section>
+      </div>
+
+      <!-- TAB 3: PEYARCHI (Sade Sati/Sani, Guru, Rahu-Ketu — Past, Present & Future to 2038) -->
+      <div class="tab-view hid" id="view-peyarchi">
+        <section class="glass">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+            <h2><span class="lE">Peyarchi Timelines (to 2038)</span> <span class="lT">பெயர்ச்சி பலன்கள் (2038 வரை)</span></h2>
+            <div class="seg" id="peyarchiSubSeg">
+              <button type="button" data-k="sani" class="on">⛓️ Sani &amp; Sade Sati</button>
+              <button type="button" data-k="guru">🪔 Guru Peyarchi</button>
+              <button type="button" data-k="rk">🌑 Rahu–Ketu</button>
+            </div>
+          </div>
+          <p class="mut" style="font-size:0.83rem">
+            <span class="lE">Evaluated from your Moon Sign (Janma Rasi) using Thirukanitha (Lahiri) positions &amp; exact binary-search sign changes. Vakya temple almanacs may differ by days or weeks.</span>
+            <span class="lT">உங்கள் ஜன்ம ராசியிலிருந்து திருக்கணித (லஹிரி) முறையில் கணிக்கப்பட்டது. வாக்கிய பஞ்சாங்க தேதிகள் சில நாட்கள் வேறுபடலாம்.</span>
+          </p>
+          <div id="peyarchiContent" style="margin-top:12px"></div>
+        </section>
+      </div>
+
+      <!-- TAB 4: COMPARE (2 to 4 Charts — Marriage 10-Porutham & 36-Guna, Business, Family) -->
+      <div class="tab-view hid" id="view-compare">
+        <section class="glass">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+            <h2><span class="lE">Compare 2 to 4 Charts</span> <span class="lT">2 முதல் 4 ஜாதக ஒப்பீடு</span></h2>
+            <div class="seg" id="cmpPurposeSeg">
+              <button type="button" data-u="marriage" class="on">💍 Marriage</button>
+              <button type="button" data-u="business">🏪 Business</button>
+              <button type="button" data-u="family">🏡 Family</button>
+            </div>
+          </div>
+          <p class="mut" style="margin-top:6px">
+            <span class="lE">Select 2 to 4 saved profiles below (for Marriage, the 1st selected is Bride and 2nd is Groom — tap Swap anytime).</span>
+            <span class="lT">ஒப்பிட 2 முதல் 4 ஜாதகங்களைத் தேர்ந்தெடுக்கவும் (திருமணத்திற்கு 1வது பெண், 2வது ஆண்).</span>
+          </p>
+          <div class="cmp-picks" id="cmpPicks"></div>
+          <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px">
+            <button type="button" class="pill-btn" id="swapPairBtn">⇄ <span class="lE">Swap 1st &amp; 2nd</span><span class="lT">இருவரை மாற்று</span></button>
+            <button type="button" class="pill-btn" id="addForCmpBtn">+ <span class="lE">Add Another Person</span><span class="lT">புதிய நபர் சேர்</span></button>
+          </div>
+        </section>
+        <div id="cmpResults"></div>
+      </div>
+
+      <!-- TAB 5: 3D EXPLORE & LEARN (All 4 3D Views + Learn & Temple Guide) -->
+      <div class="tab-view hid" id="view-3d">
+        <section class="glass">
+          <h2>🌌 <span class="lE">1. Your Sky in 3D</span> <span class="lT">1. 3D வானம்</span></h2>
+          <p class="mut"><span class="lE">Real positions of Saturn, Jupiter, Rahu and Ketu over your natal wheel + 12-year trails. Drag to rotate and tilt.</span> <span class="lT">சனி, குரு, ராகு, கேதுவின் இன்றைய 3D நிலைகள். விரலால் சுழற்றவும்.</span></p>
+          <div class="stage" id="st"><div class="scene" id="sc"></div><div class="ov" id="ov"></div></div>
+        </section>
+
+        <section class="glass">
+          <h2>🏠 <span class="lE">2. Your 12 Houses in 3D</span> <span class="lT">2. 12 வீடுகள் 3D</span></h2>
+          <p class="mut"><span class="lE">Drag to spin, tap any house card to read it. Gold = Lagna, Violet = Rasi.</span> <span class="lT">சுழற்றி, வீட்டைத் தொட்டுப் படியுங்கள்.</span></p>
+          <div class="stage" id="hw"><div class="cyl" id="cy"></div></div>
+          <div class="subcard" id="hx" style="margin-top:10px"></div>
+        </section>
+
+        <section class="glass">
+          <h2>🪐 <span class="lE">3. Your 9 Grahas in 3D</span> <span class="lT">3. நவகிரகங்கள் 3D</span></h2>
+          <p class="mut"><span class="lE">Drag to spin, tap any planet sphere for strengths &amp; remedies.</span> <span class="lT">கிரகத்தைத் தொட்டு அதன் பலம், பரிகாரம் அறியவும்.</span></p>
+          <div class="stage" id="hw2"><div class="cyl" id="cy2"></div></div>
+          <div class="subcard" id="gx" style="margin-top:10px"></div>
+        </section>
+
+        <section class="glass">
+          <h2>⏳ <span class="lE">4. Your Dasha Rings in 3D</span> <span class="lT">4. தசா புக்தி வளையம் 3D</span></h2>
+          <p class="mut"><span class="lE">Your life from birth split into Mahadashas. Gold line = Today. Drag to spin, tap a planet.</span> <span class="lT">பிறப்பிலிருந்து தசை காலம். தங்கக் கோடு = இன்று.</span></p>
+          <div class="stage" id="dn"><div class="dp" id="dp"></div></div>
+          <div class="subcard" id="dx" style="margin-top:10px"></div>
+        </section>
+
+        <section class="glass">
+          <h2>📚 <span class="lE">Simple Astrology &amp; Temple Guide</span> <span class="lT">எளிய ஜோதிட &amp; கோயில் வழிகாட்டி</span></h2>
+          <div id="learnBox"></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="glass mut" style="font-size:0.82rem;margin-top:16px">
+      <strong>Note / குறிப்பு:</strong>
+      <span class="lE">Computed offline in your browser using Chitra Paksha Lahiri Ayanamsa (aligned to Thirukanitha / Swiss Ephemeris sign changes for Sani, Guru &amp; Rahu–Ketu within hours, and ELP-2000 Moon). Inner planets (Sun, Mercury, Venus, Mars) can vary by up to ~0.5°–1° near sign borders. Astrology is a traditional guide — your wisdom, choices and medical/financial advice always come first.</span>
+      <span class="lT">திருக்கணித (லஹிரி) முறையில் உங்கள் உலாவியிலேயே முழுமையாக கணிக்கப்பட்டது. ஜோதிடம் ஒரு பாரம்பரிய வழிகாட்டி மட்டுமே — உங்கள் முயற்சியும் நல்ல முடிவுகளுமே முதன்மையானவை.</span>
+    </div>
+  </main>
+
+  <!-- Mobile-First Bottom Navigation -->
+  <nav class="bnav" id="bottomNav" aria-label="Main navigation">
+    <button type="button" data-tab="home" class="on"><i>🏠</i><span>Home</span></button>
+    <button type="button" data-tab="chart"><i>📜</i><span>Chart</span></button>
+    <button type="button" data-tab="peyarchi"><i>🪐</i><span>Peyarchi</span></button>
+    <button type="button" data-tab="compare"><i>🤝</i><span>Compare</span></button>
+    <button type="button" data-tab="3d"><i>🌌</i><span>3D &amp; Learn</span></button>
+  </nav>
+
+  <!-- Dedicated 8-12+ Page Print-to-PDF Traditional Jathaka Booklet Container -->
+  <div id="printBooklet" aria-hidden="true"></div>
+
+  <script src="./engine.js"></script>
+  <script src="./matching.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

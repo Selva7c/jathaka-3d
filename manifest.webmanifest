@@ -1,0 +1,14 @@
+{
+  "name": "Jathaka 3D — Vedic Astrology, Peyarchi & Porutham",
+  "short_name": "Jathaka 3D",
+  "description": "Offline-ready Vedic astrology (Jathaka) PWA with South & North Indian charts, Sani/Guru/Rahu-Ketu Peyarchi to 2038, 10-Porutham & 36-Guna matching, multi-chart comparison, 3D sky, and PDF booklet export in English & Tamil.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1c1630",
+  "theme_color": "#6b4ce6",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
