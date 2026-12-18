@@ -71,6 +71,7 @@ button { cursor: pointer; }
 /* Language & Style Visibility Modes */
 [data-l="en"] .lT { display: none !important; }
 [data-l="ta"] .lE { display: none !important; }
+[data-l="both"] span.lE + span.lT { margin-left: 0.4em; }
 [data-m="0"] .tp { display: none !important; }
 [data-m="1"] .ta { display: none !important; }
 [data-m="2"] .ta::before { content: "Jyotish: "; color: var(--gold); font-weight: 700; }
@@ -126,9 +127,9 @@ main { max-width: 1060px; margin: 0 auto; padding: 14px 12px 30px; }
 
 /* Badges (Traffic-Light System for Common People) */
 .badge {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
-  white-space: nowrap;
+  display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px;
+  padding: 3px 10px; border-radius: 14px; font-size: 0.78rem; font-weight: 700;
+  max-width: 100%; line-height: 1.3;
 }
 .b-good { background: var(--good-bg); color: var(--good); border: 1px solid var(--good); }
 .b-mixed { background: var(--mixed-bg); color: var(--mixed); border: 1px solid var(--mixed); }
