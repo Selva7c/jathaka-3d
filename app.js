@@ -958,6 +958,27 @@
   function renderChartTab() {
     const c = activeChart;
     const vNames = ['Rasi (D1) — Birth Chart', 'Chandra Lagna — Moon Chart', 'Navamsa (D9) — Marriage & Dharma', 'Dasamsa (D10) — Career & Status'];
+    const vGuides = [
+      [
+        '<b>What Rasi (D1) is for:</b> Your primary birth map — a snapshot of the exact sky when you were born. <b>Why it is useful:</b> Like the main blueprint of a home, every prediction starts here. <b>What you can understand:</b> Your core personality (Gold = Lagna), emotional nature (Moon), natural talents, and which life areas carry the strongest planetary focus.',
+        '<b>ராசி (D1) கட்டம் எதற்கு:</b> நீங்கள் பிறந்த நேரத்தில் வானில் கிரகங்கள் இருந்த அடிப்படை வரைபடம். <b>பயன்:</b> ஒரு வீட்டின் முக்கிய வரைபடம் போல் அனைத்து பலன்களுக்கும் இதுவே அடிப்படை. <b>புரிந்துகொள்வது:</b> உங்கள் இயல்பு (லக்னம்), மனநிலை (சந்திரன்), வாழ்க்கை பலம் மற்றும் முக்கிய துறைகள்.'
+      ],
+      [
+        '<b>What Chandra (Moon Chart) is for:</b> Your birth chart viewed from your Moon sign as the 1st house. <b>Why it is useful:</b> Shows how you <i>actually feel and experience</i> life inside, and is the chart used for yearly transits (Sani/Guru Peyarchi). <b>What you can understand:</b> Emotional peace, relationship comfort, and why certain transit years feel smooth or demanding.',
+        '<b>சந்திரன் கட்டம் எதற்கு:</b> உங்கள் ராசியை 1ஆம் வீடாக வைத்துப் பார்க்கும் கட்டம். <b>பயன்:</b> உங்கள் மன உணர்வுகளையும், சனி / குரு பெயர்ச்சி பலன்களையும் புரிந்துகொள்ள உதவும். <b>புரிந்துகொள்வது:</b> மன அமைதி, உறவு இணக்கம் மற்றும் கோச்சார அனுபவம்.'
+      ],
+      [
+        '<b>What Navamsa (D9) is for:</b> A zoomed-in 1/9th division of your birth chart — the second most important chart in South Indian astrology. <b>Why it is useful:</b> Reveals the <i>hidden inner strength</i> of each planet (like checking the fruit of a tree, not just its leaves). <b>What you can understand:</b> Marriage harmony, life partner qualities, inner dharma, and how reliably a planet delivers results over time.',
+        '<b>நவாம்சம் (D9) கட்டம் எதற்கு:</b> ராசியை 9 பிரிவுகளாக ஆழமாகக் காட்டும் மிக முக்கிய பிரிவு கட்டம். <b>பயன்:</b> ஒரு கிரகத்தின் உண்மையான உள்பலத்தையும், திருமண வாழ்க்கையின் தன்மையையும் அறிய உதவும். <b>புரிந்துகொள்வது:</b> திருமண இணக்கம், வாழ்க்கைத் துணை இயல்பு மற்றும் நீண்டகால பலன்.'
+      ],
+      [
+        '<b>What Dasamsa (D10) is for:</b> A specialized 1/10th chart focused purely on work, profession, and public standing. <b>Why it is useful:</b> Separates your career potential from general life themes. <b>What you can understand:</b> Suitable professions, job vs. business inclination, leadership rise, recognition, and career turning points.',
+        '<b>தசாம்சம் (D10) கட்டம் எதற்கு:</b> வேலை, தொழில் மற்றும் சமுதாய அந்தஸ்துக்காக மட்டும் பார்க்கப்படும் சிறப்பு கட்டம். <b>பயன்:</b> உங்கள் தொழில் வளர்ச்சி மற்றும் முன்னேற்றத்தைத் தெளிவாக அறிய உதவும். <b>புரிந்துகொள்வது:</b> உகந்த துறை, பதவி உயர்வு, வணிக திறன் மற்றும் கௌரவம்.'
+      ]
+    ];
+    if ($('#chartVarGuide')) {
+      $('#chartVarGuide').innerHTML = S2(vGuides[chartVar][0], vGuides[chartVar][1]);
+    }
     $('#chartHeading').textContent = (chartStyle ? 'North Indian · ' : 'South Indian · ') + vNames[chartVar];
     $('#chartSvgBox').innerHTML = buildChartSvg(c, chartStyle, chartVar);
     $('#chartLegend').textContent = '* = Retrograde (வக்ரம்) · Gold = Lagna · Violet = Moon Rasi';
@@ -1299,8 +1320,13 @@
     if ($('#peyarchiScopeSeg')) {
       $('#peyarchiScopeSeg').onclick = (e) => {
         const b = e.target.closest('button'); if (!b) return;
+        e.preventDefault();
+        e.stopPropagation();
         peyarchiScope = b.dataset.sc;
         renderPeyarchiTab();
+        // Keep the 100-year timeline card open when toggling All 100 Yrs / Now → end
+        const acc = $('#masterPeyarchiAcc');
+        if (acc) acc.open = true;
       };
     }
     if ($('#peyExpandAll')) $('#peyExpandAll').onclick = () => $$('#peyAccList details.pey-acc').forEach((d) => { d.open = true; });

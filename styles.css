@@ -226,6 +226,18 @@ button { cursor: pointer; }
 .topbar .pill-btn.primary:hover { background: #f2cb72; box-shadow: none; }
 .topbar .pill-btn.danger-btn { background: rgba(242, 123, 133, 0.16); border-color: rgba(242, 123, 133, 0.44); color: #ffd4d8; }
 .top-acts { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; flex-shrink: 0; }
+.topbar-rail {
+  margin: 8px -16px -9px;
+  padding: 6px 16px;
+  background: rgba(9, 17, 34, 0.52);
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+.topbar-rail-in {
+  max-width: 1220px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.topbar-rail .dock-lbl { color: #c4d0e6; }
+.topbar-rail .badge.b-gold { background: rgba(232, 189, 93, 0.16); border-color: rgba(232, 189, 93, 0.42); color: #f7da92; }
 @media (max-width: 960px) {
   .topbar-in { flex-wrap: wrap; }
   .top-acts { flex-wrap: wrap; width: 100%; }
@@ -1450,6 +1462,20 @@ details.explain-drawer .explain-body {
   display: inline-flex; align-items: center; gap: 5px;
 }
 .sum-toc-pill:hover { border-color: var(--gold); color: var(--gold); }
+
+/* Common-Man Plain-Language Card Explainer Box (Chart Tab) */
+.card-guide-box {
+  margin: 0 0 12px; padding: 10px 14px; border-radius: var(--radius-md);
+  background: var(--card-elev); border: 1px solid var(--line); border-left: 3.5px solid var(--acc);
+  font-size: 0.85rem; line-height: 1.62; color: var(--ink);
+}
+.card-guide-box b { color: var(--navy); }
+:root[data-theme="dark"] .card-guide-box b { color: var(--gold-bright); }
+.story-para {
+  margin: 0; font-size: 0.9rem; line-height: 1.74; color: var(--ink);
+  font-family: "Fraunces", "Noto Sans Tamil", Georgia, serif;
+  padding-bottom: 10px; border-bottom: 1px dashed var(--line);
+}
 
 /* Final Life Story Reading Card (Summary Page) */
 .story-chapters-grid {

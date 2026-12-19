@@ -174,42 +174,44 @@
         </button>
       </div>
     </div>
-  </header>
-
-  <main>
-    <!-- Compact Cosmic Hero Header Banner with Thirukanitha / Vakkiyam Switcher -->
-    <section class="cosmic-hero" aria-label="Jathaka 3D Hero">
-      <div>
-        <span class="eyebrow"><span class="lE">✦ VEDIC ASTRONOMY · 3D CELESTIAL SUITE ✦</span><span class="lT">✦ வேத ஜோதிட வானியல் · 3D தளம் ✦</span></span>
-        <h1 class="cosmic-hero-title"><span class="lE">Jathaka 3D · Vedic Astrology</span><span class="lT">ஜாதகம் 3D · வேத ஜோதிடம்</span></h1>
-        <p class="mut" style="margin:0;font-size:0.86rem">
-          <span class="lE">Interactive 3D Orrery, Birth Charts, 100-Year Peyarchi, Porutham &amp; Complete Summary</span>
-          <span class="lT">3D வானம் · ஜாதகக் கட்டம் · 100 ஆண்டு பெயர்ச்சி · திருமணப் பொருத்தம் · முழு சுருக்கம்</span>
-        </p>
-      </div>
-      <div class="hero-right-controls">
+    <!-- Static Sticky Utility Rail: Always-Visible Calculation Method (Thirukanitha / Vakkiyam) & Account Bar -->
+    <div class="topbar-rail">
+      <div class="topbar-rail-in">
         <div class="sys-switch-wrap">
-          <span class="dock-lbl" style="font-size:0.7rem"><span class="lE">Calculation Method</span><span class="lT">கணிப்பு முறை</span></span>
+          <span class="dock-lbl" style="font-size:0.68rem">Calculation Method</span>
           <div class="seg" id="systemSeg" role="group" aria-label="Panchangam calculation method">
-            <button type="button" data-sys="thirukanitha" class="on"><span class="lE">Thirukanitha</span><span class="lT">திருக்கணிதம்</span></button>
-            <button type="button" data-sys="vakkiyam"><span class="lE">Vakkiyam (Approx.)</span><span class="lT">வாக்கியம் (தோராயம்)</span></button>
+            <button type="button" data-sys="thirukanitha" class="on">Thirukanitha</button>
+            <button type="button" data-sys="vakkiyam">Vakkiyam (Approx.)</button>
           </div>
         </div>
         <div class="user-bar-mini" id="userMiniBar">
           <span class="badge b-gold" id="userBadgeLbl">Guest</span>
-          <button type="button" class="pill-btn hid" id="openAdminBtn" style="padding:5px 11px;min-height:34px;font-size:0.78rem" title="Open Admin Tracking &amp; Analytics Page">
+          <button type="button" class="pill-btn hid" id="openAdminBtn" style="padding:4px 10px;min-height:30px;font-size:0.76rem" title="Open Admin Tracking &amp; Analytics Page">
             <svg class="ico ico-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span class="lE">Admin</span><span class="lT">நிர்வாகம்</span>
+            Admin
           </button>
-          <button type="button" class="pill-btn" id="openTrackerBtn" style="padding:5px 11px;min-height:34px;font-size:0.78rem" title="User Login Location Tracking &amp; Measurement">
+          <button type="button" class="pill-btn" id="openTrackerBtn" style="padding:4px 10px;min-height:30px;font-size:0.76rem" title="User Login Location Tracking &amp; Measurement">
             <svg class="ico ico-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-            <span class="lE">Tracking</span><span class="lT">இடப் பதிவு</span>
+            Tracking
           </button>
-          <button type="button" class="pill-btn" id="signOutBtn" style="padding:5px 11px;min-height:34px;font-size:0.78rem" title="Switch User or Sign Out">
+          <button type="button" class="pill-btn" id="signOutBtn" style="padding:4px 10px;min-height:30px;font-size:0.76rem" title="Switch User or Sign Out">
             <svg class="ico ico-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
-            <span class="lE">Switch User</span><span class="lT">பயனர் மாற்று</span>
+            Switch User
           </button>
         </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Compact Fixed-English Cosmic Hero Header Banner (Consistent across EN / Tamil / Both) -->
+    <section class="cosmic-hero" aria-label="Jathaka 3D Hero">
+      <div>
+        <span class="eyebrow">✦ VEDIC ASTRONOMY · 3D CELESTIAL SUITE ✦</span>
+        <h1 class="cosmic-hero-title">Jathaka 3D · Vedic Astrology</h1>
+        <p class="mut" style="margin:0;font-size:0.86rem">
+          Interactive 3D Orrery, Birth Charts, 100-Year Peyarchi, Porutham &amp; Complete Summary
+        </p>
       </div>
     </section>
 
@@ -430,13 +432,14 @@
               <button type="button" data-s="1"><span class="lE">North</span><span class="lT">வட இந்திய</span></button>
             </div>
           </div>
-          <div class="seg" id="chartVarSeg" style="margin-bottom:8px">
+          <div class="seg" id="chartVarSeg" style="margin-bottom:10px">
             <button type="button" data-v="0" class="on"><span class="lE">Rasi D1</span><span class="lT">ராசி D1</span></button>
             <button type="button" data-v="1"><span class="lE">Chandra</span><span class="lT">சந்திரன்</span></button>
             <button type="button" data-v="2"><span class="lE">Navamsa D9</span><span class="lT">நவாம்சம் D9</span></button>
             <button type="button" data-v="3"><span class="lE">Dasamsa D10</span><span class="lT">தசாம்சம் D10</span></button>
           </div>
-          <h3 id="chartHeading" style="margin-top:6px"></h3>
+          <div class="card-guide-box" id="chartVarGuide"></div>
+          <h3 id="chartHeading" style="margin-top:8px"></h3>
           <div class="chart-wrap" id="chartSvgBox"></div>
           <p class="mut" id="chartLegend" style="text-align:center;font-size:0.84rem"></p>
           <div class="chips" id="planetChips" style="margin-top:12px"></div>
@@ -445,34 +448,46 @@
 
         <section class="glass">
           <h2><span class="lE">Birth Panchang (Real Sunrise)</span> <span class="lT">பிறப்பு பஞ்சாங்கம்</span></h2>
+          <div class="card-guide-box">
+            <span class="lE"><b>What it is:</b> The 5 traditional calendar elements active at your birth moment (Weekday, Lunar Day/Tithi, Birth Star/Nakshatra, Yoga, and Karana). <b>Why it is useful:</b> Sets your foundational temperament and is used for Tamil marriage matching &amp; naming. <b>What you can understand:</b> Your natural energy rhythm and birth star identity.</span>
+            <span class="lT"><b>இது என்ன:</b> நீங்கள் பிறந்த நேரத்தில் இருந்த 5 பாரம்பரிய பஞ்சாங்க கூறுகள் (கிழமை, திதி, நட்சத்திரம், யோகம், கரணம்). <b>பயன்:</b> உங்கள் அடிப்படை இயல்பு, பெயர் எழுத்து மற்றும் திருமணப் பொருத்தத்திற்கு உதவும்.</span>
+          </div>
           <div class="chips" id="panchangChips"></div>
         </section>
 
         <section class="glass">
           <h2><span class="lE">Planetary Positions &amp; Strengths</span> <span class="lT">கிரக நிலைகளும் பலமும்</span></h2>
+          <div class="card-guide-box">
+            <span class="lE"><b>What it is:</b> The exact zodiac address (Sign, Degree, House, Star) of all 9 planets at birth. <b>Why it is useful:</b> Shows which planets are comfortable and strong versus which ones work harder. <b>What you can understand:</b> <i>Exalted / Own sign</i> = supportive &amp; confident; <i>Retrograde</i> = inward &amp; reflective; <i>House</i> = the life area (career, home, wealth) that planet shapes.</span>
+            <span class="lT"><b>இது என்ன:</b> பிறந்த நேரத்தில் 9 கிரகங்களும் இருந்த ராசி, பாகை, வீடு மற்றும் நட்சத்திரம். <b>பயன்:</b> எந்த கிரகம் பலமாக உதவுகிறது என்பதை எளிதாக அறியலாம். <b>புரிந்துகொள்வது:</b> உச்சம்/ஆட்சி = வலுவான ஆதரவு; வக்ரம் = ஆழமான சிந்தனை; வீடு = அந்த கிரகம் செயல்படும் வாழ்க்கை துறை.</span>
+          </div>
           <div class="tbl-wrap"><table class="jt" id="planetTable"></table></div>
         </section>
 
         <section class="glass">
           <h2><span class="lE">Classical Yogas &amp; Doshas</span> <span class="lT">யோகங்கள் மற்றும் தோஷங்கள்</span></h2>
+          <div class="card-guide-box">
+            <span class="lE"><b>What it is:</b> Special teamwork patterns formed when key planets connect in your chart. <b>Why it is useful:</b> Quickly highlights your natural advantages and areas where patience helps most. <b>What you can understand:</b> <i>Yogas</i> are built-in tailwinds for growth, while <i>Doshas</i> are simply caution notes (many of which cancel out naturally).</span>
+            <span class="lT"><b>இது என்ன:</b> முக்கிய கிரகங்கள் இணையும்போது உருவாகும் சிறப்பு அமைப்புகள். <b>பயன்:</b> உங்கள் இயற்கையான பலங்களையும் கவனிக்க வேண்டிய பகுதிகளையும் எளிதில் அறியலாம். <b>புரிந்துகொள்வது:</b> யோகங்கள் வளர்ச்சிக்கு உதவும்; தோஷங்கள் விழிப்புணர்வு குறிப்புகள் மட்டுமே.</span>
+          </div>
           <div class="grid2" id="yogasGrid"></div>
         </section>
 
         <section class="glass">
           <h2>🌟 <span class="lE">Personal Jyotish Essentials &amp; Jaimini Karakas</span> <span class="lT">தனிப்பட்ட ஜோதிட சிறப்புகள் &amp; காரகர்கள்</span></h2>
-          <p class="mut" style="font-size:0.84rem;margin-bottom:10px">
-            <span class="lE">Calculated specifically from your Lagna, Trikona lords, planetary degrees (Atmakaraka), and Ashtakavarga.</span>
-            <span class="lT">உங்கள் லக்னம், திரிகோண அதிபதிகள் மற்றும் கிரக பாகைகளிலிருந்து தனிப்பட்ட முறையில் கணிக்கப்பட்டது.</span>
-          </p>
+          <div class="card-guide-box">
+            <span class="lE"><b>What it is:</b> Your chart’s top personal “key players” — Soul Planet (Atmakaraka), Career Planet (Amatyakaraka), and Lagna-based lucky elements. <b>Why it is useful:</b> Gives fast, everyday clarity without needing to decode every house. <b>What you can understand:</b> Which planet drives your deeper life purpose, work style, and favourable days/colours.</span>
+            <span class="lT"><b>இது என்ன:</b> உங்கள் ஜாதகத்தின் முதன்மை வழிகாட்டும் கிரகங்கள் (ஆத்மகாரகர், அமாத்யகாரகர்) மற்றும் அதிர்ஷ்ட அம்சங்கள். <b>பயன்:</b> முழு கட்டத்தையும் ஆராயாமலேயே முக்கிய வாழ்க்கை மற்றும் தொழில் திசையை உடனே அறியலாம்.</span>
+          </div>
           <div class="grid2" id="essentialsGrid"></div>
         </section>
 
         <section class="glass">
           <h2>📊 <span class="lE">Personal Ashtakavarga Strength (337 Bindus)</span> <span class="lT">தனிப்பட்ட அஷ்டகவர்க்க பலம் (337 பரல்கள்)</span></h2>
-          <p class="mut" style="font-size:0.84rem;margin-bottom:10px">
-            <span class="lE">Sarvashtakavarga (SAV) measures how strongly each zodiac sign supports you personally during transits (30+ = Powerhouse, 25–29 = Balanced, &lt;25 = Needs Care).</span>
-            <span class="lT">சர்வாஷ்டகவர்க்கம் (SAV) ஒவ்வொரு ராசியிலும் கோச்சார கிரகங்கள் உங்களுக்கு எவ்வளவு தனிப்பட்ட பலன் தரும் என்பதைக் காட்டும் (30+ = மிக வலுவானது).</span>
-          </p>
+          <div class="card-guide-box">
+            <span class="lE"><b>What it is:</b> A 337-point strength scorecard showing how much natural support each of the 12 zodiac signs gives <i>you personally</i>. <b>Why it is useful:</b> Explains why the exact same Saturn or Jupiter transit feels great for one person and demanding for another. <b>What you can understand:</b> <b>30+ points</b> = strong cushion &amp; easy gains; <b>25–29</b> = steady balance; <b>below 25</b> = move patiently and plan ahead.</span>
+            <span class="lT"><b>இது என்ன:</b> 12 ராசிகளும் உங்களுக்கு எவ்வளவு தனிப்பட்ட ஆதரவு தருகின்றன என்பதைக் காட்டும் 337 பரல் மதிப்பெண். <b>பயன்:</b> சனி, குரு பெயர்ச்சி உங்களுக்கு எவ்வளவு நன்மை தரும் என்பதைத் துல்லியமாக அறியலாம் (<b>30+</b> = மிக வலுவானது, <b>25–29</b> = சமநிலை, <b>25-க்கு கீழ்</b> = பொறுமை அவசியம்).</span>
+          </div>
           <div id="ashtakavargaBox"></div>
         </section>
       </div>

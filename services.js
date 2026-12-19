@@ -1581,31 +1581,31 @@ Return ONLY valid JSON with these exact keys:
             </div>
           </div>
 
-          <!-- Warm Narrative Lead -->
+          <!-- Warm Storytelling Opening -->
           <div class="story-lead">
-            <p class="lE">${storyOpenEn}</p>
-            <p class="lT">${storyOpenTa}</p>
+            <p class="lE"><em>Imagine the sky over ${chart.profile.place} on ${chart.profile.dob} at ${fmt12h(chart.profile.tob)}.</em> The moment <b>${chart.name}</b> arrived, <b>${E.S[chart.LS]}</b> was rising on the eastern horizon (Lagna) while the Moon rested in <b>${E.S[chart.MS]}</b> under the star <b>${E.NK[chart.nakIdx]} (Pada ${chart.pada})</b>. That quiet cosmic snapshot became the opening page of your life story—guided by <b>${E.NM[lagnaLordIdx]}</b> as your Lagna Lord in the ${E.ord(lagnaLordHouse)} house and <b>${E.NM[es.ak]}</b> as your Atmakaraka soul compass.</p>
+            <p class="lT"><em>${chart.profile.dob} அன்று ${fmt12h(chart.profile.tob)} மணிக்கு ${chart.profile.place} வானத்தை கற்பனை செய்து பாருங்கள்.</em> <b>${chart.name}</b> பிறந்த அந்த இனிய தருணத்தில், கிழக்கு வானில் <b>${E.ST[chart.LS]} லக்னம்</b> உதயமாக, சந்திரன் <b>${E.ST[chart.MS]}</b> ராசியில் <b>${E.NKT[chart.nakIdx]} (பாதம் ${chart.pada})</b> நட்சத்திரத்தில் அமர்ந்திருந்தார். ${E.ordT(lagnaLordHouse)} வீட்டு லக்னாதிபதி <b>${E.NMT[lagnaLordIdx]}</b> மற்றும் ஆத்மகாரகர் <b>${E.NMT[es.ak]}</b> இணைந்து உங்கள் வாழ்க்கைக் கதையின் முதல் பக்கத்தைத் தொடங்கி வைத்தனர்.</p>
           </div>
 
-          <!-- 4 Structured Story Chapters in a Balanced 2×2 Grid -->
+          <!-- 4 True Storytelling Chapters in a Balanced 2×2 Grid -->
           <div class="story-chapters-grid" style="margin-top:16px">
             <article class="story-chapter">
               <div class="story-ch-head">
                 <span class="story-ico">🌅</span>
                 <div>
                   <span class="eyebrow" style="margin:0"><span class="lE">CHAPTER 1</span><span class="lT">அத்தியாயம் 1</span></span>
-                  <h3 style="margin:0"><span class="lE">Who You Are — Core Nature &amp; Inner Gifts</span><span class="lT">உங்கள் இயல்பு &amp; உள்ளார்ந்த திறன்கள்</span></h3>
+                  <h3 style="margin:0"><span class="lE">The Day You Arrived — Who You Truly Are</span><span class="lT">நீங்கள் பிறந்த தருணம் — உங்கள் உண்மையான இயல்பு</span></h3>
                 </div>
               </div>
+              <p class="story-para lE">Every person walks into the world with a natural rhythm. With <b>${E.S[chart.LS]}</b> guiding your outward steps and <b>${E.S[chart.MS]}</b> shaping your inner heart, you tend to balance outer responsibility with deep private reflection. Deep beneath daily routines, <b>${E.NM[es.ak]}</b>—your soul planet—quietly nudges you toward growth that feels meaningful, not just impressive on the outside.</p>
+              <p class="story-para lT">ஒவ்வொருவருக்கும் பிறக்கும்போதே ஒரு தனிப்பட்ட இயல்பு அமைகிறது. <b>${E.ST[chart.LS]} லக்னம்</b> உங்கள் வெளிப்புற அணுகுமுறையையும், <b>${E.ST[chart.MS]} ராசி</b> உங்கள் உள்ளுணர்வையும் வடிவமைக்கின்றன. தினசரி வாழ்க்கைக்குப் பின்னால், ஆத்மகாரகர் <b>${E.NMT[es.ak]}</b> உங்களை அர்த்தமுள்ள வளர்ச்சியை நோக்கி அமைதியாக வழிநடத்துகிறார்.</p>
               <ul class="story-bullets">
-                <li class="lE"><i>⭐</i><span><b>Lagna Personality:</b> Your <b>${E.S[chart.LS]} Lagna</b> (${E.fmtDeg(chart.lag)}) shapes your outer approach to life, anchored by <b>${E.NM[lagnaLordIdx]}</b> in the ${E.ord(lagnaLordHouse)} house.</span></li>
-                <li class="lE"><i>🌙</i><span><b>Emotional Mind:</b> Your Moon in <b>${E.S[chart.MS]}</b> (${E.NK[chart.nakIdx]} Pada ${chart.pada}) guides how you feel, decide, and connect with family.</span></li>
-                <li class="lE"><i>☀️</i><span><b>Soul Purpose:</b> <b>${E.NM[es.ak]}</b> is your Atmakaraka (highest degree planet), pointing to the deeper life lessons that bring lasting fulfillment.</span></li>
-                <li class="lE"><i>🔢</i><span><b>Numerology Pulse:</b> Birth Number <b>${num.birthNum}</b> &amp; Destiny Number <b>${num.destinyNum}</b> complement your chart’s core rhythm.</span></li>
-                <li class="lT"><i>⭐</i><span><b>லக்ன இயல்பு:</b> உங்கள் <b>${E.ST[chart.LS]} லக்னம்</b> மற்றும் ${E.ordT(lagnaLordHouse)} வீட்டில் உள்ள லக்னாதிபதி <b>${E.NMT[lagnaLordIdx]}</b> உங்கள் ஆளுமையை வடிவமைக்கின்றன.</span></li>
-                <li class="lT"><i>🌙</i><span><b>மன அமைப்பு:</b> <b>${E.ST[chart.MS]}</b> ராசி, <b>${E.NKT[chart.nakIdx]}</b> (பாதம் ${chart.pada}) உங்கள் சிந்தனை மற்றும் உணர்வுப் போக்கை வழிநடத்துகிறது.</span></li>
-                <li class="lT"><i>☀️</i><span><b>ஆன்ம நோக்கம்:</b> <b>${E.NMT[es.ak]}</b> உங்கள் ஆத்மகாரகராக இருந்து வாழ்க்கையின் ஆழமான இலக்கை உணர்த்துகிறார்.</span></li>
-                <li class="lT"><i>🔢</i><span><b>எண் கணித பலம்:</b> பிறப்பு எண் <b>${num.birthNum}</b> மற்றும் விதி எண் <b>${num.destinyNum}</b> உங்கள் முயற்சிகளுக்குத் துணை நிற்கின்றன.</span></li>
+                <li class="lE"><i>⭐</i><span><b>Lagna &amp; Ruler:</b> ${E.S[chart.LS]} (${E.fmtDeg(chart.lag)}), guided by ${E.NM[lagnaLordIdx]} in the ${E.ord(lagnaLordHouse)} house.</span></li>
+                <li class="lE"><i>🌙</i><span><b>Birth Star:</b> ${E.NK[chart.nakIdx]} Pada ${chart.pada} in ${E.S[chart.MS]} Rasi.</span></li>
+                <li class="lE"><i>🔢</i><span><b>Life Numbers:</b> Birth ${num.birthNum} · Destiny ${num.destinyNum}.</span></li>
+                <li class="lT"><i>⭐</i><span><b>லக்னம் &amp; அதிபதி:</b> ${E.ST[chart.LS]} (${E.fmtDeg(chart.lag)}), ${E.ordT(lagnaLordHouse)} வீட்டில் ${E.NMT[lagnaLordIdx]}.</span></li>
+                <li class="lT"><i>🌙</i><span><b>ஜன்ம நட்சத்திரம்:</b> ${E.NKT[chart.nakIdx]} பாதம் ${chart.pada} (${E.ST[chart.MS]} ராசி).</span></li>
+                <li class="lT"><i>🔢</i><span><b>எண் கணிதம்:</b> பிறப்பு எண் ${num.birthNum} · விதி எண் ${num.destinyNum}.</span></li>
               </ul>
             </article>
 
@@ -1614,18 +1614,18 @@ Return ONLY valid JSON with these exact keys:
                 <span class="story-ico">🏆</span>
                 <div>
                   <span class="eyebrow" style="margin:0"><span class="lE">CHAPTER 2</span><span class="lT">அத்தியாயம் 2</span></span>
-                  <h3 style="margin:0"><span class="lE">Your Strengths, Yogas &amp; Growth Path</span><span class="lT">உங்கள் பலம், யோகங்கள் &amp; வளர்ச்சிப் பாதை</span></h3>
+                  <h3 style="margin:0"><span class="lE">The Hidden Gifts &amp; Strengths You Carry</span><span class="lT">உங்கள் ஜாதக பலமும் சிறப்பு யோகங்களும்</span></h3>
                 </div>
               </div>
+              <p class="story-para lE">As your story unfolds into work and achievement, your chart reveals steady pillars you can lean on. ${presentYogas.length ? `The presence of <b>${presentYogas.slice(0, 3).map((y) => y.nameEn).join(', ')}</b> acts like a quiet wind at your back whenever you commit patiently to a goal.` : 'Rather than relying on shortcuts, your planets reward steady craftsmanship and self-built trust.'} In work and recognition, <b>${E.NM[es.amk]}</b> steers your career compass, while <b>${E.S[topSavIdx]}</b> (${av.sav[topSavIdx]} Ashtakavarga points) stands as your chart’s strongest cushion.</p>
+              <p class="story-para lT">வாழ்க்கையில் தொழில் மற்றும் சாதனைகளை நோக்கி நகரும்போது, உங்கள் ஜாதகம் உறுதியான பலங்களைக் காட்டுகிறது. ${presentYogas.length ? `<b>${presentYogas.slice(0, 3).map((y) => y.nameTa).join(', ')}</b> போன்ற யோகங்கள் உங்கள் விடாமுயற்சிக்குத் துணையாக நிற்கின்றன.` : 'குறுக்குவழிகளை விட நிலையான உழைப்பும் நேர்மையும் உங்களுக்குப் பெரிய வெற்றியைத் தரும்.'} தொழில் வழிகாட்டியாக <b>${E.NMT[es.amk]}</b> செயல்பட, <b>${E.ST[topSavIdx]}</b> (${av.sav[topSavIdx]} பரல்கள்) உங்கள் மிக வலுவான ஆதரவு ராசியாக உள்ளது.</p>
               <ul class="story-bullets">
-                <li class="lE"><i>✨</i><span><b>Active Chart Yogas:</b> ${presentYogas.length ? presentYogas.map((y) => `<b>${y.nameEn}</b>`).join(', ') : 'Balanced planetary distribution that rewards steady, self-made progress'}.</span></li>
-                <li class="lE"><i>💼</i><span><b>Career &amp; Work Compass:</b> <b>${E.NM[es.amk]}</b> acts as your Amatyakaraka (career indicator), supported by <b>${E.MT[bestPillarIdx]}</b> as your strongest ${selYear} pillar.</span></li>
-                <li class="lE"><i>📊</i><span><b>Personal Powerhouse Sign:</b> <b>${E.S[topSavIdx]}</b> holds your highest Sarvashtakavarga score (<b>${av.sav[topSavIdx]} bindus</b> out of ${savTotal}), making transits through it especially productive.</span></li>
-                <li class="lE"><i>🏡</i><span><b>Learning &amp; Assets:</b> Education (${deep.education.stars}/5) &amp; Property (${deep.property.stars}/5) show traditional potential when paired with patient planning.</span></li>
-                <li class="lT"><i>✨</i><span><b>ஜாதக யோகங்கள்:</b> ${presentYogas.length ? presentYogas.map((y) => `<b>${y.nameTa}</b>`).join(', ') : 'சமநிலையான கிரக அமைப்பு — விடாமுயற்சியால் உயர்வு தரும்'}.</span></li>
-                <li class="lT"><i>💼</i><span><b>தொழில் வழிகாட்டி:</b> <b>${E.NMT[es.amk]}</b> உங்கள் அமாத்யகாரகராகத் தொழில் முன்னேற்றத்திற்கு வழி காட்டுகிறார்; ${selYear}-இல் <b>${E.MTT[bestPillarIdx]}</b> வலுவாக உள்ளது.</span></li>
-                <li class="lT"><i>📊</i><span><b>மிக வலுவான ராசி:</b> <b>${E.ST[topSavIdx]}</b> ராசியில் அதிகபட்சமாக <b>${av.sav[topSavIdx]} அஷ்டகவர்க்க பரல்கள்</b> உள்ளதால் அங்கு கோச்சார கிரகங்கள் வரும்போது சிறப்பான பலன் தரும்.</span></li>
-                <li class="lT"><i>🏡</i><span><b>கல்வி &amp; சொத்து:</b> கல்வி (${deep.education.stars}/5) மற்றும் சொத்து (${deep.property.stars}/5) ஆகியவை திட்டமிட்ட முயற்சியால் வளர்ச்சி தரும்.</span></li>
+                <li class="lE"><i>✨</i><span><b>Key Yogas:</b> ${presentYogas.length ? presentYogas.map((y) => y.nameEn).join(', ') : 'Balanced, self-made chart'}.</span></li>
+                <li class="lE"><i>💼</i><span><b>Strongest ${selYear} Pillar:</b> ${E.MT[bestPillarIdx]} · Career driver: ${E.NM[es.amk]}.</span></li>
+                <li class="lE"><i>📊</i><span><b>Top Support Sign:</b> ${E.S[topSavIdx]} (${av.sav[topSavIdx]} / ${savTotal} bindus) · Education ${deep.education.stars}/5 · Property ${deep.property.stars}/5.</span></li>
+                <li class="lT"><i>✨</i><span><b>முக்கிய யோகங்கள்:</b> ${presentYogas.length ? presentYogas.map((y) => y.nameTa).join(', ') : 'சமநிலையான சுயமுயற்சி ஜாதகம்'}.</span></li>
+                <li class="lT"><i>💼</i><span><b>${selYear} சிறந்த தூண்:</b> ${E.MTT[bestPillarIdx]} · தொழில் வழிகாட்டி: ${E.NMT[es.amk]}.</span></li>
+                <li class="lT"><i>📊</i><span><b>வலுவான ராசி:</b> ${E.ST[topSavIdx]} (${av.sav[topSavIdx]} பரல்கள்) · கல்வி ${deep.education.stars}/5 · சொத்து ${deep.property.stars}/5.</span></li>
               </ul>
             </article>
 
@@ -1634,18 +1634,18 @@ Return ONLY valid JSON with these exact keys:
                 <span class="story-ico">🪐</span>
                 <div>
                   <span class="eyebrow" style="margin:0"><span class="lE">CHAPTER 3</span><span class="lT">அத்தியாயம் 3</span></span>
-                  <h3 style="margin:0"><span class="lE">Your Current Chapter — ${selYear} Dasha &amp; Transits</span><span class="lT">நடக்கும் அத்தியாயம் — ${selYear} தசை &amp; பெயர்ச்சி</span></h3>
+                  <h3 style="margin:0"><span class="lE">The Season You Are Walking Through (${selYear})</span><span class="lT">இப்போது நீங்கள் நடக்கும் ${selYear} அத்தியாயம்</span></h3>
                 </div>
               </div>
+              <p class="story-para lE">Right now in <b>${selYear}</b>, life is writing a chapter shaped by <b>${E.OR[dd[0]]} Mahadasha</b> (${mdRem.en} remaining) and <b>${E.OR[dd[1]]} Bhukti</b> (active until ${E.ym(adEnd)}). Overhead, Saturn moving through <b>${E.S[sT.sign]}</b> brings a theme of <em>${sT.personal.verdictEn.toLowerCase()}</em>, while Jupiter in <b>${E.S[gT.sign]}</b> and Rahu–Ketu across <b>${E.S[rkT.sign]}</b> open fresh windows—especially during <b>${bestM.map((m) => E.MO[m]).join(', ')}</b>.</p>
+              <p class="story-para lT">தற்போது <b>${selYear}</b> ஆம் ஆண்டில், <b>${E.NMT[mdIdx]} மகா தசை</b> (மீதம் ${mdRem.ta}) மற்றும் <b>${E.NMT[adIdx]} புக்தி</b> (${E.ym(adEnd)} வரை) உங்கள் வாழ்க்கையின் முக்கிய அத்தியாயத்தை எழுதுகின்றன. கோச்சாரத்தில் சனி <b>${E.ST[sT.sign]}</b> ராசியிலும், குரு <b>${E.ST[gT.sign]}</b> ராசியிலும், ராகு–கேது <b>${E.ST[rkT.sign]}</b> அச்சிலும் பயணிப்பதால் <b>${bestM.map((m) => E.MOT[m]).join(', ')}</b> மாதங்கள் முக்கிய முடிவுகளுக்கு மிகவும் சிறப்பாக அமைகின்றன.</p>
               <ul class="story-bullets">
-                <li class="lE"><i>⏳</i><span><b>Running Dasha Chapter:</b> You are in <b>${E.OR[dd[0]]} Mahadasha</b> (${mdRem.en} remaining) and <b>${E.OR[dd[1]]} Bhukti</b> (${adRem.en} remaining, until ${E.ym(adEnd)}).</span></li>
-                <li class="lE"><i>⛓️</i><span><b>Saturn (Sani) Lesson:</b> Transiting <b>${E.S[sT.sign]}</b> (${E.ord(sT.hMoon)} Moon) — <b>${sT.personal.verdictEn}</b>. Sade Sati status: <b>${ssPhaseEn}</b>.</span></li>
-                <li class="lE"><i>🪔</i><span><b>Jupiter (Guru) &amp; Rahu–Ketu:</b> Guru in <b>${E.S[gT.sign]}</b> (${gT.personal.verdictEn}) and Rahu in <b>${E.S[rkT.sign]}</b> (${rkT.personal.verdictEn}) shape this year’s openings.</span></li>
-                <li class="lE"><i>📅</i><span><b>Best Months to Act in ${selYear}:</b> <b>${bestM.map((m) => E.MO[m]).join(', ')}</b> stand out for smoother momentum and important decisions.</span></li>
-                <li class="lT"><i>⏳</i><span><b>நடக்கும் தசா காலம்:</b> <b>${E.NMT[mdIdx]} மகா தசை</b> (மீதம் ${mdRem.ta}) மற்றும் <b>${E.NMT[adIdx]} புக்தி</b> (${E.ym(adEnd)} வரை, மீதம் ${adRem.ta}).</span></li>
-                <li class="lT"><i>⛓️</i><span><b>சனி பெயர்ச்சி:</b> <b>${E.ST[sT.sign]}</b> ராசியில் — <b>${sT.personal.verdictTa}</b>. ஏழரை சனி: <b>${ssPhaseTa}</b>.</span></li>
-                <li class="lT"><i>🪔</i><span><b>குரு &amp; ராகு–கேது:</b> குரு (<b>${E.ST[gT.sign]}</b> · ${gT.personal.verdictTa}) மற்றும் ராகு–கேது (<b>${E.ST[rkT.sign]}</b> · ${rkT.personal.verdictTa}) இந்த ஆண்டின் வாய்ப்புகளை வழிநடத்துகின்றன.</span></li>
-                <li class="lT"><i>📅</i><span><b>${selYear} சிறந்த மாதங்கள்:</b> <b>${bestM.map((m) => E.MOT[m]).join(', ')}</b> ஆகியவை முக்கிய முயற்சிகளுக்கு மிகவும் சாதகமானவை.</span></li>
+                <li class="lE"><i>⏳</i><span><b>Dasha Clock:</b> ${E.OR[dd[0]]}–${E.OR[dd[1]]} (${adRem.en} left in current Bhukti).</span></li>
+                <li class="lE"><i>⛓️</i><span><b>Sani &amp; Sade Sati:</b> ${E.S[sT.sign]} (${sT.personal.verdictEn}) · ${ssPhaseEn}.</span></li>
+                <li class="lE"><i>🪔</i><span><b>Guru &amp; Rahu–Ketu:</b> Guru (${gT.personal.verdictEn}) · Rahu–Ketu (${rkT.personal.verdictEn}).</span></li>
+                <li class="lT"><i>⏳</i><span><b>தசா காலம்:</b> ${E.NMT[mdIdx]}–${E.NMT[adIdx]} (புக்தி மீதம்: ${adRem.ta}).</span></li>
+                <li class="lT"><i>⛓️</i><span><b>சனி &amp; ஏழரை:</b> ${E.ST[sT.sign]} (${sT.personal.verdictTa}) · ${ssPhaseTa}.</span></li>
+                <li class="lT"><i>🪔</i><span><b>குரு &amp; ராகு–கேது:</b> குரு (${gT.personal.verdictTa}) · ராகு–கேது (${rkT.personal.verdictTa}).</span></li>
               </ul>
             </article>
 
@@ -1654,18 +1654,18 @@ Return ONLY valid JSON with these exact keys:
                 <span class="story-ico">🪷</span>
                 <div>
                   <span class="eyebrow" style="margin:0"><span class="lE">CHAPTER 4</span><span class="lT">அத்தியாயம் 4</span></span>
-                  <h3 style="margin:0"><span class="lE">Gentle Wisdom, Lucky Guide &amp; Next Steps</span><span class="lT">அமைதியான வழிகாட்டுதல் &amp; அடுத்த படிகள்</span></h3>
+                  <h3 style="margin:0"><span class="lE">Your Gentle Compass for the Road Ahead</span><span class="lT">எதிர்காலப் பயணத்திற்கான அமைதியான வழிகாட்டி</span></h3>
                 </div>
               </div>
+              <p class="story-para lE">Think of your horoscope not as a locked script, but as a weather forecast for a long journey. When you lean into your natural strengths, pace big decisions around supportive months (<b>${bestM.map((m) => E.MO[m]).join(', ')}</b>), and keep simple grounding habits aligned with <b>${E.NM[topRemP]}</b>, you turn planetary weather into steady progress and inner peace.</p>
+              <p class="story-para lT">ஜாதகம் என்பது மாற்ற முடியாத விதி அல்ல; அது நீண்ட பயணத்திற்கான வானிலை வழிகாட்டி போன்றது. உங்கள் இயல்பான திறமைகளை நம்பி, சாதக மாதங்களில் (<b>${bestM.map((m) => E.MOT[m]).join(', ')}</b>) முக்கிய முடிவுகளைத் திட்டமிட்டு, <b>${E.NMT[topRemP]}</b> கிரகத்திற்குரிய எளிய நற்பழக்கங்களைக் கடைப்பிடித்தால் மன அமைதியும் தொடர் வளர்ச்சியும் நிச்சயம் கைகூடும்.</p>
               <ul class="story-bullets">
-                <li class="lE"><i>🍀</i><span><b>Lucky Compass:</b> Days <b>${es.daysEn.join(', ')}</b> · Colours <b>${es.coloursEn.join(', ')}</b> · Numbers <b>${es.luckyNums.join(', ')}</b>.</span></li>
-                <li class="lE"><i>🧘</i><span><b>Mindful Habit (${E.NM[topRemP]} Focus):</b> ${topPx.pr[0]} — ${topPx.pre[0]}</span></li>
-                <li class="lE"><i>🤝</i><span><b>Simple Charity (Daanam):</b> ${topPx.dn[0]}</span></li>
-                <li class="lE"><i>🛕</i><span><b>Peaceful Temple Visit:</b> <a href="${templeMapUrl(topPx.tS[0][0])}" target="_blank" rel="noopener noreferrer">${topPx.tS[0][0]}</a> (traditional reflection, always at your comfort — your own effort and wisdom come first).</span></li>
-                <li class="lT"><i>🍀</i><span><b>அதிர்ஷ்ட வழிகாட்டி:</b> நாட்கள் <b>${es.daysTa.join(', ')}</b> · நிறங்கள் <b>${es.coloursTa.join(', ')}</b> · எண்கள் <b>${es.luckyNums.join(', ')}</b>.</span></li>
-                <li class="lT"><i>🧘</i><span><b>தினசரி நற்பழக்கம் (${E.NMT[topRemP]}):</b> ${topPx.pr[1]} — ${topPx.pre[1]}</span></li>
-                <li class="lT"><i>🤝</i><span><b>எளிய தானம்:</b> ${topPx.dn[1]}</span></li>
-                <li class="lT"><i>🛕</i><span><b>ஆலய தரிசனம்:</b> <a href="${templeMapUrl(topPx.tS[0][0])}" target="_blank" rel="noopener noreferrer">${topPx.tS[0][1]}</a> (மன அமைதிக்கான பாரம்பரிய வழிபாடு — உங்கள் நல்ல முயற்சியே முதன்மையானது).</span></li>
+                <li class="lE"><i>🍀</i><span><b>Lucky Guide:</b> ${es.daysEn.join(', ')} · Colours: ${es.coloursEn.join(', ')} · Numbers: ${es.luckyNums.join(', ')}.</span></li>
+                <li class="lE"><i>🧘</i><span><b>Daily Habit:</b> ${topPx.pr[0]} · <b>Charity:</b> ${topPx.dn[0]}</span></li>
+                <li class="lE"><i>🛕</i><span><b>Peaceful Temple:</b> <a href="${templeMapUrl(topPx.tS[0][0])}" target="_blank" rel="noopener noreferrer">${topPx.tS[0][0]}</a> (optional cultural reflection).</span></li>
+                <li class="lT"><i>🍀</i><span><b>அதிர்ஷ்ட வழிகாட்டி:</b> ${es.daysTa.join(', ')} · நிறங்கள்: ${es.coloursTa.join(', ')} · எண்கள்: ${es.luckyNums.join(', ')}.</span></li>
+                <li class="lT"><i>🧘</i><span><b>நற்பழக்கம்:</b> ${topPx.pr[1]} · <b>தானம்:</b> ${topPx.dn[1]}</span></li>
+                <li class="lT"><i>🛕</i><span><b>ஆலய தரிசனம்:</b> <a href="${templeMapUrl(topPx.tS[0][0])}" target="_blank" rel="noopener noreferrer">${topPx.tS[0][1]}</a> (மன அமைதிக்கான வழிபாடு).</span></li>
               </ul>
             </article>
           </div>
