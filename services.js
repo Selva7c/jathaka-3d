@@ -1009,7 +1009,7 @@ Return ONLY valid JSON with these exact keys:
     const findAt = (arr) => arr.find((x) => focusJ >= x.a && focusJ <= x.b) || arr[arr.length - 1];
     const sT = findAt(py.sani), gT = findAt(py.guru), rkT = findAt(py.rahuKetu);
     const es = chart.essentials;
-    const num = computeNumerology(chart);
+    const num = computeNumerology(chart, selYear);
     const gem = computeGemstoneGuide(chart);
     const deep = computeDeepDives(chart);
     const sev = E.checkSevvaiDosham(chart);
@@ -1110,8 +1110,8 @@ Return ONLY valid JSON with these exact keys:
             </div>
             <div class="sum-kpi">
               <div class="sum-kpi-ico">${svgIcon('spark', 'm', 'ico-acc')}</div>
-              <small class="mut"><span class="lE">Life Path / Destiny</span><span class="lT">எண் கணிதம்</span></small>
-              <strong>${num.lifePath} / ${num.destiny}</strong>
+              <small class="mut"><span class="lE">Birth / Destiny No.</span><span class="lT">பிறப்பு / விதி எண்</span></small>
+              <strong>${num.birthNum} / ${num.destinyNum}</strong>
             </div>
             <div class="sum-kpi">
               <div class="sum-kpi-ico">${svgIcon('shield', 'm', sev.rawPresent ? 'ico-care' : 'ico-good')}</div>
