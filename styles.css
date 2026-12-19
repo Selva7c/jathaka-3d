@@ -302,20 +302,145 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   box-shadow: 0 4px 16px rgba(151, 125, 255, 0.32), 0 0 10px rgba(235, 183, 82, 0.22);
 }
 
-/* Main Container & Translucent Dark Obsidian Glass Cards */
+/* Main Container & Translucent Dark Obsidian Glass Cards (Scroll-Optimized) */
 main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 38px; }
 .glass {
   background: var(--card);
-  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--line);
   border-radius: 22px;
   box-shadow: var(--sh);
   padding: 24px 26px;
   margin-bottom: 22px;
-  transition: border-color 0.28s ease, box-shadow 0.28s ease, transform 0.28s ease;
+  transition: border-color 0.24s ease;
+}
+.tab-view > .glass, .rem-card, details.pey-acc {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
 }
 .glass:hover {
   border-color: rgba(235, 183, 82, 0.32);
+}
+
+/* Hero Right Controls (Thirukanitha/Vakkiyam Switcher + User Mini Bar) */
+.hero-right-controls {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+}
+.sys-switch-wrap {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.user-bar-mini {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+@media (max-width: 720px) {
+  .hero-right-controls { align-items: flex-start; width: 100%; }
+}
+
+/* 3D High-Rich Multi-User Login Screen (Three.js Golden Zodiac Mandala) */
+.auth-screen {
+  position: fixed; inset: 0; z-index: 200;
+  background: radial-gradient(60% 50% at 72% 45%, rgba(235, 183, 82, 0.14), transparent 70%),
+              radial-gradient(50% 45% at 20% 25%, rgba(151, 125, 255, 0.16), transparent 72%),
+              #05060d;
+  overflow-y: auto; display: flex; align-items: center; justify-content: center;
+  padding: 24px 18px;
+}
+.auth-screen.hid { display: none !important; }
+.login-canvas {
+  position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 0;
+}
+.auth-shell {
+  position: relative; z-index: 2; width: 100%; max-width: 1080px;
+  display: grid; grid-template-columns: minmax(310px, 430px) 1fr; gap: 40px; align-items: center;
+}
+.auth-card {
+  background: rgba(11, 14, 28, 0.84);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(235, 183, 82, 0.34);
+  border-radius: 26px; padding: 28px 28px;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  color: #f6f3ec;
+}
+.auth-brand { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+.auth-brand img {
+  width: 48px; height: 48px; border-radius: 14px;
+  border: 1px solid rgba(235, 183, 82, 0.45);
+  box-shadow: 0 0 24px rgba(235, 183, 82, 0.32);
+}
+.auth-title {
+  font-size: 1.7rem; margin: 0;
+  background: linear-gradient(95deg, #fff1c2, #ebb752 60%, #c9a7ff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.auth-form { display: flex; flex-direction: column; gap: 11px; }
+.auth-form label { display: flex; flex-direction: column; gap: 5px; font-size: 0.85rem; font-weight: 600; color: #f6f3ec; }
+.auth-form input {
+  background: rgba(18, 22, 40, 0.92); border: 1px solid rgba(235, 183, 82, 0.25);
+  color: #fff; border-radius: 13px; padding: 11px 14px;
+}
+.auth-submit { width: 100%; justify-content: center; padding: 12px 18px; font-size: 0.95rem; margin-top: 2px; }
+.auth-divider {
+  display: flex; align-items: center; gap: 12px; margin: 14px 0 10px;
+  color: var(--mut); font-size: 0.76rem; font-weight: 700; letter-spacing: 0.12em;
+}
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: rgba(235, 183, 82, 0.22); }
+.auth-guest-btn { width: 100%; justify-content: center; padding: 10px 14px; }
+.auth-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; justify-content: center; }
+.auth-showcase {
+  padding: 16px 10px; color: #f6f3ec; text-shadow: 0 4px 24px rgba(0, 0, 0, 0.75);
+  align-self: end; padding-bottom: 24px;
+}
+.auth-showcase h2 {
+  font-size: clamp(1.7rem, 3.4vw, 2.5rem); margin: 4px 0 10px;
+  background: linear-gradient(95deg, #ffffff 0%, #ffe09a 62%, #d0b8ff 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+@media (max-width: 900px) {
+  .auth-shell { grid-template-columns: 1fr; max-width: 440px; gap: 18px; }
+  .auth-showcase { text-align: center; padding-bottom: 0; order: -1; }
+}
+
+/* Complete Executive Summary Page Styles */
+.sum-hero { padding: 28px 30px; }
+.sum-hero-grid { display: flex; align-items: center; justify-content: space-between; gap: 22px; flex-wrap: wrap; }
+.sum-hero-name {
+  font-size: clamp(1.75rem, 4vw, 2.5rem); margin: 4px 0;
+  background: linear-gradient(95deg, #ffffff, #ffe09a 58%, #c9a7ff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.sum-id-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.sum-hero-gauge {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 14px 20px; border-radius: 20px;
+  background: rgba(8, 10, 20, 0.65); border: 1px solid rgba(235, 183, 82, 0.34);
+}
+.sum-kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px;
+}
+.sum-kpi {
+  padding: 14px 16px; border-radius: 16px;
+  background: var(--card-elev); border: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.sum-kpi-ico {
+  width: 36px; height: 36px; border-radius: 11px; margin-bottom: 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--gold-soft); border: 1px solid var(--line);
+}
+.sum-kpi strong { font-size: 0.98rem; color: var(--ink); }
+.sum-pillar-ico {
+  width: 38px; height: 38px; border-radius: 12px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--card-elev); border: 1px solid var(--line);
+}
+
+/* PDF Checklist Serial Number Badge */
+.pdf-chk-num {
+  width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 0.76rem; font-weight: 800;
+  background: var(--gold-soft); color: var(--gold); border: 1px solid var(--gold);
+  margin-top: 1px;
 }
 .tab-view:not(.hid) > .glass { animation: fadeUpIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .tab-view:not(.hid) > .glass:nth-child(2) { animation-delay: 0.06s; }
@@ -806,16 +931,17 @@ table.jt th { color: var(--gold); font-weight: 700; background: var(--gold-soft)
   background: linear-gradient(transparent, var(--c)); border-radius: 3px; pointer-events: none;
 }
 
-/* Mobile-First Bottom Navigation Bar (Frosted Obsidian & Gold-Violet Glow) */
+/* Mobile-First Bottom Navigation Bar (7 Tabs, Frosted Obsidian & Gold-Violet Glow) */
 .bnav {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
   height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: rgba(7, 9, 18, 0.84);
-  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  background: rgba(7, 9, 18, 0.88);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   border-top: 1px solid rgba(235, 183, 82, 0.24);
-  display: grid; grid-template-columns: repeat(6, 1fr);
+  display: grid; grid-template-columns: repeat(7, 1fr);
   box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transform: translateZ(0);
 }
 :root:not([data-theme="dark"]) .bnav {
   background: rgba(255, 253, 248, 0.94);
@@ -1188,7 +1314,7 @@ details.pey-acc[open] .pey-chev { transform: rotate(90deg); background: var(--ac
 @media print {
   @page { size: A4 portrait; margin: 14mm 14mm 16mm 14mm; }
   body { background: #fff !important; color: #161326 !important; padding: 0 !important; font-size: 10.5pt !important; }
-  #cosmicCanvas, #cosmicBg, .cosmic-aura, .cosmic-hero, #modeToast, .topbar, main, .bnav, #pdfModal, #shareModal { display: none !important; }
+  #cosmicCanvas, #cosmicBg, .cosmic-aura, .cosmic-hero, #authScreen, #trackerModal, #modeToast, .topbar, main, .bnav, #pdfModal, #shareModal { display: none !important; }
   #printBooklet { display: block !important; color: #161326 !important; position: static !important; width: auto !important; padding: 0 !important; }
   #printBooklet .pb-cover { min-height: 245mm; }
 }

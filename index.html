@@ -16,6 +16,66 @@
   <canvas id="cosmicCanvas" aria-hidden="true"></canvas>
   <div class="cosmic-aura" aria-hidden="true"></div>
 
+  <!-- 3D High-Rich Multi-User Login Gate (Three.js Golden Zodiac Mandala) -->
+  <div id="authScreen" class="auth-screen hid" role="dialog" aria-modal="true" aria-label="Jathaka 3D Login">
+    <canvas id="loginCanvas" class="login-canvas" aria-hidden="true"></canvas>
+    <div class="auth-shell">
+      <div class="auth-card">
+        <div class="auth-brand">
+          <img src="./icon-192.png" alt="Jathaka 3D">
+          <div>
+            <span class="eyebrow" style="margin-bottom:2px"><span class="lE">✦ VEDIC 3D CELESTIAL PORTAL ✦</span><span class="lT">✦ வேத 3D ஜோதிட தளம் ✦</span></span>
+            <h1 class="auth-title"><span class="lE">Jathaka 3D</span><span class="lT">ஜாதகம் 3D</span></h1>
+          </div>
+        </div>
+        <p class="mut" style="margin:6px 0 16px;font-size:0.88rem">
+          <span class="lE">Sign in or create your personal account to access Thirukanitha &amp; Vakkiyam horoscopes, 100-year Peyarchi, and 3D sky charts.</span>
+          <span class="lT">திருக்கணித &amp; வாக்கிய ஜாதகம், 100 ஆண்டு பெயர்ச்சி மற்றும் 3D வானம் காண உள்நுழையவும்.</span>
+        </p>
+
+        <div class="seg" id="authModeSeg" style="width:100%;margin-bottom:14px">
+          <button type="button" data-am="login" class="on" style="flex:1">🔑 <span class="lE">Sign In</span><span class="lT">உள்நுழை</span></button>
+          <button type="button" data-am="register" style="flex:1">✨ <span class="lE">Create Account</span><span class="lT">புதிய கணக்கு</span></button>
+        </div>
+
+        <form id="authForm" class="auth-form" autocomplete="on">
+          <label id="authNameWrap" class="hid">
+            <span><span class="lE">Full Name *</span><span class="lT">முழு பெயர் *</span></span>
+            <input id="authNameIn" type="text" placeholder="e.g. SelvaKumar">
+          </label>
+          <label>
+            <span><span class="lE">Username or Email *</span><span class="lT">பயனர் பெயர் / மின்னஞ்சல் *</span></span>
+            <input id="authUserIn" type="text" required placeholder="e.g. selva@example.com">
+          </label>
+          <label>
+            <span><span class="lE">Password *</span><span class="lT">கடவுச்சொல் *</span></span>
+            <input id="authPassIn" type="password" required placeholder="••••••••">
+          </label>
+          <p class="err" id="authErr" style="min-height:1.1em;margin:2px 0"></p>
+          <button type="submit" class="pill-btn primary auth-submit" id="authSubmitBtn">
+            ✦ <span class="lE">Enter Celestial Portal</span><span class="lT">ஜாதக உலகில் நுழை</span>
+          </button>
+        </form>
+
+        <div class="auth-divider"><span><span class="lE">OR</span><span class="lT">அல்லது</span></span></div>
+        <button type="button" class="pill-btn auth-guest-btn" id="authGuestBtn">
+          🌌 <span class="lE">Continue as Guest Explorer</span><span class="lT">விருந்தினராக தொடரவும்</span>
+        </button>
+
+        <div id="authQuickAccounts" class="auth-quick hid"></div>
+        <p class="mut" style="font-size:0.74rem;margin:12px 0 0;text-align:center">
+          📍 <span class="lE">Login location &amp; device stats are recorded privately for tracking &amp; measurement.</span>
+          <span class="lT">உள்நுழைவு இடம் மற்றும் பயன்பாட்டு விவரங்கள் அளவீட்டிற்காகப் பதிவு செய்யப்படும்.</span>
+        </p>
+      </div>
+      <div class="auth-showcase">
+        <span class="eyebrow"><span class="lE">✦ WHAT IS YOUR DESTINY? ✦</span><span class="lT">✦ உங்கள் ஜாதக பலன் அறிய ✦</span></span>
+        <h2><span class="lE">Read Your 3D Vedic Horoscope Today</span><span class="lT">இன்றைய 3D வேத ஜாதக பலனைக் காணுங்கள்</span></h2>
+        <p class="mut"><span class="lE">Dual Thirukanitha &amp; Vakkiyam Panchangam · 100-Year Sade Sati &amp; Peyarchi · 2–4 Chart Porutham · Smart Share PDF</span><span class="lT">திருக்கணிதம் &amp; வாக்கியம் · 100 ஆண்டு பெயர்ச்சி · திருமணப் பொருத்தம் · PDF புத்தகம்</span></p>
+      </div>
+    </div>
+  </div>
+
   <!-- Sticky Top App Bar -->
   <header class="topbar">
     <div class="topbar-in">
@@ -48,20 +108,29 @@
   </header>
 
   <main>
-    <!-- Compact Cosmic Hero Header Banner -->
+    <!-- Compact Cosmic Hero Header Banner with Thirukanitha / Vakkiyam Switcher -->
     <section class="cosmic-hero" aria-label="Jathaka 3D Hero">
       <div>
-        <span class="eyebrow">✦ VEDIC ASTRONOMY · 3D CELESTIAL SUITE ✦</span>
-        <h1 class="cosmic-hero-title">Jathaka 3D · வேத ஜோதிடம்</h1>
+        <span class="eyebrow"><span class="lE">✦ VEDIC ASTRONOMY · 3D CELESTIAL SUITE ✦</span><span class="lT">✦ வேத ஜோதிட வானியல் · 3D தளம் ✦</span></span>
+        <h1 class="cosmic-hero-title"><span class="lE">Jathaka 3D · Vedic Astrology</span><span class="lT">ஜாதகம் 3D · வேத ஜோதிடம்</span></h1>
         <p class="mut" style="margin:0;font-size:0.86rem">
-          <span class="lE">Interactive 3D Orrery, Lahiri Charts, 100-Year Peyarchi, Porutham &amp; Bilingual PDF Booklet</span>
-          <span class="lT">3D வானம் · திருக்கணித ஜாதகம் · 100 ஆண்டு பெயர்ச்சி · திருமணப் பொருத்தம்</span>
+          <span class="lE">Interactive 3D Orrery, Birth Charts, 100-Year Peyarchi, Porutham &amp; Complete Summary</span>
+          <span class="lT">3D வானம் · ஜாதகக் கட்டம் · 100 ஆண்டு பெயர்ச்சி · திருமணப் பொருத்தம் · முழு சுருக்கம்</span>
         </p>
       </div>
-      <div class="cosmic-hero-pills">
-        <span class="badge b-gold">✦ Lahiri Ayanamsa</span>
-        <span class="badge b-info">🌌 3D Armillary &amp; Sky</span>
-        <span class="badge b-gold">📄 Offline PWA</span>
+      <div class="hero-right-controls">
+        <div class="sys-switch-wrap">
+          <span class="dock-lbl" style="font-size:0.7rem"><span class="lE">Calculation Method</span><span class="lT">கணிப்பு முறை</span></span>
+          <div class="seg" id="systemSeg" role="group" aria-label="Panchangam calculation method">
+            <button type="button" data-sys="thirukanitha" class="on">✦ <span class="lE">Thirukanitha</span><span class="lT">திருக்கணிதம்</span></button>
+            <button type="button" data-sys="vakkiyam">📜 <span class="lE">Vakkiyam</span><span class="lT">வாக்கியம்</span></button>
+          </div>
+        </div>
+        <div class="user-bar-mini" id="userMiniBar">
+          <span class="badge b-gold" id="userBadgeLbl">👤 Guest</span>
+          <button type="button" class="pill-btn" id="openTrackerBtn" style="padding:5px 11px;font-size:0.78rem" title="User Login Location Tracking &amp; Measurement">📍 <span class="lE">Tracking</span><span class="lT">இடப் பதிவு</span></button>
+          <button type="button" class="pill-btn" id="signOutBtn" style="padding:5px 11px;font-size:0.78rem" title="Switch User or Sign Out">🔑 <span class="lE">Switch User</span><span class="lT">பயனர் மாற்று</span></button>
+        </div>
       </div>
     </section>
 
@@ -180,11 +249,11 @@
           <div class="dock-left">
             <span class="dock-lbl">🗓️ <span class="lE">Focus Period</span><span class="lT">காலம்</span></span>
             <div class="seg" id="predModeSeg" role="group" aria-label="Prediction timeframe">
-              <button type="button" data-p="0" class="on">📅 Year</button>
-              <button type="button" data-p="1">🗓️ Month</button>
-              <button type="button" data-p="2">🌅 Day &amp; Timings</button>
+              <button type="button" data-p="0" class="on">📅 <span class="lE">Year</span><span class="lT">ஆண்டு</span></button>
+              <button type="button" data-p="1">🗓️ <span class="lE">Month</span><span class="lT">மாதம்</span></button>
+              <button type="button" data-p="2">🌅 <span class="lE">Day &amp; Timings</span><span class="lT">நாள் &amp; நேரம்</span></button>
             </div>
-            <button type="button" class="pill-btn hid" id="resetTodayBtn" title="Jump back to current year & month">↺ <span class="lE">Today</span><span class="lT">இன்று</span></button>
+            <button type="button" class="pill-btn hid" id="resetTodayBtn" title="Jump back to current year &amp; month">↺ <span class="lE">Today</span><span class="lT">இன்று</span></button>
           </div>
           <div class="dock-controls" id="predControls"></div>
         </div>
@@ -212,21 +281,26 @@
         </section>
       </div>
 
+      <!-- TAB 1B: COMPLETE EXECUTIVE SUMMARY (Rich Icons, Images & 360° Life Dossier) -->
+      <div class="tab-view hid" id="view-summary">
+        <div id="summaryContent"></div>
+      </div>
+
       <!-- TAB 2: CHART (South/North SVG, D1/Chandra/D9/D10, Panchang, Planets Table, Yogas) -->
       <div class="tab-view hid" id="view-chart">
         <section class="glass">
           <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
             <h2><span class="lE">Birth Charts</span> <span class="lT">ஜாதகக் கட்டங்கள்</span></h2>
             <div class="seg" id="chartStyleSeg">
-              <button type="button" data-s="0" class="on">South · தென்னிந்திய</button>
-              <button type="button" data-s="1">North · வட இந்திய</button>
+              <button type="button" data-s="0" class="on"><span class="lE">South</span><span class="lT">தென்னிந்திய</span></button>
+              <button type="button" data-s="1"><span class="lE">North</span><span class="lT">வட இந்திய</span></button>
             </div>
           </div>
           <div class="seg" id="chartVarSeg" style="margin-bottom:8px">
-            <button type="button" data-v="0" class="on">Rasi D1</button>
-            <button type="button" data-v="1">Chandra</button>
-            <button type="button" data-v="2">Navamsa D9</button>
-            <button type="button" data-v="3">Dasamsa D10</button>
+            <button type="button" data-v="0" class="on"><span class="lE">Rasi D1</span><span class="lT">ராசி D1</span></button>
+            <button type="button" data-v="1"><span class="lE">Chandra</span><span class="lT">சந்திரன்</span></button>
+            <button type="button" data-v="2"><span class="lE">Navamsa D9</span><span class="lT">நவாம்சம் D9</span></button>
+            <button type="button" data-v="3"><span class="lE">Dasamsa D10</span><span class="lT">தசாம்சம் D10</span></button>
           </div>
           <h3 id="chartHeading" style="margin-top:6px"></h3>
           <div class="chart-wrap" id="chartSvgBox"></div>
@@ -275,13 +349,13 @@
           <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
             <h2><span class="lE">Peyarchi Timelines (100 Years from DOB)</span> <span class="lT">பெயர்ச்சி பலன்கள் (100 ஆண்டுகள்)</span></h2>
             <div class="seg" id="peyarchiSubSeg">
-              <button type="button" data-k="sani" class="on">⛓️ Sani &amp; Sade Sati</button>
-              <button type="button" data-k="guru">🪔 Guru Peyarchi</button>
-              <button type="button" data-k="rk">🌑 Rahu–Ketu</button>
+              <button type="button" data-k="sani" class="on">⛓️ <span class="lE">Sani &amp; Sade Sati</span><span class="lT">சனி &amp; ஏழரை</span></button>
+              <button type="button" data-k="guru">🪔 <span class="lE">Guru Peyarchi</span><span class="lT">குரு பெயர்ச்சி</span></button>
+              <button type="button" data-k="rk">🌑 <span class="lE">Rahu–Ketu</span><span class="lT">ராகு–கேது</span></button>
             </div>
           </div>
           <p class="mut" style="font-size:0.86rem;margin-bottom:4px">
-            <span class="lE">✦ General Moon Rasi Gochar &amp; Personal Birth-Chart Analysis · Lahiri Ayanamsa</span>
+            <span class="lE">✦ General Moon Rasi Gochar &amp; Personal Birth-Chart Analysis</span>
             <span class="lT">✦ பொது ராசி &amp; தனிப்பட்ட ஜாதக பெயர்ச்சி பலன்கள்</span>
           </p>
           <div id="peyarchiContent" style="margin-top:14px"></div>
@@ -292,17 +366,17 @@
       <div class="tab-view hid" id="view-services">
         <section class="glass">
           <div class="srv-header-center">
-            <span class="eyebrow">✦ CELESTIAL TOOLS &amp; READINGS ✦</span>
+            <span class="eyebrow"><span class="lE">✦ CELESTIAL TOOLS &amp; READINGS ✦</span><span class="lT">✦ ஜோதிட கருவிகள் &amp; சிறப்பு பலன்கள் ✦</span></span>
             <h2><span class="lE">Discover Your Destiny</span> <span class="lT">ஜோதிட சேவைகள்</span></h2>
           </div>
           <div class="srv-nav" id="srvNavSeg" role="tablist">
-            <button type="button" data-sv="numerology" class="on">🔢 <span>Numerology</span></button>
-            <button type="button" data-sv="lucky">📅 <span>Lucky Dates</span></button>
-            <button type="button" data-sv="varshaphala">📆 <span>Varshaphala</span></button>
-            <button type="button" data-sv="gemstone">💎 <span>Gemstones</span></button>
-            <button type="button" data-sv="deep">🎓 <span>Deep-Dives</span></button>
-            <button type="button" data-sv="delivery">👶 <span>Delivery</span></button>
-            <button type="button" data-sv="palm">✋ <span>Palm Reading</span></button>
+            <button type="button" data-sv="numerology" class="on">🔢 <span class="lE">Numerology</span><span class="lT">எண் கணிதம்</span></button>
+            <button type="button" data-sv="lucky">📅 <span class="lE">Lucky Dates</span><span class="lT">சுப நாட்கள்</span></button>
+            <button type="button" data-sv="varshaphala">📆 <span class="lE">Varshaphala</span><span class="lT">வருஷபலம்</span></button>
+            <button type="button" data-sv="gemstone">💎 <span class="lE">Gemstones</span><span class="lT">ரத்தினம்</span></button>
+            <button type="button" data-sv="deep">🎓 <span class="lE">Deep-Dives</span><span class="lT">சிறப்பு</span></button>
+            <button type="button" data-sv="delivery">👶 <span class="lE">Delivery</span><span class="lT">பிரசவம்</span></button>
+            <button type="button" data-sv="palm">✋ <span class="lE">Palm Reading</span><span class="lT">கை ரேகை</span></button>
           </div>
         </section>
         <div id="serviceContent"></div>
@@ -314,9 +388,9 @@
           <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
             <h2><span class="lE">Compare 2 to 4 Charts</span> <span class="lT">2 முதல் 4 ஜாதக ஒப்பீடு</span></h2>
             <div class="seg" id="cmpPurposeSeg">
-              <button type="button" data-u="marriage" class="on">💍 Marriage</button>
-              <button type="button" data-u="business">🏪 Business</button>
-              <button type="button" data-u="family">🏡 Family</button>
+              <button type="button" data-u="marriage" class="on">💍 <span class="lE">Marriage</span><span class="lT">திருமணம்</span></button>
+              <button type="button" data-u="business">🏪 <span class="lE">Business</span><span class="lT">வணிகம்</span></button>
+              <button type="button" data-u="family">🏡 <span class="lE">Family</span><span class="lT">குடும்பம்</span></button>
             </div>
           </div>
           <p class="mut" style="margin-top:6px">
@@ -375,14 +449,15 @@
     </div>
   </main>
 
-  <!-- Mobile-First Bottom Navigation -->
+  <!-- Mobile-First Bottom Navigation (Pure Tamil when Tamil selected!) -->
   <nav class="bnav" id="bottomNav" aria-label="Main navigation">
-    <button type="button" data-tab="home" class="on"><i>🏠</i><span>Home</span></button>
-    <button type="button" data-tab="chart"><i>📜</i><span>Chart</span></button>
-    <button type="button" data-tab="peyarchi"><i>🪐</i><span>Peyarchi</span></button>
-    <button type="button" data-tab="services"><i>✨</i><span>Services</span></button>
-    <button type="button" data-tab="compare"><i>🤝</i><span>Compare</span></button>
-    <button type="button" data-tab="3d"><i>🌌</i><span>3D</span></button>
+    <button type="button" data-tab="home" class="on"><i>🏠</i><span><span class="lE">Home</span><span class="lT">முகப்பு</span></span></button>
+    <button type="button" data-tab="summary"><i>🌟</i><span><span class="lE">Summary</span><span class="lT">சுருக்கம்</span></span></button>
+    <button type="button" data-tab="chart"><i>📜</i><span><span class="lE">Chart</span><span class="lT">கட்டம்</span></span></button>
+    <button type="button" data-tab="peyarchi"><i>🪐</i><span><span class="lE">Peyarchi</span><span class="lT">பெயர்ச்சி</span></span></button>
+    <button type="button" data-tab="services"><i>✨</i><span><span class="lE">Services</span><span class="lT">சேவைகள்</span></span></button>
+    <button type="button" data-tab="compare"><i>🤝</i><span><span class="lE">Compare</span><span class="lT">ஒப்பீடு</span></span></button>
+    <button type="button" data-tab="3d"><i>🌌</i><span><span class="lE">3D</span><span class="lT">3D</span></span></button>
   </nav>
 
   <!-- PDF Section Selection Modal -->
@@ -435,6 +510,20 @@
     </div>
   </div>
 
+  <!-- User Location Tracking & Measurement Analytics Modal -->
+  <div id="trackerModal" class="modal-backdrop hid" role="dialog" aria-modal="true" aria-labelledby="trackerModalTitle">
+    <div class="modal-card glass" style="max-width:780px">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h2 id="trackerModalTitle" style="margin:0">
+          📍 <span class="lE">User Login Location &amp; Measurement Analytics</span>
+          <span class="lT">பயனர் உள்நுழைவு இடம் &amp; அளவீட்டு அறிக்கை</span>
+        </h2>
+        <button type="button" class="pill-btn" id="closeTrackerModal" aria-label="Close">✕</button>
+      </div>
+      <div id="trackerModalBody"></div>
+    </div>
+  </div>
+
   <!-- Dedicated Print-to-PDF Traditional Jathaka Booklet Container -->
   <div id="printBooklet" aria-hidden="true"></div>
 
@@ -442,6 +531,8 @@
   <script src="./engine.js"></script>
   <script src="./matching.js"></script>
   <script src="./services.js"></script>
+  <script src="./auth.js"></script>
+  <script src="./tracker.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="./app.js"></script>

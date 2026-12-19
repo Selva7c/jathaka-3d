@@ -8,9 +8,12 @@
   const E = window.JEngine;
   const M = window.JMatching;
   const SV = window.JServices;
+  const AU = window.JAuth;
+  const TR = window.JTracker;
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
-  const STORAGE_KEY = 'jathaka3d_profiles_v1';
+  const getStorageKey = () => (AU ? AU.getProfileStorageKey() : 'jathaka3d_profiles_v1');
+  const isPureTamil = () => document.body.dataset.l === 'ta';
 
   /* ---------- Bilingual / Style Helpers ---------- */
   const L2 = (e, t, tag = 'div') => `<${tag} class="lE">${e}</${tag}><${tag} class="lT">${t}</${tag}>`;
@@ -77,6 +80,15 @@
   let deliveryState = { start: '', days: 7 };
   let audioLang = 'en';
   const LEGACY_DEMO_IDS = new Set(['demo_1', 'demo_2', 'demo_3']);
+  const dirtyTabs = new Set(['home', 'summary', 'chart', 'peyarchi', 'services', 'compare', '3d']);
+  let pdfModalMode = 'print'; // 'print' | 'share'
+  let authMode = 'login';     // 'login' | 'register'
+
+  function markTabsDirty(except = null) {
+    ['home', 'summary', 'chart', 'peyarchi', 'services', 'compare', '3d'].forEach((t) => {
+      if (t !== except) dirtyTabs.add(t);
+    });
+  }
 
   function getFocusTime() {
     const now = new Date();
@@ -93,15 +105,24 @@
     return true;
   }
 
+  function renderTabNow(tab) {
+    if (!activeChart) return;
+    dirtyTabs.delete(tab);
+    if (tab === 'home') renderHome();
+    else if (tab === 'summary') renderSummaryTab();
+    else if (tab === 'chart') renderChartTab();
+    else if (tab === 'peyarchi') renderPeyarchiTab();
+    else if (tab === 'services') renderServicesTab();
+    else if (tab === 'compare') renderCompareTab();
+    else if (tab === '3d') render3DTab();
+  }
+
   function onPeriodChanged() {
     if (!activeChart) return;
     stopAudioBriefing();
     renderGlobalControls();
-    renderHome();
-    renderPeyarchiTab();
-    renderServicesTab();
-    renderCompareTab();
-    if (currentTab === '3d') render3DTab();
+    markTabsDirty();
+    renderTabNow(currentTab);
   }
 
   /* ---------- 14 Life Areas Data ---------- */
@@ -122,14 +143,13 @@
     ['🍀','Luck & Support','அதிர்ஷ்டம்',[9,5,11],[4],'Timely breaks, mentors and supportive people.','நல்ல வாய்ப்புகள், பெரியோர் ஆதரவு, ஆசி.','Preparation meets opportunity — stay consistent and grateful.','தயாராக உழைப்பவருக்கே அதிர்ஷ்டம் கைகொடுக்கும்.']
   ];
 
-  /* ---------- Profile Persistence (LocalStorage) ---------- */
+  /* ---------- Profile Persistence (Per-User LocalStorage) ---------- */
   function loadProfiles() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(getStorageKey());
       profiles = raw ? JSON.parse(raw) : [];
     } catch (_) { profiles = []; }
     if (!Array.isArray(profiles)) profiles = [];
-    // Purge any previously saved legacy demo profiles so only user-entered profiles remain
     const cleaned = profiles.filter((p) => p && !LEGACY_DEMO_IDS.has(p.id));
     if (cleaned.length !== profiles.length) {
       profiles = cleaned;
@@ -138,27 +158,31 @@
   }
 
   function saveProfiles() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles)); } catch (_) {}
+    try { localStorage.setItem(getStorageKey(), JSON.stringify(profiles)); } catch (_) {}
   }
 
-  /* ---------- SVG Birth Chart Generators (South & North) ---------- */
+  /* ---------- SVG Birth Chart Generators (South & North — EN & Pure Tamil) ---------- */
   const NP = ['200,0 300,100 200,200 100,100','0,0 200,0 100,100','0,0 100,100 0,200','0,200 100,100 200,200 100,300','0,200 100,300 0,400','0,400 100,300 200,400','200,200 100,300 200,400 300,300','200,400 300,300 400,400','400,400 300,300 400,200','400,200 300,100 200,200 300,300','400,200 300,100 400,0','400,0 300,100 200,0'];
   const NC = [[200,95],[100,45],[45,100],[100,200],[45,300],[100,355],[200,305],[300,355],[355,300],[300,200],[355,100],[300,45]];
   const SP = [[1,0],[2,0],[3,0],[3,1],[3,2],[3,3],[2,3],[1,3],[0,3],[0,2],[0,1],[0,0]];
   const rowsOf = (it) => { const r = []; for (let i = 0; i < it.length; i += 2) r.push(it.slice(i, i + 2)); return r; };
 
   function buildChartSvg(chart, style = 0, variant = 0) {
+    const taOnly = isPureTamil();
     const v = variant === 1 ? 0 : variant;
     const lag = variant === 1 ? chart.MS : E.vsig(v, chart.lag);
     const ms = E.vsig(v, chart.L[1]);
     const by = Array.from({ length: 12 }, () => []);
-    if (variant !== 1) by[lag].push(['Asc', 'as']);
-    chart.L.forEach((l, i) => by[E.vsig(v, l)].push([E.AB[i] + (chart.rt[i] ? '*' : ''), i > 6 ? 'nd' : '']));
-    const title = ['Rasi (D1)', 'Chandra', 'Navamsa (D9)', 'Dasamsa (D10)'][variant];
+    if (variant !== 1) by[lag].push([taOnly ? 'லக்' : 'Asc', 'as']);
+    chart.L.forEach((l, i) => by[E.vsig(v, l)].push([(taOnly ? E.ABT[i] : E.AB[i]) + (chart.rt[i] ? '*' : ''), i > 6 ? 'nd' : '']));
+    const title = taOnly
+      ? ['ராசி (D1)', 'சந்திரன்', 'நவாம்சம் (D9)', 'தசாம்சம் (D10)'][variant]
+      : ['Rasi (D1)', 'Chandra', 'Navamsa (D9)', 'Dasamsa (D10)'][variant];
+    const legendTxt = taOnly ? 'தங்கம்: லக்னம் · ஊதா: ராசி' : 'Gold: Lagna · Violet: Moon';
 
     if (style === 1) {
       const mh = (ms - lag + 12) % 12;
-      let s = `<svg class="jchart" viewBox="-4 -4 408 408" role="img" aria-label="North Indian ${title}"><polygon class="hl" points="${NP[0]}"/>${mh ? `<polygon class="hm" points="${NP[mh]}"/>` : ''}<rect class="ln" width="400" height="400"/><path class="ln" d="M200 0L400 200L200 400L0 200Z M0 0L400 400 M400 0L0 400"/>`;
+      let s = `<svg class="jchart" viewBox="-4 -4 408 408" role="img" aria-label="${title}"><polygon class="hl" points="${NP[0]}"/>${mh ? `<polygon class="hm" points="${NP[mh]}"/>` : ''}<rect class="ln" width="400" height="400"/><path class="ln" d="M200 0L400 200L200 400L0 200Z M0 0L400 400 M400 0L0 400"/>`;
       NC.forEach((c, h) => {
         const sn2 = (lag + h) % 12, ls = rowsOf(by[sn2]), y0 = c[1] - ls.length * 8;
         s += `<text class="sn" x="${c[0]}" y="${y0}" text-anchor="middle">${sn2 + 1}</text>`;
@@ -168,15 +192,15 @@
       });
       return s + '</svg>';
     }
-    let s = `<svg class="jchart" viewBox="-4 -4 408 408" role="img" aria-label="South Indian ${title}">`;
+    let s = `<svg class="jchart" viewBox="-4 -4 408 408" role="img" aria-label="${title}">`;
     SP.forEach((p, i) => {
       const x = p[0] * 100, y = p[1] * 100, ls = rowsOf(by[i]);
-      s += `<rect class="${i === lag ? 'hl' : i === ms ? 'hm' : 'ln'}" x="${x}" y="${y}" width="100" height="100"/><text class="sn" x="${x + 6}" y="${y + 15}">${E.S[i]}</text>`;
+      s += `<rect class="${i === lag ? 'hl' : i === ms ? 'hm' : 'ln'}" x="${x}" y="${y}" width="100" height="100"/><text class="sn" x="${x + 6}" y="${y + 15}">${taOnly ? E.ST[i] : E.S[i]}</text>`;
       ls.forEach((r, j) => {
         s += `<text class="pl" x="${x + 50}" y="${y + 56 - (ls.length - 1) * 11 + j * 22}" text-anchor="middle">` + r.map((q, k) => `<tspan class="${q[1]}" dx="${k ? 7 : 0}">${q[0]}</tspan>`).join('') + '</text>';
       });
     });
-    return s + `<text x="200" y="192" text-anchor="middle" fill="var(--gold)" font-size="20" font-family="Fraunces,serif" font-weight="700">${title}</text><text x="200" y="214" text-anchor="middle" fill="var(--mut)" font-size="11.5">${chart.name.slice(0, 22)}</text><text x="200" y="232" text-anchor="middle" fill="var(--mut)" font-size="10.5">Gold: Lagna · Violet: Moon</text></svg>`;
+    return s + `<text x="200" y="192" text-anchor="middle" fill="var(--gold)" font-size="19" font-family="Fraunces,'Noto Sans Tamil',serif" font-weight="700">${title}</text><text x="200" y="214" text-anchor="middle" fill="var(--mut)" font-size="11.5">${chart.name.slice(0, 22)}</text><text x="200" y="232" text-anchor="middle" fill="var(--mut)" font-size="10">${legendTxt}</text></svg>`;
   }
 
   /* ---------- Profile Form & Place Search ---------- */
@@ -253,7 +277,7 @@
     $('#profStrip').innerHTML = profiles.map((p) => {
       const ch = E.computeChart(p);
       return `<div class="pchip-wrap${p.id === activeId ? ' on' : ''}">
-        <button type="button" class="pchip" data-pid="${p.id}"><b>${p.name}</b><small>${E.S[ch.MS]} · ${E.NK[ch.nakIdx]}</small></button>
+        <button type="button" class="pchip" data-pid="${p.id}"><b>${p.name}</b><small>${S2(`${E.S[ch.MS]} · ${E.NK[ch.nakIdx]}`, `${E.ST[ch.MS]} · ${E.NKT[ch.nakIdx]}`)}</small></button>
         <button type="button" class="pchip-del" data-del-pid="${p.id}" title="Delete ${p.name}" aria-label="Delete ${p.name}">✕</button>
       </div>`;
     }).join('');
@@ -347,16 +371,17 @@
     if (selYear < dobYear || selYear > maxYear) {
       selYear = Math.min(maxYear, Math.max(dobYear, new Date().getFullYear()));
     }
+    const taOnly = isPureTamil();
     const yearOpts = Array.from({ length: 101 }, (_, i) => dobYear + i)
-      .map((y) => `<option value="${y}"${y === selYear ? ' selected' : ''}>${y} (Age ${y - dobYear})</option>`).join('');
-    const monthOpts = E.MO.map((m, i) => `<option value="${i}"${i === selMonth ? ' selected' : ''}>${m} · ${E.MOT[i]}</option>`).join('');
+      .map((y) => `<option value="${y}"${y === selYear ? ' selected' : ''}>${y} (${taOnly ? `வயது ${y - dobYear}` : `Age ${y - dobYear}`})</option>`).join('');
+    const monthOpts = E.MO.map((m, i) => `<option value="${i}"${i === selMonth ? ' selected' : ''}>${taOnly ? E.MOT[i] : `${m} · ${E.MOT[i]}`}</option>`).join('');
 
-    let ctrl = `<label class="dock-field"><span>Year</span><select id="pYearSel">${yearOpts}</select></label>`;
+    let ctrl = `<label class="dock-field"><span>${S2('Year', 'ஆண்டு')}</span><select id="pYearSel">${yearOpts}</select></label>`;
     if (predMode >= 1) {
-      ctrl += `<label class="dock-field"><span>Month</span><select id="pMonthSel">${monthOpts}</select></label>`;
+      ctrl += `<label class="dock-field"><span>${S2('Month', 'மாதம்')}</span><select id="pMonthSel">${monthOpts}</select></label>`;
     }
     if (predMode === 2) {
-      ctrl += `<label class="dock-field dock-loc"><span>Place</span><input id="dayLocIn" value="${dayLoc.label}" placeholder="Town or Lat, Lon"><button type="button" class="pill-btn active" id="setDayLocBtn" style="padding:4px 10px;font-size:0.78rem">Set</button></label>`;
+      ctrl += `<label class="dock-field dock-loc"><span>${S2('Place', 'ஊர்')}</span><input id="dayLocIn" value="${dayLoc.label}" placeholder="Town or Lat, Lon"><button type="button" class="pill-btn active" id="setDayLocBtn" style="padding:4px 10px;font-size:0.78rem">${S2('Set', 'அமை')}</button></label>`;
     }
     $('#predControls').innerHTML = ctrl;
     if ($('#resetTodayBtn')) {
@@ -383,14 +408,39 @@
 
   function renderActiveHeader() {
     const c = activeChart;
-    $('#activeName').textContent = `${c.name} — ${E.S[c.LS]} Lagna · ${E.S[c.MS]} Rasi`;
-    $('#activeMeta').textContent = `${c.profile.dob} · ${c.profile.tob} · ${c.profile.place} · ${E.NK[c.nakIdx]} (${E.NKT[c.nakIdx]}) Pada ${c.pada}`;
+    const sysEn = c.system === 'vakkiyam' ? 'Vakkiyam' : 'Thirukanitha';
+    const sysTa = c.system === 'vakkiyam' ? 'வாக்கியம்' : 'திருக்கணிதம்';
+    $('#activeName').innerHTML = `${c.name} — ${S2(`${E.S[c.LS]} Lagna · ${E.S[c.MS]} Rasi`, `${E.ST[c.LS]} லக்னம் · ${E.ST[c.MS]} ராசி`)}`;
+    $('#activeMeta').innerHTML = `${c.profile.dob} · ${c.profile.tob} · ${c.profile.place} · ${S2(`${E.NK[c.nakIdx]} Pada ${c.pada} · ${sysEn}`, `${E.NKT[c.nakIdx]} பாதம் ${c.pada} · ${sysTa}`)}`;
     if (c.overrides.length) {
       $('#overrideWarn').classList.remove('hid');
-      $('#overrideWarn').textContent = `⚠️ Manual override active (${c.overrides.join(', ')})${c.dashaApprox ? ' — Moon set to midpoint, so Dasha dates are approximate.' : '.'}`;
+      $('#overrideWarn').innerHTML = `⚠️ ${S2(`Manual override active (${c.overrides.join(', ')})${c.dashaApprox ? ' — Moon set to midpoint, so Dasha dates are approximate.' : '.'}`, `கைமுறை திருத்தம் செயலில் உள்ளது (${c.overrides.join(', ')}).`)}`;
     } else {
       $('#overrideWarn').classList.add('hid');
     }
+  }
+
+  /* ========================================================================
+     TAB 1B: COMPLETE SUMMARY TAB (Rich L/M Icons, Artwork & 360° Life Dossier)
+     ======================================================================== */
+  function renderSummaryTab() {
+    if (!activeChart || !$('#summaryContent')) return;
+    $('#summaryContent').innerHTML = SV.renderCompleteSummaryPage(
+      activeChart, activePeyarchi, predMode, selYear, selMonth, selDay, dayLoc, buildChartSvg, chartStyle
+    );
+    $$('[data-sum-act]').forEach((btn) => {
+      btn.onclick = () => {
+        const act = btn.dataset.sumAct;
+        if (act === 'share') openPdfModal('share');
+        else if (act === 'print') openPdfModal('print');
+        else if (act === 'audio') {
+          $('#audioBar').classList.remove('hid');
+          audioLang = isPureTamil() ? 'ta' : 'en';
+          $$('#audioLangSeg button').forEach((x) => x.classList.toggle('on', x.dataset.al === audioLang));
+          playAudioBriefing();
+        }
+      };
+    });
   }
 
   /* ========================================================================
@@ -897,23 +947,25 @@
   function renderRemedyDrawer(planetIdx, transit, isOpen = true) {
     const c = activeChart;
     const periodLabel = predMode === 0 ? `${selYear}` : predMode === 1 ? `${E.MO[selMonth]} ${selYear}` : `${selDay} ${E.MO[selMonth]} ${selYear}`;
+    const periodLabelTa = predMode === 0 ? `${selYear}` : predMode === 1 ? `${E.MOT[selMonth]} ${selYear}` : `${selDay} ${E.MOT[selMonth]} ${selYear}`;
     const ctx = transit ? {
       priority: transit.personal.st === 'care' ? 'high' : transit.personal.st === 'mixed' ? 'medium' : 'good',
       subtitle: `${periodLabel} · ${E.S[transit.sign]} (${E.ord(transit.hMoon)} Moon · ${E.ord(transit.hLag)} Lagna) · ${transit.personal.binduLabelEn}`,
+      subtitleTa: `${periodLabelTa} · ${E.ST[transit.sign]} (ராசிக்கு ${transit.hMoon}ஆம் · லக்னத்திற்கு ${transit.hLag}ஆம்) · ${transit.personal.binduLabelTa}`,
       reasonEn: `For your ${periodLabel} Focus Period, ${E.NM[planetIdx]} activates your ${E.ord(transit.hLag)} Lagna house (${E.TH[transit.hLag - 1]}) — ${transit.personal.verdictEn}.`,
-      reasonTa: `${periodLabel} காலத்தில் ${E.NMT[planetIdx]} உங்கள் ${transit.hLag}ஆம் லக்ன வீட்டை (${E.THT[transit.hLag - 1]}) இயக்குகிறார் — ${transit.personal.verdictTa}.`,
+      reasonTa: `${periodLabelTa} காலத்தில் ${E.NMT[planetIdx]} உங்கள் ${transit.hLag}ஆம் லக்ன வீட்டை (${E.THT[transit.hLag - 1]}) இயக்குகிறார் — ${transit.personal.verdictTa}.`,
       extraPreEn: `Stay attentive around ${E.TH[transit.hLag - 1]} during ${transit.personal.mdName}–${transit.personal.adName} Dasha.`,
       extraPreTa: `${transit.personal.mdTa}–${transit.personal.adTa} காலத்தில் ${E.THT[transit.hLag - 1]} விஷயங்களில் கவனம் தேவை.`
     } : {};
     return `<details class="drawer"${isOpen ? ' open' : ''} style="margin-top:16px">
-      <summary>${SV.svgIcon('temple', 'm', 'ico-gold')} ${S2(`Personal Remedies & Sacred Temples — ${E.NM[planetIdx]} (${periodLabel})`, `${E.NMT[planetIdx]} தனிப்பட்ட பரிகாரம் & கோயில்கள் (${periodLabel})`)}</summary>
+      <summary>${SV.svgIcon('temple', 'm', 'ico-gold')} ${S2(`Personal Remedies & Sacred Temples — ${E.NM[planetIdx]} (${periodLabel})`, `${E.NMT[planetIdx]} தனிப்பட்ட பரிகாரம் & கோயில்கள் (${periodLabelTa})`)}</summary>
       <div class="hero-banner hero-temple" style="margin:14px 0;padding:16px 20px">
         <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
           <div>
-            <span class="eyebrow" style="margin-bottom:2px">✦ PERIOD REMEDY · ${periodLabel} ✦</span>
+            <span class="eyebrow" style="margin-bottom:2px">${S2(`✦ PERIOD REMEDY · ${periodLabel} ✦`, `✦ கால பரிகாரம் · ${periodLabelTa} ✦`)}</span>
             <h3 style="margin:0;font-size:1.05rem">${S2(`${E.NM[planetIdx]} Guidance & Temples`, `${E.NMT[planetIdx]} பரிகாரம் & கோயில்கள்`)}</h3>
           </div>
-          <span class="badge b-gold" style="background:rgba(10,12,19,0.72);color:#f8dda0">📍 Tap temples for Maps</span>
+          <span class="badge b-gold" style="background:rgba(10,12,19,0.72);color:#f8dda0">📍 ${S2('Tap temples for Maps', 'கோயில்களை வரைபடத்தில் காண்க')}</span>
         </div>
       </div>
       <div>${SV.buildPlanetRemedyCard(planetIdx, ctx)}</div>
@@ -2211,18 +2263,31 @@
 
   function updatePdfCount() {
     const checked = $$('#pdfCheckList input[type="checkbox"]:checked').length;
-    $('#pdfCountBadge').textContent = `${checked} selected`;
+    $('#pdfCountBadge').innerHTML = S2(`${checked} selected`, `${checked} தேர்ந்தெடுக்கப்பட்டது`);
     $('#pdfModalErr').textContent = '';
   }
 
-  function openPdfModal() {
+  function openPdfModal(mode = 'print') {
     if (!activeChart) { alert('Please create or select a chart first.'); return; }
+    pdfModalMode = mode === 'share' ? 'share' : 'print';
+    const isShare = pdfModalMode === 'share';
+    if ($('#pdfModalTitle')) {
+      $('#pdfModalTitle').innerHTML = isShare
+        ? `📤 ${S2('Select Details to Share (PDF)', 'PDF பகிர வேண்டிய விவரங்கள்')}`
+        : `🖨️ ${S2('Select Details to Print (PDF)', 'PDF அச்சிட வேண்டிய விவரங்கள்')}`;
+    }
+    if ($('#pdfShareSelectedBtn') && $('#pdfConfirmBtn')) {
+      $('#pdfShareSelectedBtn').classList.toggle('primary', isShare);
+      $('#pdfConfirmBtn').classList.toggle('primary', !isShare);
+    }
+
     const defs = getPdfSectionDefs();
-    $('#pdfCheckList').innerHTML = defs.map((d) => `
+    $('#pdfCheckList').innerHTML = defs.map((d, idx) => `
       <label class="pdf-chk${d.available ? '' : ' is-disabled'}">
+        <span class="pdf-chk-num">${idx + 1}</span>
         <input type="checkbox" value="${d.key}"${d.available && d.defaultOn !== false ? ' checked' : ''}${d.available ? '' : ' disabled'}>
         <span class="pdf-chk-body">
-          <strong>${d.icon} ${S2(d.en, d.ta)}</strong>
+          <strong>${idx + 1}. ${d.icon} ${S2(d.en, d.ta)}</strong>
           <small>${d.hint}</small>
         </span>
       </label>`).join('');
@@ -2312,7 +2377,7 @@
           <div><b>Sevvaai Dosham:</b> ${sev.level} (${sev.levelTa})</div>
         </div>
         <div class="pb-foot">
-          Generated offline by Jathaka 3D PWA · Chitra Paksha Lahiri Ayanamsa (Thirukanitha) · Printed on ${new Date().toLocaleDateString()}
+          Generated offline by Jathaka 3D PWA · ${c.system === 'vakkiyam' ? 'Vakkiyam Panchangam (வாக்கியம்)' : 'Chitra Paksha Lahiri Ayanamsa (Thirukanitha / திருக்கணிதம்)'} · Printed on ${new Date().toLocaleDateString()}
         </div>
       </div></div>`);
     }
@@ -2724,28 +2789,227 @@
     }
   }
 
-  /* ---------- Navigation & Event Wiring ---------- */
+  /* ---------- Navigation, Lazy Tab Rendering & Multi-User Auth/Tracker ---------- */
   function switchTab(tab) {
     currentTab = tab;
     $$('#bottomNav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
     $$('.tab-view').forEach((v) => v.classList.toggle('hid', v.id !== 'view-' + tab));
-    if (tab === 'services' && activeChart) renderServicesTab();
-    if (tab === '3d' && activeChart) render3DTab();
-    if (tab === 'compare') renderCompareTab();
+    if (activeChart && (dirtyTabs.has(tab) || tab === '3d')) {
+      renderTabNow(tab);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function renderAllViews() {
     if (!activeChart) return;
-    renderHome();
-    renderChartTab();
-    renderPeyarchiTab();
-    renderServicesTab();
-    renderCompareTab();
-    if (currentTab === '3d') render3DTab();
+    markTabsDirty();
+    renderTabNow(currentTab);
+  }
+
+  function refreshUserBadge() {
+    const sess = AU ? AU.getSession() : null;
+    if ($('#userBadgeLbl')) {
+      $('#userBadgeLbl').textContent = sess ? `👤 ${sess.name}` : '👤 Guest';
+    }
+  }
+
+  function showAuthGate() {
+    const scr = $('#authScreen');
+    if (!scr) return;
+    scr.classList.remove('hid');
+    $('#authErr').textContent = '';
+    const users = AU ? AU.getUsers() : [];
+    const qa = $('#authQuickAccounts');
+    if (qa) {
+      if (users.length) {
+        qa.classList.remove('hid');
+        qa.innerHTML = `<span class="mut" style="font-size:0.74rem;width:100%;text-align:center">${S2('Registered accounts on this device:', 'இந்த சாதனத்தில் உள்ள கணக்குகள்:')}</span>` +
+          users.map((u) => `<button type="button" class="pill-btn" data-quick-u="${u.username}" style="padding:4px 10px;font-size:0.76rem">👤 ${u.name} (${u.username})</button>`).join('');
+        qa.onclick = (e) => {
+          const b = e.target.closest('button[data-quick-u]');
+          if (!b) return;
+          authMode = 'login';
+          syncAuthModeUi();
+          $('#authUserIn').value = b.dataset.quickU;
+          $('#authPassIn').focus();
+        };
+      } else {
+        qa.classList.add('hid');
+      }
+    }
+    if (window.JCosmic && window.JCosmic.mountLoginWheel && $('#loginCanvas')) {
+      window.JCosmic.mountLoginWheel($('#loginCanvas'));
+    }
+  }
+
+  function hideAuthGate() {
+    const scr = $('#authScreen');
+    if (scr) scr.classList.add('hid');
+    if (window.JCosmic && window.JCosmic.unmountLoginWheel) {
+      window.JCosmic.unmountLoginWheel();
+    }
+  }
+
+  function syncAuthModeUi() {
+    $$('#authModeSeg button').forEach((x) => x.classList.toggle('on', x.dataset.am === authMode));
+    if ($('#authNameWrap')) $('#authNameWrap').classList.toggle('hid', authMode !== 'register');
+    if ($('#authNameIn')) $('#authNameIn').required = authMode === 'register';
+    if ($('#authSubmitBtn')) {
+      $('#authSubmitBtn').innerHTML = authMode === 'register'
+        ? `✨ ${S2('Create Account & Enter', 'கணக்கு உருவாக்கி நுழை')}`
+        : `✦ ${S2('Enter Celestial Portal', 'ஜாதக உலகில் நுழை')}`;
+    }
+    if ($('#authErr')) $('#authErr').textContent = '';
+  }
+
+  function onUserSignedIn(user) {
+    hideAuthGate();
+    refreshUserBadge();
+    if (TR) TR.recordLogin(user, E.getSystem());
+    loadProfiles();
+    cmpIds = [];
+    if (profiles.length) selectProfile(profiles[0].id);
+    else {
+      activeId = null; activeChart = null; activePeyarchi = null;
+      $('#appViews').classList.add('hid');
+      renderProfileStrip();
+      openForm(null);
+    }
+    showToast(`✦ ${isPureTamil() ? `வரவேற்கிறோம், ${user.name}` : `Welcome, ${user.name}`}`);
+  }
+
+  function openTrackerModal() {
+    if (!TR || !$('#trackerModal')) return;
+    renderTrackerModalBody();
+    $('#trackerModal').classList.remove('hid');
+  }
+
+  function renderTrackerModalBody() {
+    const st = TR.getStats();
+    const webhook = TR.getWebhookUrl();
+    $('#trackerModalBody').innerHTML = `
+      <div class="sum-kpi-grid" style="margin-bottom:14px">
+        <div class="sum-kpi"><small class="mut">${S2('Registered Users', 'பதிவு பயனர்கள்')}</small><strong>${st.totalUsers}</strong></div>
+        <div class="sum-kpi"><small class="mut">${S2('Total Logins', 'மொத்த உள்நுழைவு')}</small><strong>${st.totalLogins}</strong></div>
+        <div class="sum-kpi"><small class="mut">${S2('Unique Locations', 'இடங்கள்')}</small><strong>${st.uniqueLocations}</strong></div>
+        <div class="sum-kpi"><small class="mut">${S2('Latest Location', 'சமீபத்திய இடம்')}</small><strong>${TR.formatLocation(st.latest)}</strong></div>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:12px">
+        <button type="button" class="pill-btn primary" id="trGpsBtn">📍 ${S2('Update Precise GPS Location', 'துல்லிய GPS இடம் பதிவு')}</button>
+        <button type="button" class="pill-btn" id="trCsvBtn">⬇️ ${S2('Export CSV', 'CSV பதிவிறக்கு')}</button>
+        <button type="button" class="pill-btn" id="trJsonBtn">⬇️ ${S2('Export JSON', 'JSON பதிவிறக்கு')}</button>
+        <button type="button" class="pill-btn danger-btn" id="trClearBtn">🗑️ ${S2('Clear Logs', 'பதிவு அழி')}</button>
+      </div>
+      <p class="mut" id="trStatusMsg" style="font-size:0.82rem;min-height:1.1em"></p>
+      ${st.topLocations.length ? `<div class="subcard" style="margin-bottom:12px">
+        <strong>🗺️ ${S2('Locations Breakdown', 'இட வாரியான எண்ணிக்கை')}</strong>
+        <div class="pey-pills" style="margin-top:8px">${st.topLocations.slice(0, 8).map(([loc, cnt]) => `<span class="pey-pill">📍 ${loc} (${cnt})</span>`).join('')}</div>
+      </div>` : ''}
+      <div class="tbl-wrap" style="max-height:260px;overflow-y:auto">
+        <table class="jt">
+          <thead><tr><th>#</th><th>${S2('User', 'பயனர்')}</th><th>${S2('Location', 'இடம்')}</th><th>${S2('Coords / Source', 'ஆயம் / மூலம்')}</th><th>${S2('Device', 'சாதனம்')}</th><th>${S2('Method', 'முறை')}</th><th>${S2('Time', 'நேரம்')}</th></tr></thead>
+          <tbody>${st.logs.length ? st.logs.map((r, i) => `<tr>
+            <td>${i + 1}</td>
+            <td><b>${r.name}</b><br><small class="mut">${r.username}</small></td>
+            <td>${TR.formatLocation(r)}<br><small class="mut">${r.timezone || ''}</small></td>
+            <td>${r.lat != null && r.lon != null ? `${r.lat}, ${r.lon}` : '—'}<br><small class="mut">${r.source || ''}</small></td>
+            <td>${r.device} · ${r.os}<br><small class="mut">${r.browser} (${r.screen})</small></td>
+            <td>${r.system === 'vakkiyam' ? 'வாக்கியம்' : 'திருக்கணிதம்'}</td>
+            <td><small>${r.localTime || r.timestamp}</small></td>
+          </tr>`).join('') : `<tr><td colspan="7" class="mut">${S2('No login events recorded yet.', 'இன்னும் பதிவு இல்லை.')}</td></tr>`}</tbody>
+        </table>
+      </div>
+      <details class="drawer" style="margin-top:12px">
+        <summary>🌐 ${S2('Optional: Centralized Webhook URL (Google Sheets / Custom API)', 'விருப்பம்: மைய தரவு Webhook இணைப்பு')}</summary>
+        <p class="mut" style="font-size:0.8rem;margin:6px 0">${S2('Because GitHub Pages has no backend database, logs are stored per-device by default. Paste an HTTPS Webhook URL (e.g. Google Apps Script) to automatically send all user login locations to your central sheet.', 'அனைத்து சாதன பயனர் இடங்களையும் ஒரே Google Sheet-இல் சேகரிக்க HTTPS Webhook இணைப்பை உள்ளிடவும்.')}</p>
+        <div class="row" style="gap:8px">
+          <input id="trWebhookIn" type="url" value="${webhook.replace(/"/g, '&quot;')}" placeholder="https://script.google.com/macros/s/.../exec">
+          <button type="button" class="pill-btn active" id="trWebhookSaveBtn">${S2('Save', 'சேமி')}</button>
+        </div>
+      </details>`;
+
+    $('#trGpsBtn').onclick = async () => {
+      $('#trStatusMsg').textContent = 'Requesting GPS location...';
+      try {
+        const res = await TR.capturePreciseGps();
+        $('#trStatusMsg').textContent = `✓ Updated exact GPS: ${res.city} (${res.lat}, ${res.lon})`;
+        renderTrackerModalBody();
+      } catch (err) {
+        $('#trStatusMsg').textContent = err.message;
+      }
+    };
+    $('#trCsvBtn').onclick = () => TR.exportCsv();
+    $('#trJsonBtn').onclick = () => TR.exportJson();
+    $('#trClearBtn').onclick = () => {
+      if (!confirm('Clear all login location history?')) return;
+      TR.clearLogs();
+      renderTrackerModalBody();
+    };
+    $('#trWebhookSaveBtn').onclick = () => {
+      TR.setWebhookUrl($('#trWebhookIn').value);
+      $('#trStatusMsg').textContent = '✓ Webhook URL saved.';
+    };
   }
 
   function bindEvents() {
+    // Sync Panchangam System Switcher (Thirukanitha vs Vakkiyam)
+    const syncSysSeg = () => {
+      const curSys = E.getSystem();
+      $$('#systemSeg button').forEach((x) => x.classList.toggle('on', x.dataset.sys === curSys));
+    };
+    syncSysSeg();
+    if ($('#systemSeg')) {
+      $('#systemSeg').onclick = (e) => {
+        const b = e.target.closest('button[data-sys]'); if (!b) return;
+        const next = E.setSystem(b.dataset.sys);
+        syncSysSeg();
+        if (activeId) selectProfile(activeId);
+        showToast(next === 'vakkiyam'
+          ? (isPureTamil() ? '📜 வாக்கிய பஞ்சாங்கம் செயலில் உள்ளது' : '📜 Switched to Vakkiyam (வாக்கியம்) method')
+          : (isPureTamil() ? '✦ திருக்கணித பஞ்சாங்கம் செயலில் உள்ளது' : '✦ Switched to Thirukanitha (திருக்கணிதம்) method'));
+      };
+    }
+
+    // 3D Login Screen & Analytics Modal wiring
+    if ($('#authModeSeg')) {
+      $('#authModeSeg').onclick = (e) => {
+        const b = e.target.closest('button[data-am]'); if (!b) return;
+        authMode = b.dataset.am;
+        syncAuthModeUi();
+      };
+    }
+    if ($('#authForm')) {
+      $('#authForm').onsubmit = async (e) => {
+        e.preventDefault();
+        if (!AU) return;
+        const res = authMode === 'register'
+          ? await AU.register({ name: $('#authNameIn').value, username: $('#authUserIn').value, password: $('#authPassIn').value })
+          : await AU.login({ username: $('#authUserIn').value, password: $('#authPassIn').value });
+        if (!res.ok) {
+          $('#authErr').textContent = res.err;
+          return;
+        }
+        $('#authPassIn').value = '';
+        onUserSignedIn(res.user);
+      };
+    }
+    if ($('#authGuestBtn')) {
+      $('#authGuestBtn').onclick = () => {
+        if (!AU) return;
+        const res = AU.loginAsGuest('Guest Explorer');
+        onUserSignedIn(res.user);
+      };
+    }
+    if ($('#signOutBtn')) {
+      $('#signOutBtn').onclick = () => {
+        if (AU) AU.signOut();
+        showAuthGate();
+      };
+    }
+    if ($('#openTrackerBtn')) $('#openTrackerBtn').onclick = openTrackerModal;
+    if ($('#closeTrackerModal')) $('#closeTrackerModal').onclick = () => $('#trackerModal').classList.add('hid');
+    if ($('#trackerModal')) $('#trackerModal').onclick = (e) => { if (e.target === $('#trackerModal')) $('#trackerModal').classList.add('hid'); };
+
     // Top bar toggles (with localStorage persistence & tactile confirmation)
     const applyPrefs = () => {
       try {
@@ -2772,6 +3036,13 @@
       document.body.dataset.l = b.dataset.l;
       $$('#langSeg button').forEach((x) => x.classList.toggle('on', x === b));
       try { localStorage.setItem('jathaka3d_lang', b.dataset.l); } catch (_) {}
+      if (activeChart) {
+        renderProfileStrip();
+        renderActiveHeader();
+        renderGlobalControls();
+        markTabsDirty();
+        renderTabNow(currentTab);
+      }
       showToast(b.dataset.l === 'en' ? 'Language: English' : b.dataset.l === 'ta' ? 'மொழி: தமிழ்' : 'Language: English + தமிழ்');
     };
     $('#modeSeg').onclick = (e) => {
@@ -2791,10 +3062,10 @@
       root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
       try { localStorage.setItem('jathaka3d_theme', root.dataset.theme); } catch (_) {}
     };
-    $('#sharePdfBtn').onclick = () => generateAndSharePdf(null);
+    $('#sharePdfBtn').onclick = () => openPdfModal('share');
     $('#closeShareModal').onclick = closeShareModal;
     $('#shareModal').onclick = (e) => { if (e.target === $('#shareModal')) closeShareModal(); };
-    $('#pdfBtn').onclick = openPdfModal;
+    $('#pdfBtn').onclick = () => openPdfModal('print');
     $('#pdfCloseBtn').onclick = closePdfModal;
     $('#pdfCancelBtn').onclick = closePdfModal;
     $('#pdfModal').onclick = (e) => { if (e.target === $('#pdfModal')) closePdfModal(); };
@@ -2802,6 +3073,7 @@
       if (e.key === 'Escape') {
         if (!$('#pdfModal').classList.contains('hid')) closePdfModal();
         if (!$('#shareModal').classList.contains('hid')) closeShareModal();
+        if ($('#trackerModal') && !$('#trackerModal').classList.contains('hid')) $('#trackerModal').classList.add('hid');
       }
     });
     $('#pdfSelectAllBtn').onclick = () => {
@@ -2877,8 +3149,33 @@
       renderServicesTab();
     };
 
-    // Place autocomplete
+    // Place autocomplete + automatic coordinate sync & online Nominatim fallback
+    let placeDirty = false;
+    async function resolvePlaceWithFallback() {
+      if (resolvePlaceInput()) { placeDirty = false; return true; }
+      const q = $('#fPlace').value.trim();
+      if (!q || q.length < 2) return false;
+      try {
+        $('#placeStatus').textContent = '🔍 Searching online map for coordinates...';
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data[0]) {
+            const la = parseFloat(data[0].lat), lo = parseFloat(data[0].lon);
+            const tz = E.estimateTzFromCoords(la, lo);
+            applyPlaceObj({ n: q, g: '', la, lo, tz }, ' (Resolved online — verify UTC offset)');
+            placeDirty = false;
+            return true;
+          }
+        }
+      } catch (_) {}
+      return false;
+    }
+
     $('#fPlace').oninput = () => {
+      placeDirty = true;
+      $('#fLat').value = '';
+      $('#fLon').value = '';
       const v = $('#fPlace').value.trim().toLowerCase();
       if (!v) { $('#sgx').innerHTML = ''; return; }
       const hits = E.PL.filter((p) => p.n.toLowerCase().startsWith(v))
@@ -2886,20 +3183,27 @@
         .slice(0, 6);
       $('#sgx').innerHTML = hits.map((p) => `<button type="button" data-i="${E.PL.indexOf(p)}">${E.lab(p)}</button>`).join('');
     };
+    $('#fPlace').onblur = () => {
+      if (placeDirty && $('#fPlace').value.trim() && (!$('#fLat').value || !$('#fLon').value)) {
+        resolvePlaceInput();
+      }
+    };
     $('#sgx').onclick = (e) => {
       const b = e.target.closest('button'); if (!b) return;
       const p = E.PL[+b.dataset.i];
       $('#fPlace').value = E.lab(p);
       applyPlaceObj(p);
+      placeDirty = false;
       $('#sgx').innerHTML = '';
     };
-    $('#findPlaceBtn').onclick = resolvePlaceInput;
+    $('#findPlaceBtn').onclick = () => { resolvePlaceWithFallback(); };
 
     // Form submit & delete
-    $('#birthForm').onsubmit = (e) => {
+    $('#birthForm').onsubmit = async (e) => {
       e.preventDefault();
-      if ($('#fLat').value === '' || $('#fLon').value === '') {
-        if (!resolvePlaceInput()) {
+      if (placeDirty || $('#fLat').value === '' || $('#fLon').value === '') {
+        const ok = await resolvePlaceWithFallback();
+        if (!ok && ($('#fLat').value === '' || $('#fLon').value === '')) {
           $('#formErr').textContent = 'Please select a town suggestion or enter Latitude and Longitude.';
           return;
         }
@@ -3006,9 +3310,16 @@
 
   /* ---------- Boot ---------- */
   initFormOptions();
-  loadProfiles();
   bindEvents();
   registerSW();
-  if (profiles.length) selectProfile(profiles[0].id);
-  else { renderProfileStrip(); openForm(null); }
+  const existingSession = AU ? AU.getSession() : null;
+  if (existingSession) {
+    refreshUserBadge();
+    loadProfiles();
+    if (profiles.length) selectProfile(profiles[0].id);
+    else { renderProfileStrip(); openForm(null); }
+  } else {
+    refreshUserBadge();
+    showAuthGate();
+  }
 })();

@@ -80,21 +80,67 @@ window.JEngine = (function () {
     [6, (d) => [113.6634 + 2.3898e-5 * d, 2.4886 - 1.081e-7 * d, 339.3939 + 2.97661e-5 * d, 9.55475, 0.055546 - 9.499e-9 * d, 316.967 + 0.0334442282 * d]]
   ];
 
-  // Upgraded Chitra Paksha Lahiri Ayanamsa (23° 51' 25.5" at J2000 + 50.28797"/yr)
-  function sky(J) {
-    const d = J - 2451543.5;
-    const T = (J - 2451545) / 36525;
-    const aya = 23.85709 + (50.2879695 / 3600) * T * 100;
-    const M0 = 357.52911 + 35999.05029 * T - 0.0001537 * T * T;
+  /* ---------- Panchangam System State: Thirukanitha (Drik/Lahiri) vs. Vakkiyam ---------- */
+  let calcSystem = 'thirukanitha';
+  try {
+    const savedSys = typeof localStorage !== 'undefined' && localStorage.getItem('jathaka3d_system');
+    if (savedSys === 'vakkiyam' || savedSys === 'thirukanitha') calcSystem = savedSys;
+  } catch (_) {}
+
+  function setSystem(sys) {
+    calcSystem = sys === 'vakkiyam' ? 'vakkiyam' : 'thirukanitha';
+    try { if (typeof localStorage !== 'undefined') localStorage.setItem('jathaka3d_system', calcSystem); } catch (_) {}
+    return calcSystem;
+  }
+  function getSystem() { return calcSystem; }
+
+  // Approximate Delta-T (TT - UT) in seconds for 1900-2100 (Meeus / Espenak polynomial)
+  function deltaTSec(year) {
+    if (year >= 2005 && year <= 2050) {
+      const t = year - 2000;
+      return 62.92 + 0.32217 * t + 0.005589 * t * t;
+    }
+    if (year >= 1986 && year < 2005) {
+      const t = year - 2000;
+      return 63.86 + 0.3345 * t - 0.060374 * t * t + 0.0017275 * t * t * t + 0.000651814 * t * t * t * t;
+    }
+    if (year >= 1941 && year < 1986) {
+      const t = year - 1950;
+      return 29.07 + 0.407 * t - (t * t) / 233 + (t * t * t) / 2547;
+    }
+    const t = year - 2000;
+    return Math.max(0, 64 + 0.4 * t);
+  }
+
+  // Chitra Paksha Lahiri (Thirukanitha) OR Traditional Tamil Vakya Siddhanta (Vakkiyam)
+  function sky(J, sysOverride) {
+    const sys = sysOverride || calcSystem;
+    const yr = jdToYear(J);
+    const Jtt = J + deltaTSec(yr) / 86400;
+    const d = Jtt - 2451543.5;
+    const T = (Jtt - 2451545) / 36525;
+    const T2 = T * T;
+    // Mean lunar node & Sun mean longitude for Nutation
+    const Om = 125.0445479 - 1934.1362891 * T + 0.0020754 * T2 + (T2 * T) / 467441;
+    const L0m = 280.46646 + 36000.76983 * T + 0.0003032 * T2;
+    const dPsi = (-17.20 * sn(Om) - 1.32 * sn(2 * L0m) - 0.23 * sn(2 * (218.3165 + 481267.8813 * T)) + 0.21 * sn(2 * Om)) / 3600;
+    const dEps = (9.20 * cs(Om) + 0.57 * cs(2 * L0m) + 0.10 * cs(2 * (218.3165 + 481267.8813 * T)) - 0.09 * cs(2 * Om)) / 3600;
+
+    // Lahiri Ayanamsa (Thirukanitha) vs Traditional Tamil Vakya Ayanamsa (Surya Siddhanta 54"/yr)
+    const ayaLahiri = 23.85709 + (50.2879695 / 3600) * T * 100 + dPsi;
+    const ayaVakya = 22.72 + (54.0 / 3600) * (yr - 2000);
+    const aya = sys === 'vakkiyam' ? ayaVakya : ayaLahiri;
+
+    const M0 = 357.52911 + 35999.05029 * T - 0.0001537 * T2;
     const e0 = 0.016708634 - 0.000042037 * T;
     const C = (1.914602 - 0.004817 * T) * sn(M0) + (0.019993 - 0.000101 * T) * sn(2 * M0) + 0.000289 * sn(3 * M0);
-    const lonS = rv(280.46646 + 36000.76983 * T + 0.0003032 * T * T + C);
+    const lonS = rv(L0m + C + dPsi - 0.00569); // Apparent tropical Sun (aberration + nutation)
     const nu = M0 + C;
     const rS = 1.000001018 * (1 - e0 * e0) / (1 + e0 * cs(nu));
     const xs = rS * cs(lonS), ys = rS * sn(lonS);
     const L = Array(9).fill(0);
     L[0] = rv(lonS - aya);
-    L[1] = rv(moonTrop(T) - aya);
+    L[1] = rv(moonTrop(T) + dPsi - aya);
     const Mj = rv(19.895 + 0.0830853001 * d);
     const Ms = rv(316.967 + 0.0334442282 * d);
     EL.forEach(([k, f]) => {
@@ -120,13 +166,24 @@ window.JEngine = (function () {
         xh = rr * cs(lo) * Math.cos(la);
         yh = rr * sn(lo) * Math.cos(la);
       }
-      L[k] = rv(Math.atan2(yh + ys, xh + xs) / R - aya);
+      L[k] = rv(Math.atan2(yh + ys, xh + xs) / R + dPsi - aya);
     });
-    const T2 = T * T;
-    const Om = 125.0445479 - 1934.1362891 * T + 0.0020754 * T2 + (T2 * T) / 467441;
-    L[7] = rv(Om - aya);
+    L[7] = rv(Om + dPsi - aya);
     L[8] = rv(L[7] + 180);
-    return { L, aya };
+
+    // Traditional Tamil Vakya Siddhanta planetary corrections (calibrated to Srirangam/Thirunallar/Alangudi Vakya Panchangam)
+    if (sys === 'vakkiyam') {
+      const dy = yr - 2026;
+      // Saturn: aligns to Thirunallar Vakya Sani Peyarchi (6 Mar 2026 Meena ingress)
+      L[6] = rv(L[6] - (9.27 + 0.012 * dy));
+      // Jupiter: aligns to Alangudi Vakya Guru Peyarchi (11 May 2025 Mithuna ingress)
+      L[4] = rv(L[4] - (0.50 + 0.005 * dy));
+      // Rahu & Ketu: aligns to Thirunageswaram Vakya Rahu-Ketu Peyarchi (26 Apr 2025 Kumbha/Simha ingress)
+      L[7] = rv(L[7] - 2.34);
+      L[8] = rv(L[7] + 180);
+    }
+
+    return { L, aya, dPsi, dEps, sys };
   }
 
   function posAtYear(t) {
@@ -213,6 +270,7 @@ window.JEngine = (function () {
   const NM = ['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn','Rahu','Ketu'];
   const NMT = ['சூரியன்','சந்திரன்','செவ்வாய்','புதன்','குரு','சுக்கிரன்','சனி','ராகு','கேது'];
   const AB = ['Su','Mo','Ma','Me','Ju','Ve','Sa','Ra','Ke'];
+  const ABT = ['சூ','சந்','செ','பு','கு','சு','ச','ரா','கே'];
   const PICO = ['☀️','🌙','🔥','💬','🪔','💎','⛓️','🌑','🌘'];
   const GC = ['oklch(.82 .17 85)','oklch(.9 .02 260)','oklch(.6 .2 30)','oklch(.7 .14 150)','oklch(.8 .14 90)','oklch(.88 .08 20)','oklch(.55 .06 250)','oklch(.4 .1 300)','oklch(.58 .15 40)'];
   const MALEF = [1, 0, 1, 0, 0, 0, 1, 1, 1];
@@ -310,7 +368,7 @@ window.JEngine = (function () {
 
   /* ---------- Gazetteer (Tamil Nadu, India & Global) ---------- */
   const GZ = {
-    'Tamil Nadu': 'Chennai 13.08 80.27,Coimbatore 11 76.96,Madurai 9.92 78.12,Tiruppur 11.11 77.34,Salem 11.66 78.15,Tiruchirappalli 10.79 78.69,Erode 11.34 77.72,Sathyamangalam 11.5 77.24,Gobichettipalayam 11.45 77.44,Bhavani 11.45 77.68,Avinashi 11.19 77.27,Palladam 10.99 77.29,Dharapuram 10.74 77.53,Kangeyam 11.01 77.56,Udumalpet 10.59 77.25,Pollachi 10.66 77,Mettupalayam 11.3 76.94,Perundurai 11.28 77.58,Anthiyur 11.58 77.59,Tirunelveli 8.73 77.7,Vellore 12.92 79.13,Thanjavur 10.79 79.14,Kanyakumari 8.08 77.54,Nagercoil 8.18 77.43,Thoothukudi 8.76 78.13,Dindigul 10.36 77.98,Karur 10.96 78.08,Namakkal 11.22 78.17,Kumbakonam 10.96 79.38,Cuddalore 11.75 79.77,Kanchipuram 12.83 79.7,Hosur 12.74 77.83,Ooty 11.41 76.7,Tiruvannamalai 12.23 79.07,Sivakasi 9.45 77.8,Rajapalayam 9.45 77.55,Pudukkottai 10.38 78.82,Rameswaram 9.29 79.31,Virudhunagar 9.59 77.96,Theni 10.01 77.48,Krishnagiri 12.52 78.21,Dharmapuri 12.13 78.16,Villupuram 11.94 79.49,Chidambaram 11.4 79.69,Palani 10.45 77.52,Nagapattinam 10.77 79.84,Tiruvarur 10.77 79.64,Mayiladuthurai 11.1 79.65,Karaikudi 10.07 78.78,Tenkasi 8.96 77.31,Thiruchendur 8.5 78.12,Tiruchengode 11.38 77.9,Mettur 11.79 77.8,Kodaikanal 10.24 77.49,Coonoor 11.35 76.8,Srirangam 10.86 78.69',
+    'Tamil Nadu': 'Chennai 13.08 80.27,Coimbatore 11 76.96,Madurai 9.92 78.12,Tiruppur 11.11 77.34,Salem 11.66 78.15,Tiruchirappalli 10.79 78.69,Erode 11.34 77.72,Sathyamangalam 11.5 77.24,Gobichettipalayam 11.45 77.44,Bhavani 11.45 77.68,Avinashi 11.19 77.27,Palladam 10.99 77.29,Dharapuram 10.74 77.53,Kangeyam 11.01 77.56,Udumalpet 10.59 77.25,Pollachi 10.66 77,Mettupalayam 11.3 76.94,Perundurai 11.28 77.58,Anthiyur 11.58 77.59,Tirunelveli 8.73 77.7,Vellore 12.92 79.13,Thanjavur 10.79 79.14,Kanyakumari 8.08 77.54,Nagercoil 8.18 77.43,Thoothukudi 8.76 78.13,Dindigul 10.36 77.98,Karur 10.96 78.08,Namakkal 11.22 78.17,Kumbakonam 10.96 79.38,Cuddalore 11.75 79.77,Kanchipuram 12.83 79.7,Hosur 12.74 77.83,Ooty 11.41 76.7,Tiruvannamalai 12.23 79.07,Sivakasi 9.45 77.8,Rajapalayam 9.45 77.55,Pudukkottai 10.38 78.82,Rameswaram 9.29 79.31,Virudhunagar 9.59 77.96,Theni 10.01 77.48,Krishnagiri 12.52 78.21,Dharmapuri 12.13 78.16,Villupuram 11.94 79.49,Chidambaram 11.4 79.69,Palani 10.45 77.52,Nagapattinam 10.77 79.84,Tiruvarur 10.77 79.64,Mayiladuthurai 11.1 79.65,Karaikudi 10.07 78.78,Tenkasi 8.96 77.31,Thiruchendur 8.5 78.12,Tiruchengode 11.38 77.9,Mettur 11.79 77.8,Kodaikanal 10.24 77.49,Coonoor 11.35 76.8,Srirangam 10.86 78.69,Ambur 12.79 78.72,Arakkonam 13.08 79.67,Arani 12.67 79.28,Attur 11.6 78.6,Chengalpattu 12.69 79.98,Gudiyatham 12.95 78.87,Kallakurichi 11.74 78.96,Kovilpatti 9.17 77.87,Mannargudi 10.67 79.45,Neyveli 11.54 79.48,Paramakudi 9.54 78.59,Pattukkottai 10.43 79.32,Perambalur 11.23 78.88,Ramanathapuram 9.37 78.83,Ranipet 12.93 79.33,Rasipuram 11.46 78.18,Sankarankovil 9.17 77.55,Sivaganga 9.85 78.48,Srivilliputhur 9.51 77.63,Tambaram 12.92 80.13,Tindivanam 12.23 79.65,Tirupattur 12.5 78.57,Tiruttani 13.18 79.61,Tiruvallur 13.14 79.91,Vaniyambadi 12.68 78.62,Vedaranyam 10.37 79.85,Virudhachalam 11.52 79.33',
     'Puducherry': 'Puducherry 11.93 79.83,Karaikal 10.92 79.84',
     'Karnataka': 'Bengaluru 12.97 77.59,Mysuru 12.3 76.64,Mangaluru 12.91 74.86,Hubballi 15.36 75.12,Belagavi 15.85 74.5,Kalaburagi 17.33 76.83,Ballari 15.14 76.92,Shivamogga 13.93 75.57,Davanagere 14.47 75.92,Tumakuru 13.34 77.1,Udupi 13.34 74.74,Hassan 13 76.1,Chamarajanagar 11.93 76.94,Kollegal 12.15 77.11,Madikeri 12.42 75.74',
     'Kerala': 'Kochi 9.93 76.27,Thiruvananthapuram 8.52 76.94,Kozhikode 11.26 75.78,Thrissur 10.53 76.21,Kollam 8.89 76.61,Kannur 11.87 75.37,Palakkad 10.78 76.65,Alappuzha 9.49 76.34,Kottayam 9.59 76.52,Guruvayur 10.6 76.04,Munnar 10.09 77.06',
@@ -395,9 +453,11 @@ window.JEngine = (function () {
     const J = jd(d[0], d[1], d[2], tm[0] + tm[1] / 60 - tz);
     const s = sky(J);
     const T = (J - 2451545) / 36525;
-    const gm = 280.46061837 + 360.98564736629 * (J - 2451545) + 0.000387933 * T * T;
-    const ls = (gm + lon) * R;
-    const ep = (23.4392911 - 0.0130042 * T) * R;
+    const ep0 = 23.4392911 - 0.0130042 * T - 1.64e-7 * T * T + 5.04e-7 * T * T * T;
+    const ep = (ep0 + (s.dEps || 0)) * R;
+    const gm = 280.46061837 + 360.98564736629 * (J - 2451545) + 0.000387933 * T * T - (T * T * T) / 38710000;
+    const gast = gm + (s.dPsi || 0) * Math.cos(ep);
+    const ls = (gast + lon) * R;
     let lag = rv(Math.atan2(Math.cos(ls), -(Math.sin(ls) * Math.cos(ep) + Math.tan(lat * R) * Math.sin(ep))) / R - s.aya);
     const L = s.L.slice();
     const a = sky(J - 0.5).L, b = sky(J + 0.5).L;
@@ -463,6 +523,8 @@ window.JEngine = (function () {
     const chart = {
       id: profile.id || ('p_' + Date.now()),
       profile,
+      system: s.sys,
+      ayanamsa: s.aya,
       name: profile.name,
       gender: profile.gender || 'unspecified',
       J, tb, lag, LS, MS, L, rt, comb,
@@ -815,8 +877,9 @@ window.JEngine = (function () {
 
   return {
     R, rv, mod, sg, adiff, fmtDeg, ord, ordT, jd, jdToYear, yearToJd, sky, posAtYear,
+    setSystem, getSystem,
     findSignTransits, sunTimes, fmtTimeMin, endOfElement,
-    S, ST, LOC, DAT, ZG, NK, NKT, NM, NMT, AB, PICO, GC, MALEF,
+    S, ST, LOC, DAT, ZG, NK, NKT, NM, NMT, AB, ABT, PICO, GC, MALEF,
     OR, YS, RS, EXA, FRN, ENM, DV, ASPN,
     MO, MOT, WD3, WDN, WDT, VR, TN, TNT, YN, KR,
     TH, THT, PKA, PKP, PKT, HEX, PX, DISC, MT, MTT, KEY, AIC,
