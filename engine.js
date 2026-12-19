@@ -92,8 +92,27 @@ window.JEngine = (function () {
     try { if (typeof localStorage !== 'undefined') localStorage.setItem('jathaka3d_system', calcSystem); } catch (_) {}
     return calcSystem;
   }
-  function getSystem() { return calcSystem; }
+  const SYSTEM_META = {
+    thirukanitha: {
+      key: 'thirukanitha',
+      en: 'Thirukanitha (Chitra Paksha Lahiri)',
+      ta: 'திருக்கணிதம் (லஹிரி)',
+      isApproximate: false,
+      noteEn: 'Modern astronomical sidereal calculation (Chitra Paksha Lahiri Ayanamsa with ΔT & nutation corrections, aligned with Drik Ganita / Swiss Ephemeris ingresses).',
+      noteTa: 'நவீன வானியல் திருக்கணித (சித்திரை பக்ஷ லஹிரி அயனாம்சம் + ΔT) கணிப்பு முறை.'
+    },
+    vakkiyam: {
+      key: 'vakkiyam',
+      en: 'Vakkiyam (Experimental / Approximate)',
+      ta: 'வாக்கியம் (தோராய கணிப்பு)',
+      isApproximate: true,
+      noteEn: 'Approximate mode using Surya Siddhanta Ayanamsa (54″/yr) and calibrated temple-almanac transit offsets. Not a full tabular Chandra Vakya Siddhanta engine — verify critical muhurthams with a printed Vakya Panchangam.',
+      noteTa: 'சூரிய சித்தாந்த அயனாம்சம் மற்றும் பாரம்பரிய கோயில் பெயர்ச்சி திருத்தங்களைக் கொண்ட தோராய வாக்கிய முறை. முக்கிய முகூர்த்தங்களுக்கு அச்சிடப்பட்ட வாக்கிய பஞ்சாங்கத்துடன் சரிபார்க்கவும்.'
+    }
+  };
 
+  function getSystem() { return calcSystem; }
+  function getSystemMeta(sys) { return SYSTEM_META[sys || calcSystem] || SYSTEM_META.thirukanitha; }
   // Approximate Delta-T (TT - UT) in seconds for 1900-2100 (Meeus / Espenak polynomial)
   function deltaTSec(year) {
     if (year >= 2005 && year <= 2050) {
@@ -366,34 +385,62 @@ window.JEngine = (function () {
     6:['routine duties; avoid new starts','வழக்கமான பணி; புதிய தொடக்கம் வேண்டாம்']
   };
 
-  /* ---------- Gazetteer (Tamil Nadu, India & Global) ---------- */
+  /* ---------- India-First Gazetteer (South India Priority + State/District + IANA TZ) ---------- */
   const GZ = {
-    'Tamil Nadu': 'Chennai 13.08 80.27,Coimbatore 11 76.96,Madurai 9.92 78.12,Tiruppur 11.11 77.34,Salem 11.66 78.15,Tiruchirappalli 10.79 78.69,Erode 11.34 77.72,Sathyamangalam 11.5 77.24,Gobichettipalayam 11.45 77.44,Bhavani 11.45 77.68,Avinashi 11.19 77.27,Palladam 10.99 77.29,Dharapuram 10.74 77.53,Kangeyam 11.01 77.56,Udumalpet 10.59 77.25,Pollachi 10.66 77,Mettupalayam 11.3 76.94,Perundurai 11.28 77.58,Anthiyur 11.58 77.59,Tirunelveli 8.73 77.7,Vellore 12.92 79.13,Thanjavur 10.79 79.14,Kanyakumari 8.08 77.54,Nagercoil 8.18 77.43,Thoothukudi 8.76 78.13,Dindigul 10.36 77.98,Karur 10.96 78.08,Namakkal 11.22 78.17,Kumbakonam 10.96 79.38,Cuddalore 11.75 79.77,Kanchipuram 12.83 79.7,Hosur 12.74 77.83,Ooty 11.41 76.7,Tiruvannamalai 12.23 79.07,Sivakasi 9.45 77.8,Rajapalayam 9.45 77.55,Pudukkottai 10.38 78.82,Rameswaram 9.29 79.31,Virudhunagar 9.59 77.96,Theni 10.01 77.48,Krishnagiri 12.52 78.21,Dharmapuri 12.13 78.16,Villupuram 11.94 79.49,Chidambaram 11.4 79.69,Palani 10.45 77.52,Nagapattinam 10.77 79.84,Tiruvarur 10.77 79.64,Mayiladuthurai 11.1 79.65,Karaikudi 10.07 78.78,Tenkasi 8.96 77.31,Thiruchendur 8.5 78.12,Tiruchengode 11.38 77.9,Mettur 11.79 77.8,Kodaikanal 10.24 77.49,Coonoor 11.35 76.8,Srirangam 10.86 78.69,Ambur 12.79 78.72,Arakkonam 13.08 79.67,Arani 12.67 79.28,Attur 11.6 78.6,Chengalpattu 12.69 79.98,Gudiyatham 12.95 78.87,Kallakurichi 11.74 78.96,Kovilpatti 9.17 77.87,Mannargudi 10.67 79.45,Neyveli 11.54 79.48,Paramakudi 9.54 78.59,Pattukkottai 10.43 79.32,Perambalur 11.23 78.88,Ramanathapuram 9.37 78.83,Ranipet 12.93 79.33,Rasipuram 11.46 78.18,Sankarankovil 9.17 77.55,Sivaganga 9.85 78.48,Srivilliputhur 9.51 77.63,Tambaram 12.92 80.13,Tindivanam 12.23 79.65,Tirupattur 12.5 78.57,Tiruttani 13.18 79.61,Tiruvallur 13.14 79.91,Vaniyambadi 12.68 78.62,Vedaranyam 10.37 79.85,Virudhachalam 11.52 79.33',
-    'Puducherry': 'Puducherry 11.93 79.83,Karaikal 10.92 79.84',
-    'Karnataka': 'Bengaluru 12.97 77.59,Mysuru 12.3 76.64,Mangaluru 12.91 74.86,Hubballi 15.36 75.12,Belagavi 15.85 74.5,Kalaburagi 17.33 76.83,Ballari 15.14 76.92,Shivamogga 13.93 75.57,Davanagere 14.47 75.92,Tumakuru 13.34 77.1,Udupi 13.34 74.74,Hassan 13 76.1,Chamarajanagar 11.93 76.94,Kollegal 12.15 77.11,Madikeri 12.42 75.74',
-    'Kerala': 'Kochi 9.93 76.27,Thiruvananthapuram 8.52 76.94,Kozhikode 11.26 75.78,Thrissur 10.53 76.21,Kollam 8.89 76.61,Kannur 11.87 75.37,Palakkad 10.78 76.65,Alappuzha 9.49 76.34,Kottayam 9.59 76.52,Guruvayur 10.6 76.04,Munnar 10.09 77.06',
-    'Andhra & Telangana': 'Hyderabad 17.39 78.49,Visakhapatnam 17.69 83.22,Vijayawada 16.51 80.65,Guntur 16.31 80.44,Tirupati 13.63 79.42,Nellore 14.44 79.99,Kurnool 15.83 78.04,Warangal 17.97 79.6,Chittoor 13.22 79.1',
-    'West & North India': 'Mumbai 19.08 72.88,Pune 18.52 73.86,Nagpur 21.15 79.09,Ahmedabad 23.02 72.57,Surat 21.17 72.83,Vadodara 22.31 73.18,Delhi 28.61 77.21,Noida 28.54 77.39,Gurugram 28.46 77.03,Jaipur 26.91 75.79,Lucknow 26.85 80.95,Varanasi 25.32 83,Prayagraj 25.44 81.85,Patna 25.59 85.14,Chandigarh 30.73 76.78,Amritsar 31.63 74.87,Ujjain 23.18 75.78,Indore 22.72 75.86,Bhopal 23.26 77.41,Kolkata 22.57 88.36,Bhubaneswar 20.3 85.82,Guwahati 26.14 91.74,Panaji 15.5 73.83',
-    'Abroad': 'Colombo 6.93 79.85 5.5,Jaffna 9.67 80.01 5.5,Singapore 1.35 103.82 8,Kuala Lumpur 3.14 101.69 8,Penang 5.41 100.34 8,Dubai 25.2 55.27 4,Abu Dhabi 24.45 54.38 4,Doha 25.29 51.53 3,Muscat 23.59 58.41 4,Riyadh 24.71 46.68 3,London 51.51 -0.13 0,Paris 48.86 2.35 1,Berlin 52.52 13.4 1,New York 40.71 -74.01 -5,Clemson 34.68 -82.84 -5,Atlanta 33.75 -84.39 -5,Chicago 41.88 -87.63 -6,Dallas 32.78 -96.8 -6,San Francisco 37.77 -122.42 -8,Los Angeles 34.05 -118.24 -8,Seattle 47.61 -122.33 -8,Toronto 43.65 -79.38 -5,Sydney -33.87 151.21 10,Melbourne -37.81 144.96 10,Auckland -36.85 174.76 12,Tokyo 35.68 139.69 9'
+    'Tamil Nadu': 'Chennai 13.0827 80.2707,Coimbatore 11.0168 76.9558,Madurai 9.9252 78.1198,Tiruppur 11.1085 77.3411,Salem 11.6643 78.1460,Tiruchirappalli 10.7905 78.7047,Erode 11.3410 77.7172,Sathyamangalam 11.5050 77.2380,Gobichettipalayam 11.4547 77.4422,Bhavani 11.4480 77.6820,Avinashi 11.1920 77.2680,Palladam 10.9910 77.2860,Dharapuram 10.7380 77.5320,Kangeyam 11.0060 77.5620,Udumalpet 10.5880 77.2470,Pollachi 10.6580 77.0080,Mettupalayam 11.2990 76.9350,Perundurai 11.2760 77.5830,Anthiyur 11.5760 77.5900,Tirunelveli 8.7139 77.7567,Vellore 12.9165 79.1325,Thanjavur 10.7870 79.1378,Kanyakumari 8.0883 77.5385,Nagercoil 8.1833 77.4119,Thoothukudi 8.7642 78.1348,Dindigul 10.3624 77.9695,Karur 10.9601 78.0766,Namakkal 11.2189 78.1677,Kumbakonam 10.9617 79.3881,Cuddalore 11.7480 79.7714,Kanchipuram 12.8342 79.7036,Hosur 12.7409 77.8253,Ooty 11.4102 76.6950,Tiruvannamalai 12.2253 79.0747,Sivakasi 9.4533 77.8024,Rajapalayam 9.4515 77.5543,Pudukkottai 10.3833 78.8001,Rameswaram 9.2876 79.3129,Virudhunagar 9.5872 77.9514,Theni 10.0104 77.4768,Krishnagiri 12.5186 78.2137,Dharmapuri 12.1211 78.1582,Villupuram 11.9401 79.4861,Chidambaram 11.3992 79.6935,Palani 10.4500 77.5160,Nagapattinam 10.7672 79.8449,Tiruvarur 10.7726 79.6368,Mayiladuthurai 11.1018 79.6526,Karaikudi 10.0735 78.7732,Tenkasi 8.9590 77.3150,Thiruchendur 8.4960 78.1190,Tiruchengode 11.3800 77.8940,Mettur 11.7860 77.8010,Kodaikanal 10.2381 77.4892,Coonoor 11.3530 76.7959,Srirangam 10.8625 78.6932,Ambur 12.7900 78.7160,Arakkonam 13.0840 79.6710,Arani 12.6690 79.2850,Attur 11.5960 78.6000,Chengalpattu 12.6920 79.9760,Gudiyatham 12.9460 78.8730,Kallakurichi 11.7380 78.9630,Kovilpatti 9.1710 77.8690,Mannargudi 10.6660 79.4510,Neyveli 11.5390 79.4810,Paramakudi 9.5450 78.5900,Pattukkottai 10.4270 79.3190,Perambalur 11.2340 78.8810,Ramanathapuram 9.3639 78.8395,Ranipet 12.9270 79.3330,Rasipuram 11.4600 78.1770,Sankarankovil 9.1720 77.5470,Sivaganga 9.8470 78.4830,Srivilliputhur 9.5120 77.6340,Tambaram 12.9249 80.1000,Tindivanam 12.2320 79.6500,Tirupattur 12.4960 78.5730,Tiruttani 13.1760 79.6120,Tiruvallur 13.1430 79.9080,Vaniyambadi 12.6820 78.6200,Vedaranyam 10.3730 79.8500,Virudhachalam 11.5170 79.3250,Kumbakonam Swamimalai 10.9570 79.3260,Alangudi 10.8190 79.4120,Thirunallar 10.9250 79.7930',
+    'Puducherry': 'Puducherry 11.9416 79.8083,Karaikal 10.9254 79.8380,Mahe 11.7010 75.5350,Yanam 16.7330 82.2170',
+    'Kerala': 'Kochi 9.9312 76.2673,Thiruvananthapuram 8.5241 76.9366,Kozhikode 11.2588 75.7804,Thrissur 10.5276 76.2144,Kollam 8.8932 76.6141,Kannur 11.8745 75.3704,Palakkad 10.7867 76.6548,Alappuzha 9.4981 76.3388,Kottayam 9.5916 76.5222,Guruvayur 10.5940 76.0410,Munnar 10.0889 77.0595,Malappuram 11.0510 76.0711,Kasaragod 12.4996 74.9869,Pathanamthitta 9.2648 76.7870,Tiruvalla 9.3853 76.5750,Changanassery 9.4420 76.5370,Aluva 10.1004 76.3570,Thalassery 11.7491 75.4890',
+    'Karnataka': 'Bengaluru 12.9716 77.5946,Mysuru 12.2958 76.6394,Mangaluru 12.9141 74.8560,Hubballi 15.3647 75.1240,Belagavi 15.8497 74.4977,Kalaburagi 17.3297 76.8343,Ballari 15.1394 76.9214,Shivamogga 13.9299 75.5681,Davanagere 14.4644 75.9218,Tumakuru 13.3379 77.1173,Udupi 13.3409 74.7421,Hassan 13.0072 76.0962,Chamarajanagar 11.9261 76.9437,Kollegal 12.1540 77.1080,Madikeri 12.4244 75.7382,Mandya 12.5218 76.8951,Chitradurga 14.2251 76.3980,Kolar 13.1362 78.1291,Hosur 16.7700 77.1370',
+    'Andhra Pradesh': 'Visakhapatnam 17.6868 83.2185,Vijayawada 16.5062 80.6480,Guntur 16.3067 80.4365,Tirupati 13.6288 79.4192,Nellore 14.4426 79.9865,Kurnool 15.8281 78.0373,Chittoor 13.2172 79.1003,Kakinada 16.9891 82.2475,Rajahmundry 17.0005 81.8040,Anantapur 14.6819 77.6006,Kadapa 14.4673 78.8242,Eluru 16.7107 81.0952,Ongole 15.5057 80.0499,Srikakulam 18.2949 83.8938',
+    'Telangana': 'Hyderabad 17.3850 78.4867,Warangal 17.9689 79.5941,Nizamabad 18.6725 78.0941,Karimnagar 18.4386 79.1288,Khammam 17.2473 80.1514,Secunderabad 17.4399 78.4983,Nalgonda 17.0575 79.2684',
+    'Maharashtra': 'Mumbai 19.0760 72.8777,Pune 18.5204 73.8567,Nagpur 21.1458 79.0882,Nashik 19.9975 73.7898,Aurangabad 19.8762 75.3433,Thane 19.2183 72.9781,Kolhapur 16.7050 74.2433,Solapur 17.6599 75.9064',
+    'Other Indian States': 'Delhi 28.6139 77.2090,Noida 28.5355 77.3910,Gurugram 28.4595 77.0266,Ahmedabad 23.0225 72.5714,Surat 21.1702 72.8311,Vadodara 22.3072 73.1812,Jaipur 26.9124 75.7873,Lucknow 26.8467 80.9462,Varanasi 25.3176 82.9739,Prayagraj 25.4358 81.8463,Patna 25.5941 85.1376,Aurangabad 24.7520 84.3742,Chandigarh 30.7333 76.7794,Amritsar 31.6340 74.8723,Ujjain 23.1765 75.7885,Indore 22.7196 75.8577,Bhopal 23.2599 77.4126,Kolkata 22.5726 88.3639,Bhubaneswar 20.2961 85.8245,Guwahati 26.1445 91.7362,Panaji 15.4909 73.8278,Bilaspur 22.0797 82.1409,Bilaspur HP 31.3300 76.7600,Hamirpur UP 25.9550 80.1500,Hamirpur HP 31.6862 76.5213',
+    'Abroad': 'Colombo 6.9271 79.8612 5.5 Asia/Colombo,Jaffna 9.6615 80.0255 5.5 Asia/Colombo,Singapore 1.3521 103.8198 8 Asia/Singapore,Kuala Lumpur 3.1390 101.6869 8 Asia/Kuala_Lumpur,Penang 5.4141 100.3288 8 Asia/Kuala_Lumpur,Dubai 25.2048 55.2708 4 Asia/Dubai,Abu Dhabi 24.4539 54.3773 4 Asia/Dubai,Doha 25.2854 51.5310 3 Asia/Qatar,Muscat 23.5880 58.3829 4 Asia/Muscat,Riyadh 24.7136 46.6753 3 Asia/Riyadh,London 51.5074 -0.1278 0 Europe/London,Paris 48.8566 2.3522 1 Europe/Paris,Berlin 52.5200 13.4050 1 Europe/Berlin,New York 40.7128 -74.0060 -5 America/New_York,Salem OR 44.9429 -123.0351 -8 America/Los_Angeles,Clemson 34.6834 -82.8374 -5 America/New_York,Atlanta 33.7490 -84.3880 -5 America/New_York,Chicago 41.8781 -87.6298 -6 America/Chicago,Dallas 32.7767 -96.7970 -6 America/Chicago,San Francisco 37.7749 -122.4194 -8 America/Los_Angeles,Los Angeles 34.0522 -118.2437 -8 America/Los_Angeles,Seattle 47.6062 -122.3321 -8 America/Los_Angeles,Toronto 43.6532 -79.3832 -5 America/Toronto,Sydney -33.8688 151.2093 10 Australia/Sydney,Melbourne -37.8136 144.9631 10 Australia/Melbourne,Auckland -36.8485 174.7633 12 Pacific/Auckland,Tokyo 35.6762 139.6503 9 Asia/Tokyo'
   };
+  const STATE_PRIORITY = { 'Tamil Nadu': 0, 'Puducherry': 1, 'Kerala': 2, 'Karnataka': 3, 'Andhra Pradesh': 4, 'Telangana': 5, 'Maharashtra': 6, 'Other Indian States': 7, 'Abroad': 8 };
   const PL = [];
   for (const g in GZ) {
     GZ[g].split(',').forEach((x) => {
       const t = x.trim().split(' ');
       const ab = g === 'Abroad';
+      const tzName = ab ? t.pop() : 'Asia/Kolkata';
       const tz = ab ? +t.pop() : 5.5;
       const lo = +t.pop(), la = +t.pop();
-      PL.push({ n: t.join(' '), g: ab ? '' : g, la, lo, tz, ab });
+      const rawName = t.join(' ');
+      let stateLabel = ab ? tzName.split('/')[0] : g;
+      let cleanName = rawName;
+      if (g === 'Other Indian States' && rawName === 'Aurangabad') stateLabel = 'Bihar';
+      if (g === 'Other Indian States' && rawName === 'Bilaspur') stateLabel = 'Chhattisgarh';
+      if (rawName === 'Bilaspur HP') { cleanName = 'Bilaspur'; stateLabel = 'Himachal Pradesh'; }
+      if (rawName === 'Hamirpur UP') { cleanName = 'Hamirpur'; stateLabel = 'Uttar Pradesh'; }
+      if (rawName === 'Hamirpur HP') { cleanName = 'Hamirpur'; stateLabel = 'Himachal Pradesh'; }
+      if (rawName === 'Salem OR') { cleanName = 'Salem'; stateLabel = 'Oregon'; }
+      if (g === 'Other Indian States' && stateLabel === 'Other Indian States') stateLabel = 'India';
+      PL.push({
+        n: cleanName,
+        g: stateLabel,
+        country: ab ? (rawName === 'Salem OR' || tzName.startsWith('America/') ? 'USA' : 'International') : 'India',
+        la, lo, tz, tzName, ab,
+        prio: STATE_PRIORITY[g] ?? 9
+      });
     });
   }
-  const lab = (p) => p.n + (p.g ? ', ' + p.g : '');
-  const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9, ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const lab = (p) => p.n + (p.g ? ', ' + p.g : '') + (!p.ab && p.g !== 'India' ? ', India' : '');
+  const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[^a-z0-9, \u0B80-\u0BFF]/g, ' ').replace(/\s+/g, ' ').trim();
   const AL = {
     tirupur:'tiruppur',thirupur:'tiruppur',bangalore:'bengaluru',bombay:'mumbai',madras:'chennai',
     calcutta:'kolkata',trichy:'tiruchirappalli',tiruchi:'tiruchirappalli',trivandrum:'thiruvananthapuram',
     cochin:'kochi',mysore:'mysuru',pondicherry:'puducherry',pondy:'puducherry',kovai:'coimbatore',
     vizag:'visakhapatnam',tuticorin:'thoothukudi',tanjore:'thanjavur',sathy:'sathyamangalam',
-    gobi:'gobichettipalayam',benares:'varanasi',allahabad:'prayagraj',nyc:'new york',sf:'san francisco',kl:'kuala lumpur'
+    gobi:'gobichettipalayam',benares:'varanasi',allahabad:'prayagraj',nyc:'new york',sf:'san francisco',kl:'kuala lumpur',
+    'சென்னை':'chennai','கோயம்புத்தூர்':'coimbatore','கோவை':'coimbatore','மதுரை':'madurai',
+    'திருப்பூர்':'tiruppur','சேலம்':'salem','திருச்சி':'tiruchirappalli','திருச்சிராப்பள்ளி':'tiruchirappalli',
+    'ஈரோடு':'erode','தஞ்சாவூர்':'thanjavur','வேலூர்':'vellore','திருநெல்வேலி':'tirunelveli',
+    'நாகர்கோவில்':'nagercoil','கும்பகோணம்':'kumbakonam','புதுச்சேரி':'puducherry','காரைக்கால்':'karaikal',
+    'கொச்சி':'kochi','திருவனந்தபுரம்':'thiruvananthapuram','பெங்களூரு':'bengaluru','மைசூரு':'mysuru',
+    'ஹைதராபாத்':'hyderabad','விஜயவாடா':'vijayawada','திருப்பதி':'tirupati','திண்டுக்கல்':'dindigul',
+    'கரூர்':'karur','நாமக்கல்':'namakkal','கடலூர்':'cuddalore','காஞ்சிபுரம்':'kanchipuram',
+    'ஓசூர்':'hosur','திருவண்ணாமலை':'tiruvannamalai','சிவகாசி':'sivakasi','பொள்ளாச்சி':'pollachi'
   };
   const keyOf = (q) => { const b = norm(q).split(',')[0].trim(); return AL[b] || b; };
 
@@ -410,20 +457,115 @@ window.JEngine = (function () {
     return null;
   }
 
-  // Fixed timezone estimator for arbitrary pasted coordinates
+  function estimateTzNameFromCoords(lat, lon) {
+    if (lat > 6 && lat < 37.2 && lon > 68 && lon < 97.5) return 'Asia/Kolkata';
+    if (lat > 5.8 && lat < 9.9 && lon >= 79.5 && lon <= 82) return 'Asia/Colombo';
+    if (lat > 1 && lat < 7.5 && lon > 99.5 && lon < 105) return 'Asia/Singapore';
+    return '';
+  }
+
   function estimateTzFromCoords(lat, lon) {
-    if (lat > 6 && lat < 37 && lon > 68 && lon < 98) return 5.5; // IST
+    if (lat > 6 && lat < 37.2 && lon > 68 && lon < 97.5) return 5.5;
     return Math.round((lon / 15) * 2) / 2;
   }
 
+  // Historical & IANA Civil Timezone Resolver (handles India War Time 1942-45, pre-1906 Madras LMT, & Global DST)
+  function resolveHistoricalTz(tzName, dobStr, tobStr, fallbackOffset = 5.5) {
+    const cleanTz = String(tzName || '').trim();
+    const parts = String(dobStr || '').split('-').map(Number);
+    const tParts = String(tobStr || '12:00').split(':').map(Number);
+    const y = parts[0] || 2000, m = parts[1] || 1, d = parts[2] || 1;
+    const hh = Number.isFinite(tParts[0]) ? tParts[0] : 12;
+    const mm = Number.isFinite(tParts[1]) ? tParts[1] : 0;
+
+    if (cleanTz === 'Asia/Kolkata' || (!cleanTz && Math.abs(Number(fallbackOffset) - 5.5) < 0.01)) {
+      const ymd = y * 10000 + m * 100 + d;
+      if (ymd >= 19420901 && ymd <= 19451014) {
+        return {
+          tzName: 'Asia/Kolkata',
+          offset: 6.5,
+          label: 'UTC+06:30 (Historical British India War Time)',
+          isHistorical: true,
+          note: 'Historical War Time (+06:30) was legally observed across India from 1 Sep 1942 to 14 Oct 1945.'
+        };
+      }
+      if (y < 1906) {
+        return {
+          tzName: 'Asia/Kolkata',
+          offset: 5.3528,
+          label: 'UTC+05:21 (Historical Pre-IST Madras LMT)',
+          isHistorical: true,
+          note: 'Before 1 Jan 1906, Indian civil time followed Madras Local Mean Time (~UTC+05:21:10).'
+        };
+      }
+      return { tzName: 'Asia/Kolkata', offset: 5.5, label: 'Asia/Kolkata · UTC+05:30 (IST)', isHistorical: false, note: '' };
+    }
+
+    if (cleanTz && typeof Intl !== 'undefined' && Intl.DateTimeFormat) {
+      try {
+        const probe = new Date(Date.UTC(y, m - 1, d, hh, mm) - (Number(fallbackOffset) || 0) * 3600000);
+        const fmt = new Intl.DateTimeFormat('en-US', { timeZone: cleanTz, timeZoneName: 'shortOffset' });
+        const part = fmt.formatToParts(probe).find((x) => x.type === 'timeZoneName');
+        if (part && part.value) {
+          const mOff = part.value.match(/GMT([+-])(\d{1,2})(?::?(\d{2}))?/i);
+          if (mOff) {
+            const sign = mOff[1] === '-' ? -1 : 1;
+            const off = sign * (parseInt(mOff[2], 10) + (parseInt(mOff[3] || '0', 10) / 60));
+            const hStr = String(Math.floor(Math.abs(off))).padStart(2, '0');
+            const mStr = String(Math.round((Math.abs(off) % 1) * 60)).padStart(2, '0');
+            const fmtOff = `${off >= 0 ? '+' : '-'}${hStr}:${mStr}`;
+            return { tzName: cleanTz, offset: off, label: `${cleanTz} · UTC${fmtOff}`, isHistorical: off !== fallbackOffset, note: off !== fallbackOffset ? `Date-specific civil offset (${part.value}) resolved via IANA timezone database.` : '' };
+          }
+          if (/GMT|UTC/i.test(part.value)) {
+            return { tzName: cleanTz, offset: 0, label: `${cleanTz} · UTC+00:00`, isHistorical: false, note: '' };
+          }
+        }
+      } catch (_) {}
+    }
+
+    const numOff = Number.isFinite(Number(fallbackOffset)) ? Number(fallbackOffset) : 5.5;
+    const hStr = String(Math.floor(Math.abs(numOff))).padStart(2, '0');
+    const mStr = String(Math.round((Math.abs(numOff) % 1) * 60)).padStart(2, '0');
+    return {
+      tzName: cleanTz || 'Manual Offset',
+      offset: numOff,
+      label: `${cleanTz ? cleanTz + ' · ' : ''}UTC${numOff >= 0 ? '+' : '-'}${hStr}:${mStr}`,
+      isHistorical: false,
+      note: ''
+    };
+  }
+
+  // Multi-candidate South-India-prioritized place search (never silently collapses ambiguous names!)
+  function searchPlaces(q, limit = 10) {
+    const raw = norm(q);
+    if (!raw) return [];
+    const tokens = raw.split(',').map((t) => t.trim()).filter(Boolean);
+    const k = AL[tokens[0]] || tokens[0];
+    const stateFilter = tokens[1] ? (AL[tokens[1]] || tokens[1]) : '';
+
+    const scored = [];
+    for (let i = 0; i < PL.length; i++) {
+      const p = PL[i];
+      const pn = norm(p.n);
+      const pg = norm(p.g + ' ' + p.country);
+      let rank = 99;
+      if (pn === k) rank = 0;
+      else if (pn.startsWith(k)) rank = 1;
+      else if ((pn + ' ' + pg).includes(k)) rank = 2;
+      else continue;
+      if (stateFilter) {
+        if (pg.includes(stateFilter)) rank -= 0.5;
+        else rank += 3;
+      }
+      scored.push({ p, rank, prio: p.prio });
+    }
+    scored.sort((a, b) => a.rank - b.rank || a.prio - b.prio || a.p.n.localeCompare(b.p.n));
+    return scored.slice(0, limit).map((x) => x.p);
+  }
+
   function findPlace(q) {
-    const k = keyOf(q);
-    if (!k) return null;
-    let c = PL.filter((p) => norm(p.n) === k);
-    if (c.length) return c[0];
-    c = PL.filter((p) => norm(p.n).startsWith(k));
-    if (c.length) return c[0];
-    return PL.find((p) => norm(p.n + ' ' + p.g).includes(k)) || null;
+    const hits = searchPlaces(q, 2);
+    return hits.length ? hits[0] : null;
   }
 
   /* ---------- Divisional Charts, Dignity, Houses ---------- */
@@ -449,7 +591,10 @@ window.JEngine = (function () {
   function computeChart(profile) {
     const d = profile.dob.split('-').map(Number);
     const tm = profile.tob.split(':').map(Number);
-    const lat = Number(profile.lat), lon = Number(profile.lon), tz = Number(profile.tz);
+    const lat = Number(profile.lat), lon = Number(profile.lon);
+    const tzName = profile.tzName || estimateTzNameFromCoords(lat, lon);
+    const tzInfo = resolveHistoricalTz(tzName, profile.dob, profile.tob, profile.tz);
+    const tz = profile.tzManual ? Number(profile.tz) : tzInfo.offset;
     const J = jd(d[0], d[1], d[2], tm[0] + tm[1] / 60 - tz);
     const s = sky(J);
     const T = (J - 2451545) / 36525;
@@ -524,7 +669,9 @@ window.JEngine = (function () {
       id: profile.id || ('p_' + Date.now()),
       profile,
       system: s.sys,
+      systemMeta: getSystemMeta(s.sys),
       ayanamsa: s.aya,
+      tzInfo,
       name: profile.name,
       gender: profile.gender || 'unspecified',
       J, tb, lag, LS, MS, L, rt, comb,
@@ -541,6 +688,7 @@ window.JEngine = (function () {
       }
     };
     chart.dashas = getAllMahadashas(chart);
+    chart.yogasDetailed = computeYogasDetailed(chart);
     chart.yogas = computeYogas(chart);
     chart.ashtakavarga = computeAshtakavarga(chart);
     chart.essentials = computePersonalEssentials(chart);
@@ -774,6 +922,207 @@ window.JEngine = (function () {
     return { present: rawPresent && cancellations.length === 0, rawPresent, level, levelTa, fromLag, fromMoon, fromVen, inLag, inMoon, inVen, cancellations };
   }
 
+  // Full structured Yoga & Dosha audit with rules, cancellations & tradition notes
+  function computeYogasDetailed(chart) {
+    const s = (i) => sg(chart.L[i]);
+    const kd = (h) => [1, 4, 7, 10].includes(h);
+    const lo = (h) => RS[(chart.LS + h - 1) % 12];
+    const hm2 = (i) => (s(i) - chart.MS + 12) % 12 + 1;
+    const out = [];
+
+    // 1. Raja Yoga (Kendra + Trikona lord connection)
+    const rajaHits = [], rajaSeen = new Set(), rajaCaveats = [];
+    [1, 4, 7, 10].forEach((a) => [1, 5, 9].forEach((b) => {
+      const p = lo(a), q = lo(b);
+      if (p === q) return;
+      const key = [p, q].sort().join(',');
+      if (rajaSeen.has(key)) return;
+      const sp = s(p), sq = s(q);
+      const conj = sp === sq, opp = (sp - sq + 12) % 12 === 6, exch = RS[sp] === q && RS[sq] === p;
+      if (conj || opp || exch) {
+        rajaSeen.add(key);
+        const rel = conj ? `conjoined in ${S[sp]}` : exch ? 'in Parivartana (sign exchange)' : 'in mutual 7th aspect';
+        rajaHits.push(`${NM[p]} (${ord(a)} lord) & ${NM[q]} (${ord(b)} lord) ${rel}`);
+        if (chart.comb[p] || chart.comb[q]) rajaCaveats.push('One participating lord is combust, which can moderate expression.');
+        if (dignityOf(p, chart.L[p])[2] === 'de' || dignityOf(q, chart.L[q])[2] === 'de') rajaCaveats.push('Debilitation of a participating lord modifies strength unless Neecha Bhanga applies.');
+      }
+    }));
+    out.push({
+      key: 'raja', category: 'yoga', nameEn: 'Raja Yoga', nameTa: 'ராஜ யோகம்',
+      present: rajaHits.length > 0, cancelled: false,
+      rule: rajaHits.length ? rajaHits.join('; ') : 'No direct conjunction, mutual 7th aspect, or sign exchange between distinct Kendra (1/4/7/10) and Trikona (1/5/9) lords.',
+      explanationEn: 'Traditional indication of leadership, status growth, and productive achievements during the linked lords’ Dasha periods.',
+      explanationTa: 'கேந்திர மற்றும் திரிகோண அதிபதிகளின் தொடர்பால் தசா காலங்களில் அந்தஸ்து மற்றும் முன்னேற்றம் தரும் அமைப்பு.',
+      cancellations: rajaCaveats,
+      traditionNote: 'Classical BPHS rule: Kendra + Trikona Sambandha (conjunction, mutual aspect, or exchange).'
+    });
+
+    // 2. Dhana Yoga (2nd, 11th, 5th, 9th wealth links)
+    const l2 = lo(2), l11 = lo(11), l5 = lo(5), l9 = lo(9);
+    const dhanaHits = [];
+    if (l2 !== l11 && (s(l2) === s(l11) || (chart.hs(l2) === 11 && chart.hs(l11) === 2))) {
+      dhanaHits.push(`${NM[l2]} (2nd lord) & ${NM[l11]} (11th lord) connected`);
+    }
+    [[l2, 2, l5, 5], [l2, 2, l9, 9], [l11, 11, l5, 5], [l11, 11, l9, 9]].forEach(([p, hp, q, hq]) => {
+      if (p !== q && s(p) === s(q)) dhanaHits.push(`${NM[p]} (${ord(hp)} lord) & ${NM[q]} (${ord(hq)} lord) conjoined in ${S[s(p)]}`);
+    });
+    out.push({
+      key: 'dhana', category: 'yoga', nameEn: 'Dhana Yoga', nameTa: 'தன யோகம்',
+      present: dhanaHits.length > 0, cancelled: false,
+      rule: dhanaHits.length ? [...new Set(dhanaHits)].join('; ') : 'No direct conjunction or exchange between 2nd/11th wealth lords and 5th/9th fortune lords.',
+      explanationEn: 'Traditional indicator of steady resource building, savings capacity, and financial opportunity when activated by Dasha.',
+      explanationTa: 'தன (2, 11) மற்றும் பூர்வபுண்ணிய/பாக்கிய (5, 9) அதிபதிகள் இணைவதால் செல்வ வளர்ச்சிக்கு உதவும் அமைப்பு.',
+      cancellations: [],
+      traditionNote: 'Evaluated via 2nd/11th/5th/9th lord conjunctions and 2–11 exchange.'
+    });
+
+    // 3. Gajakesari Yoga
+    const jFromM = hm2(4);
+    const gajaOk = kd(jFromM);
+    const gajaCav = [];
+    if (gajaOk && dignityOf(4, chart.L[4])[2] === 'de') gajaCav.push('Jupiter is debilitated in Makara (expression is tempered unless cancelled).');
+    if (gajaOk && chart.comb[4]) gajaCav.push('Jupiter is combust with the Sun (traditional moderation).');
+    out.push({
+      key: 'gaja', category: 'yoga', nameEn: 'Gajakesari Yoga', nameTa: 'கஜகேசரி யோகம்',
+      present: gajaOk, cancelled: false,
+      rule: gajaOk ? `Jupiter (${S[s(4)]}) is in the ${ord(jFromM)} house (Kendra) from Moon (${S[chart.MS]}).` : `Jupiter is ${ord(jFromM)} from Moon (not in 1st, 4th, 7th, or 10th Kendra).`,
+      explanationEn: 'Traditional indication of balanced judgment, learning, respect, and resilience.',
+      explanationTa: 'சந்திரனுக்கு கேந்திரத்தில் குரு இருப்பதால் நல்ல தீர்மானம், கல்வி மற்றும் மதிப்பு தரும் அமைப்பு.',
+      cancellations: gajaCav,
+      traditionNote: 'Checked from Moon sign (Chandra Kendra: 1, 4, 7, 10).'
+    });
+
+    // 4. Budha-Aditya Yoga
+    const budOk = s(0) === s(3);
+    const budCav = [];
+    if (budOk && chart.comb[3]) budCav.push(`Mercury is combust (${adiff(chart.L[0], chart.L[3]).toFixed(1)}° from Sun) — traditional texts note closer combustion moderates independent Mercury results.`);
+    out.push({
+      key: 'bud', category: 'yoga', nameEn: 'Budha-Aditya Yoga', nameTa: 'புதாதித்ய யோகம்',
+      present: budOk, cancelled: false,
+      rule: budOk ? `Sun (${fmtDeg(chart.L[0])}) and Mercury (${fmtDeg(chart.L[3])}) share ${S[s(0)]} (House ${chart.hs(0)}).` : `Sun is in ${S[s(0)]} while Mercury is in ${S[s(3)]}.`,
+      explanationEn: 'Commonly found combination associated with analytical clarity, communication, and study.',
+      explanationTa: 'சூரியனும் புதனும் ஒரே ராசியில் இணைவதால் அறிவுக்கூர்மை மற்றும் பேச்சுத்திறன் தரும் அமைப்பு.',
+      cancellations: budCav,
+      traditionNote: 'Because Mercury stays within 28° of Sun, this yoga is common; house strength and non-combustion decide intensity.'
+    });
+
+    // 5. Chandra-Mangala Yoga
+    const chmOk = s(1) === s(2);
+    out.push({
+      key: 'chm', category: 'yoga', nameEn: 'Chandra-Mangala Yoga', nameTa: 'சந்திர மங்கள யோகம்',
+      present: chmOk, cancelled: false,
+      rule: chmOk ? `Moon and Mars are conjoined in ${S[s(1)]} (House ${chart.hs(1)}).` : `Moon (${S[s(1)]}) and Mars (${S[s(2)]}) are in separate signs.`,
+      explanationEn: 'Traditional indicator of enterprise, financial drive, and decisive emotional energy.',
+      explanationTa: 'சந்திரனும் செவ்வாயும் இணைவதால் செயல் வேகம் மற்றும் பொருளாதார முயற்சி அதிகரிக்கும்.',
+      cancellations: [],
+      traditionNote: 'Conjunction rule checked; some traditions also count mutual 7th aspect.'
+    });
+
+    // 6. Guru-Chandala Yoga
+    const gchOk = s(4) === s(7);
+    out.push({
+      key: 'gch', category: 'yoga', nameEn: 'Guru-Chandala Yoga', nameTa: 'குரு சண்டாள யோகம்',
+      present: gchOk, cancelled: false,
+      rule: gchOk ? `Jupiter and Rahu share ${S[s(4)]} (House ${chart.hs(4)}, orb ${adiff(chart.L[4], chart.L[7]).toFixed(1)}°).` : `Jupiter (${S[s(4)]}) and Rahu (${S[s(7)]}) are not conjoined.`,
+      explanationEn: 'Unconventional, independent thinking; traditionally advised to pair ambition with ethical mentors.',
+      explanationTa: 'குருவும் ராகுவும் இணைவதால் தனித்துவமான சிந்தனை உருவாகும்; நேர்மை மற்றும் நல்ல வழிகாட்டுதல் சிறப்பு தரும்.',
+      cancellations: gchOk && adiff(chart.L[4], chart.L[7]) > 12 ? ['Wide angular separation (>12°) softens intensity considerably.'] : [],
+      traditionNote: 'Degree proximity and Jupiter’s sign dignity greatly influence how this manifests.'
+    });
+
+    // 7. Pancha Mahapurusha Yogas
+    const mahaHits = [];
+    [[2,[0,7,9],'Ruchaka (Mars)'],[3,[2,5],'Bhadra (Mercury)'],[4,[8,11,3],'Hamsa (Jupiter)'],[5,[1,6,11],'Malavya (Venus)'],[6,[9,10,6],'Sasa (Saturn)']].forEach(([p, sn2, lbl]) => {
+      if (sn2.includes(s(p)) && kd(chart.hs(p))) mahaHits.push(`${lbl} in ${S[s(p)]} (House ${chart.hs(p)})`);
+    });
+    out.push({
+      key: 'maha', category: 'yoga', nameEn: 'Pancha Mahapurusha Yoga', nameTa: 'பஞ்ச மகாபுருஷ யோகம்',
+      present: mahaHits.length > 0, cancelled: false,
+      rule: mahaHits.length ? mahaHits.join('; ') : 'None of Mars, Mercury, Jupiter, Venus, or Saturn occupy own/exalted sign in a Lagna Kendra (1/4/7/10).',
+      explanationEn: 'Classical yoga denoting standout personal capability in the planet’s domain (leadership, intellect, wisdom, art, or discipline).',
+      explanationTa: 'கிரகம் ஆட்சி அல்லது உச்சம் பெற்று கேந்திரத்தில் இருப்பதால் தனித்திறமையும் புகழும் தரும் யோகம்.',
+      cancellations: [],
+      traditionNote: 'Checked strictly from Lagna Kendras (1, 4, 7, 10).'
+    });
+
+    // 8. Vipareeta Raja Yoga
+    const vipHits = [];
+    [6, 8, 12].forEach((h) => {
+      const p = lo(h);
+      if ([6, 8, 12].includes(chart.hs(p)) && p !== lo(1)) {
+        vipHits.push(`${NM[p]} (${ord(h)} lord) in ${ord(chart.hs(p))} house`);
+      }
+    });
+    out.push({
+      key: 'vip', category: 'yoga', nameEn: 'Vipareeta Raja Yoga', nameTa: 'விபரீத ராஜ யோகம்',
+      present: vipHits.length > 0, cancelled: false,
+      rule: vipHits.length ? vipHits.join('; ') : 'No 6th, 8th, or 12th lord placed in another dusthana house (excluding Lagna lord).',
+      explanationEn: 'Traditional indication of turning setbacks or competitive pressure into unexpected recovery and gains.',
+      explanationTa: '6, 8, 12ஆம் அதிபதிகள் மறைவு வீடுகளில் இருப்பதால் சவால்களுக்குப் பின் எதிர்பாராத முன்னேற்றம் தரும் அமைப்பு.',
+      cancellations: [],
+      traditionNote: 'Classical Harsha / Sarala / Vimala pattern (strongest when Lagna lord is well-placed).'
+    });
+
+    // 9. Kemadruma Yoga WITH Kemadruma Bhanga (Cancellation)
+    const hasFlank = [2, 3, 4, 5, 6].some((p) => { const d = (s(p) - chart.MS + 12) % 12; return d === 0 || d === 1 || d === 11; });
+    const kemRaw = !hasFlank;
+    const kemCancels = [];
+    if (kemRaw) {
+      if ([0, 2, 3, 4, 5, 6].some((p) => kd(chart.hs(p)))) kemCancels.push('Kemadruma Bhanga: Planet occupies a Kendra (1/4/7/10) from Lagna.');
+      if ([0, 2, 3, 4, 5, 6].some((p) => kd(hm2(p)))) kemCancels.push('Kemadruma Bhanga: Planet occupies a Kendra from Moon.');
+      if ([5, 7, 9].includes(hm2(4)) || s(4) === chart.MS) kemCancels.push('Kemadruma Bhanga: Jupiter aspects or conjoins the Moon.');
+    }
+    out.push({
+      key: 'kem', category: 'dosha', nameEn: 'Kemadruma Yoga', nameTa: 'கேமத்ரும யோகம்',
+      present: kemRaw && kemCancels.length === 0, cancelled: kemRaw && kemCancels.length > 0,
+      rule: kemRaw ? `No planets among Mars–Saturn occupy the 12th, 1st, or 2nd sign from Moon (${S[chart.MS]}).` : `Moon (${S[chart.MS]}) is supported by adjacent/conjoined planets.`,
+      explanationEn: kemRaw && kemCancels.length ? 'Raw pattern detected, but classically cancelled (Kemadruma Bhanga) — indicates self-reliance rather than hardship.' : 'Traditional indication of periodic emotional solitude or self-made effort; rarely operates uncancelled.',
+      explanationTa: kemRaw && kemCancels.length ? 'அமைப்பு இருந்தாலும் கேமத்ரும பங்கம் (நிவர்த்தி) உள்ளதால் சுயமுயற்சியில் வெற்றி கிடைக்கும்.' : 'சந்திரனுக்கு இருபுறமும் கிரகங்கள் இல்லாத அமைப்பு; பெரும்பாலும் கேந்திர கிரகங்களால் நிவர்த்தியாகும்.',
+      cancellations: kemCancels,
+      traditionNote: 'Classical texts emphasise Kemadruma Bhanga whenever Kendra planets or Jupiter’s aspect support the Moon.'
+    });
+
+    // 10. Kala Sarpa Pattern (Strict degree check + Tradition transparency)
+    const relRahu = [0, 1, 2, 3, 4, 5, 6].map((p) => mod(chart.L[p] - chart.L[7]));
+    const allOneSide = relRahu.every((x) => x > 0.5 && x < 179.5) || relRahu.every((x) => x > 180.5 && x < 359.5);
+    const partialSide = !allOneSide && (relRahu.every((x) => x < 180) || relRahu.every((x) => x > 180));
+    out.push({
+      key: 'kala', category: 'dosha', nameEn: 'Kala Sarpa Pattern', nameTa: 'காலசர்ப்ப அமைப்பு',
+      present: allOneSide, cancelled: false,
+      rule: allOneSide
+        ? `All 7 planets (Sun–Saturn) lie strictly on one side of the Rahu (${S[s(7)]} ${fmtDeg(chart.L[7])}) – Ketu (${S[s(8)]} ${fmtDeg(chart.L[8])}) axis.`
+        : partialSide
+        ? 'Borderline: a planet sits very close (<0.5°) to the Rahu–Ketu degree axis.'
+        : 'Planets are distributed across both sides of the Rahu–Ketu axis (not present).',
+      explanationEn: 'Modern traditional interpretation links this pattern with intense focus, unusual life turns, and late-blooming clarity — NOT an automatic negative omen.',
+      explanationTa: 'ஏழு கிரகங்களும் ராகு–கேது அச்சின் ஒரு பக்கத்தில் அமையும் அமைப்பு; தீவிர முயற்சி மற்றும் அனுபவ முதிர்ச்சியைக் குறிக்கும்.',
+      cancellations: [],
+      traditionNote: 'Note: Kala Sarpa is a later/modern astrological convention not listed in Brihat Parashara Hora Shastra (BPHS).'
+    });
+
+    // 11. Sevvai / Mangal Dosham (South Indian Lagna/Moon/Venus + Cancellations)
+    const sev = checkSevvaiDosham(chart);
+    out.push({
+      key: 'mang', category: 'dosha', nameEn: 'Sevvai / Mangal Dosham', nameTa: 'செவ்வாய் தோஷம்',
+      present: sev.present, cancelled: sev.rawPresent && !sev.present,
+      rule: `Mars in ${S[s(2)]} (${fmtDeg(chart.L[2])}): ${ord(sev.fromLag)} from Lagna, ${ord(sev.fromMoon)} from Moon, ${ord(sev.fromVen)} from Venus — Status: ${sev.level}.`,
+      explanationEn: sev.present
+        ? 'Traditional marriage-matching check indicating strong Mars drive; evaluated symmetrically against a prospective partner’s chart.'
+        : sev.rawPresent
+        ? 'Mars occupies a listed house, but classical cancellation/exception conditions soften or neutralise it.'
+        : 'Mars is outside the traditional Sevvai Dosham houses (2, 4, 7, 8, 12).',
+      explanationTa: sev.present
+        ? 'திருமணப் பொருத்தத்தில் இருவரின் செவ்வாய் பலத்தையும் ஒப்பிட்டுப் பார்க்கப்படும் பாரம்பரிய அமைப்பு.'
+        : sev.rawPresent
+        ? 'செவ்வாய் தோஷ நிலை இருந்தாலும் பாரம்பரிய விதிவிலக்குகளால் நிவர்த்தி (மிதம்) ஆகிறது.'
+        : 'செவ்வாய் தோஷ வீடுகளில் (2, 4, 7, 8, 12) செவ்வாய் இல்லை.',
+      cancellations: sev.cancellations,
+      traditionNote: 'South Indian convention checks houses 2, 4, 7, 8, 12 from Lagna, Moon & Venus (some North Indian schools also include the 1st house).'
+    });
+
+    return out;
+  }
+
   function computeYogas(chart) {
     const f = [];
     const s = (i) => sg(chart.L[i]);
@@ -790,49 +1139,26 @@ window.JEngine = (function () {
       if (sn2.includes(s(p)) && kd(chart.hs(p))) f.push([k, `${NM[p]} in ${S[s(p)]}, house ${chart.hs(p)}`]);
     });
 
-    if (![2, 3, 4, 5, 6].some((p) => { const d = (s(p) - chart.MS + 12) % 12; return d === 0 || d === 1 || d === 11; })) {
-      f.push(['kem', 'No planets in 12th, 1st or 2nd from Moon']);
-    }
+    const det = chart.yogasDetailed || computeYogasDetailed(chart);
+    const kemD = det.find((x) => x.key === 'kem');
+    if (kemD && kemD.present) f.push(['kem', kemD.rule]);
 
-    // Enhanced Raja Yoga: Conjunction, Mutual 7th Aspect, or Parivartana (Sign Exchange)
-    const seen = new Set();
-    [1, 4, 7, 10].forEach((a) => [1, 5, 9].forEach((b) => {
-      const p = lo(a), q = lo(b);
-      if (p === q) return;
-      const key = [p, q].sort().join(',');
-      if (seen.has(key)) return;
-      const sp = s(p), sq = s(q);
-      const conj = sp === sq;
-      const opp = (sp - sq + 12) % 12 === 6;
-      const exch = RS[sp] === q && RS[sq] === p;
-      if (conj || opp || exch) {
-        seen.add(key);
-        const rel = conj ? `conjoined in ${S[sp]}` : exch ? `in sign exchange (Parivartana)` : `in mutual 7th aspect`;
-        f.push(['raja', `${NM[p]} (${ord(a)} lord) & ${NM[q]} (${ord(b)} lord) ${rel}`]);
-      }
-    }));
+    const rajaD = det.find((x) => x.key === 'raja');
+    if (rajaD && rajaD.present) f.push(['raja', rajaD.rule]);
 
-    const l2 = lo(2), l11 = lo(11);
-    if (l2 !== l11 && (s(l2) === s(l11) || (chart.hs(l2) === 11 && chart.hs(l11) === 2))) {
-      f.push(['dhana', `${NM[l2]} (2nd lord) & ${NM[l11]} (11th lord)`]);
-    }
+    const dhanaD = det.find((x) => x.key === 'dhana');
+    if (dhanaD && dhanaD.present) f.push(['dhana', dhanaD.rule]);
 
-    [6, 8, 12].forEach((h) => {
-      const p = lo(h);
-      if ([6, 8, 12].includes(chart.hs(p)) && p !== lo(1)) {
-        f.push(['vip', `${NM[p]} (${ord(h)} lord) in ${ord(chart.hs(p))} house`]);
-      }
-    });
+    const vipD = det.find((x) => x.key === 'vip');
+    if (vipD && vipD.present) f.push(['vip', vipD.rule]);
 
     const sev = checkSevvaiDosham(chart);
     if (sev.rawPresent) {
       f.push(['mang', `Mars in ${ord(sev.fromLag)} from Lagna, ${ord(sev.fromMoon)} from Moon, ${ord(sev.fromVen)} from Venus — ${sev.level}${sev.cancellations.length ? ' (' + sev.cancellations[0] + ')' : ''}`]);
     }
 
-    const sd = [0, 1, 2, 3, 4, 5, 6].map((p) => mod(chart.L[p] - chart.L[7]) < 180);
-    if (sd.every(Boolean) || sd.every((x) => !x)) {
-      f.push(['kala', 'All 7 planets lie on one side of Rahu–Ketu axis']);
-    }
+    const kalaD = det.find((x) => x.key === 'kala');
+    if (kalaD && kalaD.present) f.push(['kala', kalaD.rule]);
 
     return f;
   }
@@ -877,17 +1203,17 @@ window.JEngine = (function () {
 
   return {
     R, rv, mod, sg, adiff, fmtDeg, ord, ordT, jd, jdToYear, yearToJd, sky, posAtYear,
-    setSystem, getSystem,
+    setSystem, getSystem, getSystemMeta, SYSTEM_META,
     findSignTransits, sunTimes, fmtTimeMin, endOfElement,
     S, ST, LOC, DAT, ZG, NK, NKT, NM, NMT, AB, ABT, PICO, GC, MALEF,
     OR, YS, RS, EXA, FRN, ENM, DV, ASPN,
     MO, MOT, WD3, WDN, WDT, VR, TN, TNT, YN, KR,
     TH, THT, PKA, PKP, PKT, HEX, PX, DISC, MT, MTT, KEY, AIC,
     TARAE, TARAT, TARAM, RK, YG, GK, HO, HST, GOODH, HGO, YT,
-    PL, lab, findPlace, parseCoord, estimateTzFromCoords,
+    PL, lab, searchPlaces, findPlace, parseCoord, estimateTzFromCoords, estimateTzNameFromCoords, resolveHistoricalTz,
     vsig, dignityOf, computeChart, computeAshtakavarga, lagnaRole, computePersonalEssentials, PLANET_META,
     pi, getDashaAt, getAllMahadashas,
-    checkSevvaiDosham, computeYogas, metersFor, dayScoresFor,
+    checkSevvaiDosham, computeYogas, computeYogasDetailed, metersFor, dayScoresFor,
     nowYear, dtxt, ym
   };
 })();

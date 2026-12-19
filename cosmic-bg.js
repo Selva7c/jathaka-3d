@@ -423,12 +423,20 @@
 
     const clock = new THREE.Clock();
     let lastDraw = 0;
-    function animate(now) {
-      requestAnimationFrame(animate);
-      // Pause background WebGL while hidden, during login gate, or during active fast scroll
-      if (document.hidden || isScrolling) return;
+    let bgRafId = 0;
+
+    function shouldAnimateBg() {
+      if (document.hidden || isScrolling) return false;
       const authOpen = authEl && !authEl.classList.contains('hid');
-      if (authOpen) return;
+      if (authOpen) return false;
+      // Only run ambient 3D background in Dark Cosmic Navy mode (Warm Ivory light mode uses 0% GPU!)
+      return root.getAttribute('data-theme') === 'dark';
+    }
+
+    function animate(now) {
+      bgRafId = 0;
+      if (!shouldAnimateBg()) return;
+      bgRafId = requestAnimationFrame(animate);
       // Smooth 30fps cap for background ambiance = zero thermal/scroll jank
       if (now - lastDraw < 32) return;
       lastDraw = now;
@@ -454,8 +462,27 @@
       renderer.render(scene, camera);
     }
 
+    function syncBgState() {
+      if (shouldAnimateBg()) {
+        if (!bgRafId) bgRafId = requestAnimationFrame(animate);
+      } else if (bgRafId) {
+        cancelAnimationFrame(bgRafId);
+        bgRafId = 0;
+      }
+    }
+
+    document.addEventListener('visibilitychange', syncBgState);
+    new MutationObserver(syncBgState).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    if (authEl) new MutationObserver(syncBgState).observe(authEl, { attributes: true, attributeFilter: ['class'] });
+    window.addEventListener('scroll', () => {
+      isScrolling = true;
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => { isScrolling = false; syncBgState(); }, 120);
+    }, { passive: true });
+    window.JCosmic.syncBgState = syncBgState;
+
     root.classList.add('cosmic-webgl-ready');
-    animate(0);
+    syncBgState();
   } catch (_) {
     enableFallback();
   }

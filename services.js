@@ -999,21 +999,76 @@ Return ONLY valid JSON with these exact keys:
   }
 
   /* ========================================================================
-     12. EXECUTIVE COMPLETE SUMMARY PAGE (LUXURY VISUAL DASHBOARD WITH L/M ICONS)
+     12. FLAGSHIP 11-SECTION SUMMARY PAGE (INDIA-FIRST COMMERCIAL REPORT)
      ======================================================================== */
+  function fmtYearRem(remYears) {
+    if (!Number.isFinite(remYears) || remYears <= 0) return { en: '< 1 month', ta: '< 1 மாதம்' };
+    const yrs = Math.floor(remYears);
+    const mos = Math.max(0, Math.round((remYears - yrs) * 12));
+    const adjY = mos === 12 ? yrs + 1 : yrs;
+    const adjM = mos === 12 ? 0 : mos;
+    const en = (adjY ? `${adjY} yr${adjY > 1 ? 's' : ''} ` : '') + (adjM ? `${adjM} mo${adjM > 1 ? 's' : ''}` : (!adjY ? '< 1 mo' : ''));
+    const ta = (adjY ? `${adjY} ஆண்டு ` : '') + (adjM ? `${adjM} மாதம்` : (!adjY ? '< 1 மாதம்' : ''));
+    return { en: en.trim(), ta: ta.trim() };
+  }
+
+  function fmt12h(tob) {
+    const parts = String(tob || '12:00').split(':').map(Number);
+    const h = parts[0] || 0, m = parts[1] || 0;
+    const ap = h >= 12 ? 'PM' : 'AM';
+    const h12 = h % 12 || 12;
+    return `${h12}:${String(m).padStart(2, '0')} ${ap}`;
+  }
+
+  function explainDrawer(titleEn, titleTa, bodyHtml) {
+    return `<details class="explain-drawer">
+      <summary>
+        <svg class="ico ico-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span class="lE">Why am I seeing this result? — ${titleEn}</span>
+        <span class="lT">இந்த பலன் எவ்வாறு கணிக்கப்பட்டது? — ${titleTa}</span>
+      </summary>
+      <div class="explain-body">${bodyHtml}</div>
+    </details>`;
+  }
+
   function renderCompleteSummaryPage(chart, py, predMode, selYear, selMonth, selDay, dayLoc, buildChartSvg, chartStyle) {
     const focusT = predMode === 0 ? selYear + 0.5 : predMode === 1 ? selYear + (selMonth + 0.5) / 12 : selYear + (selMonth + (selDay - 0.5) / 31) / 12;
     const focusJ = E.yearToJd(focusT);
     const dd = E.getDashaAt(chart, focusT);
-    const mdIdx = E.pi(dd[0]), adIdx = E.pi(dd[1]), pdIdx = E.pi(dd[2]);
+    const mdIdx = E.pi(dd[0]), adIdx = E.pi(dd[1]);
     const findAt = (arr) => arr.find((x) => focusJ >= x.a && focusJ <= x.b) || arr[arr.length - 1];
     const sT = findAt(py.sani), gT = findAt(py.guru), rkT = findAt(py.rahuKetu);
+    const nextTransit = (arr, cur) => {
+      const idx = arr.indexOf(cur);
+      return idx >= 0 && idx + 1 < arr.length ? arr[idx + 1] : null;
+    };
+    const nextSani = nextTransit(py.sani, sT);
+    const nextGuru = nextTransit(py.guru, gT);
+    const nextRk = nextTransit(py.rahuKetu, rkT);
+
     const es = chart.essentials;
     const num = computeNumerology(chart, selYear);
     const gem = computeGemstoneGuide(chart);
     const deep = computeDeepDives(chart);
     const sev = E.checkSevvaiDosham(chart);
+    const sysMeta = chart.systemMeta || E.getSystemMeta(chart.system);
+    const sunSignIdx = E.sg(chart.L[0]);
 
+    // Active Dasha start, end, remaining period, and upcoming Antardashas
+    const mdStart = dd[5], mdEnd = dd[6], adStart = dd[3], adEnd = dd[4];
+    const mdPct = Math.max(2, Math.min(100, Math.round(((focusT - mdStart) / Math.max(0.01, mdEnd - mdStart)) * 100)));
+    const mdRem = fmtYearRem(mdEnd - focusT);
+    const adRem = fmtYearRem(adEnd - focusT);
+    const upcomingAds = [];
+    chart.dashas.forEach((mObj) => {
+      mObj.ads.forEach((aObj) => {
+        if (aObj.s > focusT && upcomingAds.length < 4) {
+          upcomingAds.push({ md: mObj.m, ad: aObj.a, s: aObj.s, e: aObj.e });
+        }
+      });
+    });
+
+    // Monthly life-pillar scores
     const Mscores = [];
     for (let m = 0; m < 12; m++) {
       const t = selYear + (m + 0.5) / 12;
@@ -1025,258 +1080,432 @@ Return ONLY valid JSON with these exact keys:
     const bestM = srt.slice(0, 3).sort((a, b) => a - b);
     const overallScore = Math.max(1, Math.min(5, Math.round((sT.personal.score + gT.personal.score + rkT.personal.score) / 3)));
     const overallSt = overallScore >= 4 ? 'good' : overallScore <= 2 ? 'care' : 'mixed';
-    const sysEn = chart.system === 'vakkiyam' ? 'Vakkiyam (Traditional Tamil)' : 'Thirukanitha (Lahiri Drik)';
-    const sysTa = chart.system === 'vakkiyam' ? 'வாக்கிய பஞ்சாங்கம்' : 'திருக்கணித பஞ்சாங்கம்';
-    const starRow = (v) => `<span class="stars"><span class="sf">${'★'.repeat(v)}</span><span class="se">${'☆'.repeat(5 - v)}</span></span>`;
+    const starRow = (v) => `<span class="stars" aria-label="${v} out of 5"><span class="sf">${'★'.repeat(v)}</span><span class="se">${'☆'.repeat(5 - v)}</span></span>`;
 
-    // Top priority remedy planet for summary
+    // Planetary Positions Rows (Actual Engine Outputs)
+    const planetRowsHtml = chart.L.map((lon, i) => {
+      const signIdx = E.sg(lon);
+      const nk = Math.floor(lon / (360 / 27));
+      const pd = Math.floor((lon - nk * (360 / 27)) / (360 / 108)) + 1;
+      const dig = E.dignityOf(i, lon);
+      const motionEn = i <= 1 ? 'Direct' : i >= 7 ? 'Mean Retro' : chart.rt[i] ? 'Retrograde (R)' : 'Direct';
+      const motionTa = i <= 1 ? 'நேர்' : i >= 7 ? 'வக்ரம்' : chart.rt[i] ? 'வக்ரம் (R)' : 'நேர்';
+      const combTag = chart.comb[i] ? ' · <span style="color:var(--care);font-weight:700">Combust</span>' : '';
+      return `<tr>
+        <td><strong><span class="lE">${E.NM[i]}</span><span class="lT">${E.NMT[i]}</span></strong></td>
+        <td><span class="lE">${E.S[signIdx]}</span><span class="lT">${E.ST[signIdx]}</span></td>
+        <td>${E.fmtDeg(lon)}</td>
+        <td><span class="lE">${E.NK[nk]} (P${pd})</span><span class="lT">${E.NKT[nk]} (பா${pd})</span></td>
+        <td>${E.ord(chart.hs(i))}</td>
+        <td><span class="lE">${motionEn}</span><span class="lT">${motionTa}</span>${combTag}</td>
+        <td><span class="badge ${dig[2] === 'ex' || dig[2] === 'own' ? 'b-good' : dig[2] === 'de' ? 'b-care' : 'b-info'}"><span class="lE">${dig[0]}</span><span class="lT">${dig[1]}</span></span></td>
+      </tr>`;
+    }).join('');
+
+    // Structured Yogas & Doshas (6.6)
+    const ydList = chart.yogasDetailed || [];
+    const yogaCards = ydList.filter((y) => y.category === 'yoga');
+    const doshaCards = ydList.filter((y) => y.category === 'dosha');
+    const renderYogaCard = (y) => {
+      const cls = y.cancelled ? 'is-cancelled' : y.present ? (y.category === 'dosha' ? 'is-dosha' : 'is-present') : 'is-absent';
+      const badgeCls = y.cancelled ? 'b-mixed' : y.present ? (y.category === 'dosha' ? 'b-care' : 'b-good') : 'b-info';
+      const statusEn = y.cancelled ? 'Present · Cancelled / Moderated' : y.present ? 'Present in Chart' : 'Not Formed';
+      const statusTa = y.cancelled ? 'தோஷ நிவர்த்தி / மிதம்' : y.present ? 'ஜாதகத்தில் உள்ளது' : 'அமையவில்லை';
+      return `<div class="yoga-audit-card ${cls}">
+        <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
+          <strong style="font-size:0.94rem"><span class="lE">${y.nameEn}</span><span class="lT">${y.nameTa}</span></strong>
+          <span class="badge ${badgeCls}"><span class="lE">${statusEn}</span><span class="lT">${statusTa}</span></span>
+        </div>
+        <div class="yoga-rule"><b><span class="lE">Chart Rule:</span><span class="lT">கணிப்பு விதி:</span></b> ${y.rule}</div>
+        <p style="font-size:0.84rem;margin:2px 0"><span class="lE">${y.explanationEn}</span><span class="lT">${y.explanationTa}</span></p>
+        ${y.cancellations && y.cancellations.length ? `<div style="font-size:0.8rem;color:var(--mixed)"><b><span class="lE">Exceptions / Notes:</span><span class="lT">விதிவிலக்குகள்:</span></b> ${y.cancellations.join(' · ')}</div>` : ''}
+        <div class="yoga-trad">${y.traditionNote}</div>
+      </div>`;
+    };
+
+    // Ashtakavarga SAV (337 Bindus) & 7-Planet BAV Matrix (6.9)
+    const av = chart.ashtakavarga;
+    const savTotal = av.sav.reduce((a, b) => a + b, 0);
+    const savBarsHtml = av.sav.map((val, si) => {
+      const cls = val >= 30 ? 'sav-hi' : val < 25 ? 'sav-lo' : '';
+      const pct = Math.min(100, Math.round((val / 44) * 100));
+      return `<div class="sav-row ${cls}">
+        <div class="row" style="justify-content:space-between">
+          <strong><span class="lE">${E.S[si]}</span><span class="lT">${E.ST[si]}</span></strong>
+          <span><b>${val}</b> <small class="mut">(${E.ord(chart.hl(si))})</small></span>
+        </div>
+        <div class="sav-bar-bg"><div class="sav-bar-fill" style="width:${pct}%"></div></div>
+      </div>`;
+    }).join('');
+
+    const bavTableHtml = `<div class="tbl-wrap" style="margin-top:10px"><table class="jt">
+      <thead><tr><th><span class="lE">Planet</span><span class="lT">கிரகம்</span></th>${E.S.map((s, si) => `<th title="${s}">${s.slice(0, 3)}</th>`).join('')}<th>Total</th></tr></thead>
+      <tbody>${av.bav.map((row, pi) => `<tr><td><strong>${E.NM[pi]}</strong></td>${row.map((v) => `<td>${v}</td>`).join('')}<td><b>${row.reduce((a, b) => a + b, 0)}</b></td></tr>`).join('')}
+      <tr><td><strong>SAV</strong></td>${av.sav.map((v) => `<td><b>${v}</b></td>`).join('')}<td><b>${savTotal}</b></td></tr></tbody>
+    </table></div>`;
+
+    // Sade Sati current status (6.8)
+    const inSadeSati = [12, 1, 2].includes(sT.hMoon);
+    const ssPhaseEn = sT.hMoon === 12 ? 'Active — Rising Phase (12th from Moon)' : sT.hMoon === 1 ? 'Active — Peak Phase (Over Natal Moon)' : sT.hMoon === 2 ? 'Active — Setting Phase (2nd from Moon)' : 'Not Currently Active';
+    const ssPhaseTa = sT.hMoon === 12 ? 'ஏழரை சனி — விரய சனி (12ஆம் வீடு)' : sT.hMoon === 1 ? 'ஏழரை சனி — ஜன்ம சனி (1ஆம் வீடு)' : sT.hMoon === 2 ? 'ஏழரை சனி — பாத சனி (2ஆம் வீடு)' : 'தற்போது ஏழரை சனி இல்லை';
+
+    // Top priority traditional guidance planet (6.10)
     const priCandidates = [
-      { pIdx: 6, sc: sT.personal.score, st: sT.personal.st },
-      { pIdx: 4, sc: gT.personal.score, st: gT.personal.st },
-      { pIdx: 7, sc: rkT.personal.score, st: rkT.personal.st },
-      { pIdx: adIdx, sc: E.MALEF[adIdx] ? 2 : 4, st: E.MALEF[adIdx] ? 'care' : 'good' }
+      { pIdx: 6, sc: sT.personal.score },
+      { pIdx: 4, sc: gT.personal.score },
+      { pIdx: 7, sc: rkT.personal.score },
+      { pIdx: adIdx, sc: E.MALEF[adIdx] ? 2 : 4 }
     ].sort((a, b) => a.sc - b.sc);
     const topRemP = priCandidates[0].pIdx;
     const topPx = E.PX[topRemP];
 
-    const yogaBadges = chart.yogas.length
-      ? chart.yogas.slice(0, 6).map(([k]) => `<span class="badge ${k === 'mang' || k === 'kala' ? 'b-care' : 'b-gold'}">✦ <span class="lE">${E.YT[k][0]}</span><span class="lT">${E.YT[k][1]}</span></span>`).join('')
-      : `<span class="badge b-info"><span class="lE">Balanced Natal Chart</span><span class="lT">சமநிலையான பிறப்பு ஜாதகம்</span></span>`;
-
     const pillarIcons = ['briefcase', 'gem', 'lotus', 'home', 'sun', 'temple'];
+    const birthNakFrac = ((chart.L[1] % (360 / 27)) / (360 / 27) * 100).toFixed(1);
 
     return `
       <div class="sum-suite">
-        <!-- 1. Magazine-Grade Celestial Identity Hero Banner -->
-        <section class="hero-banner hero-cosmos sum-hero">
+        <!-- Quick Jump Navigation Strip -->
+        <nav class="sum-toc-strip" aria-label="Summary sections">
+          <a class="sum-toc-pill" href="#sum-identity"><span class="lE">Identity</span><span class="lT">அடையாளம்</span></a>
+          <a class="sum-toc-pill" href="#sum-planets"><span class="lE">Planets</span><span class="lT">கிரகங்கள்</span></a>
+          <a class="sum-toc-pill" href="#sum-dasha"><span class="lE">Dasha &amp; Bhukti</span><span class="lT">தசை &amp; புக்தி</span></a>
+          <a class="sum-toc-pill" href="#sum-charts"><span class="lE">D1 · D9 · D10</span><span class="lT">கட்டங்கள்</span></a>
+          <a class="sum-toc-pill" href="#sum-yogas"><span class="lE">Yogas &amp; Doshas</span><span class="lT">யோகம் &amp; தோஷம்</span></a>
+          <a class="sum-toc-pill" href="#sum-life"><span class="lE">Life Areas</span><span class="lT">வாழ்க்கை துறைகள்</span></a>
+          <a class="sum-toc-pill" href="#sum-transits"><span class="lE">Transits</span><span class="lT">பெயர்ச்சி</span></a>
+          <a class="sum-toc-pill" href="#sum-ashtaka"><span class="lE">Ashtakavarga</span><span class="lT">அஷ்டகவர்க்கம்</span></a>
+          <a class="sum-toc-pill" href="#sum-remedies"><span class="lE">Traditional Guide</span><span class="lT">பாரம்பரிய வழிபாடு</span></a>
+        </nav>
+
+        <!-- 6.1 TOP IDENTITY CARD -->
+        <section class="glass sum-hero" id="sum-identity">
           <div class="sum-hero-grid">
-            <div>
-              <span class="eyebrow"><span class="lE">✦ COMPLETE VEDIC LIFE DOSSIER · ${selYear} ✦</span><span class="lT">✦ முழுமையான வேத ஜாதக சுருக்கம் · ${selYear} ✦</span></span>
+            <div style="flex:1;min-width:240px">
+              <span class="eyebrow"><span class="lE">PERSONALIZED VEDIC HOROSCOPE REPORT · ${selYear}</span><span class="lT">தனிப்பட்ட வேத ஜாதக அறிக்கை · ${selYear}</span></span>
               <h1 class="sum-hero-name">${chart.name}</h1>
-              <p class="mut" style="font-size:0.92rem;margin:4px 0 12px">
-                ${chart.profile.dob} · ${chart.profile.tob} · ${chart.profile.place}
+              <p class="mut" style="font-size:0.9rem;margin:4px 0 10px">
+                ${chart.profile.dob} · ${fmt12h(chart.profile.tob)} (${chart.profile.tob}) · ${chart.profile.place}
+                ${chart.tzInfo ? `<br><small>${chart.tzInfo.label}</small>` : ''}
               </p>
               <div class="sum-id-pills">
-                <span class="badge b-gold">${svgIcon('star', 's')} <span class="lE">Lagna: ${E.S[chart.LS]}</span><span class="lT">லக்னம்: ${E.ST[chart.LS]}</span></span>
-                <span class="badge b-info">${svgIcon('spark', 's')} <span class="lE">Rasi: ${E.S[chart.MS]}</span><span class="lT">ராசி: ${E.ST[chart.MS]}</span></span>
+                <span class="badge b-gold"><span class="lE">Lagna: ${E.S[chart.LS]}</span><span class="lT">லக்னம்: ${E.ST[chart.LS]}</span></span>
+                <span class="badge b-info"><span class="lE">Rasi (Moon): ${E.S[chart.MS]}</span><span class="lT">ராசி: ${E.ST[chart.MS]}</span></span>
                 <span class="badge b-gold"><span class="lE">${E.NK[chart.nakIdx]} · Pada ${chart.pada}</span><span class="lT">${E.NKT[chart.nakIdx]} · பாதம் ${chart.pada}</span></span>
-                <span class="badge b-good"><span class="lE">${sysEn}</span><span class="lT">${sysTa}</span></span>
+                <span class="badge b-good"><span class="lE">Dasha: ${E.OR[dd[0]]}–${E.OR[dd[1]]}</span><span class="lT">தசை: ${E.NMT[mdIdx]}–${E.NMT[adIdx]}</span></span>
+                <span class="badge ${sysMeta.isApproximate ? 'b-mixed' : 'b-info'}"><span class="lE">${sysMeta.en}</span><span class="lT">${sysMeta.ta}</span></span>
               </div>
               <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px">
-                <button type="button" class="pill-btn primary" data-sum-act="share">📤 <span class="lE">Share PDF</span><span class="lT">PDF பகிர்</span></button>
-                <button type="button" class="pill-btn" data-sum-act="print">🖨️ <span class="lE">Print Booklet</span><span class="lT">PDF புத்தகம்</span></button>
-                <button type="button" class="pill-btn" data-sum-act="audio">🔊 <span class="lE">Audio Briefing</span><span class="lT">ஒலி சுருக்கம்</span></button>
+                <button type="button" class="pill-btn primary" data-sum-act="share"><span class="lE">Share PDF</span><span class="lT">PDF பகிர்</span></button>
+                <button type="button" class="pill-btn" data-sum-act="print" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.28)"><span class="lE">Print Booklet</span><span class="lT">PDF புத்தகம்</span></button>
+                <button type="button" class="pill-btn" data-sum-act="audio" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.28)"><span class="lE">Audio Briefing</span><span class="lT">ஒலி சுருக்கம்</span></button>
               </div>
             </div>
             <div class="sum-hero-gauge">
               ${scoreGaugeSvg(overallScore, 5, overallSt)}
               <div style="text-align:center;margin-top:6px">
-                <strong style="color:#ffe09a;font-size:0.86rem"><span class="lE">${selYear} Cosmic Pulse</span><span class="lT">${selYear} ஜாதக பலம்</span></strong>
-                <div style="font-size:0.78rem;color:rgba(246,243,236,0.8)">${starRow(overallScore)}</div>
+                <strong style="color:#f7da92;font-size:0.84rem"><span class="lE">${selYear} Transit Balance</span><span class="lT">${selYear} கோச்சார பலம்</span></strong>
+                <div style="font-size:0.78rem;color:rgba(246,243,236,0.85)">${starRow(overallScore)}</div>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- 2. High-Impact Key Identity Tiles (L/M Icons) -->
+        <!-- 6.2 KEY ASTROLOGICAL IDENTITY (WITH SIDEREAL VS TROPICAL CLARITY) -->
         <section class="glass">
-          <div class="srv-hero">
-            <div class="srv-hero-ico">${svgIcon('star', 'l', 'ico-gold')}</div>
-            <div>
-              <h2 style="margin:0"><span class="lE">Core Birth Blueprint &amp; Jaimini Signature</span><span class="lT">பிறப்பு அடையாளம் &amp; முக்கிய சிறப்புகள்</span></h2>
-              <p class="mut" style="margin:2px 0 0;font-size:0.85rem"><span class="lE">Your permanent birth chart pillars, soul planet, lucky elements &amp; active Yogas.</span><span class="lT">உங்கள் ஜாதக அடிப்படைகள், ஆத்மகாரகர், அதிர்ஷ்ட அம்சங்கள் &amp; யோகங்கள்.</span></p>
-            </div>
-          </div>
+          <h2><span class="lE">Key Astrological Identity</span><span class="lT">முக்கிய ஜாதக அடையாளம்</span></h2>
+          <p class="mut" style="margin:0 0 12px;font-size:0.85rem">
+            <span class="lE">Core sidereal placements computed from your exact birth moment and location.</span>
+            <span class="lT">உங்கள் பிறந்த நேரம் மற்றும் இடத்திலிருந்து கணிக்கப்பட்ட முக்கிய ஜோதிட அடையாளங்கள்.</span>
+          </p>
           <div class="sum-kpi-grid">
             <div class="sum-kpi">
-              <div class="sum-kpi-ico">${svgIcon('sun', 'm', 'ico-gold')}</div>
-              <small class="mut"><span class="lE">Atmakaraka (Soul)</span><span class="lT">ஆத்மகாரகர்</span></small>
+              <small class="mut"><span class="lE">Ascendant (Lagna)</span><span class="lT">லக்னம்</span></small>
+              <strong><span class="lE">${E.S[chart.LS]} (${E.fmtDeg(chart.lag)})</span><span class="lT">${E.ST[chart.LS]} (${E.fmtDeg(chart.lag)})</span></strong>
+            </div>
+            <div class="sum-kpi">
+              <small class="mut"><span class="lE">Moon Sign (Janma Rasi)</span><span class="lT">ஜன்ம ராசி (சந்திரன்)</span></small>
+              <strong><span class="lE">${E.S[chart.MS]} (${E.fmtDeg(chart.L[1])})</span><span class="lT">${E.ST[chart.MS]} (${E.fmtDeg(chart.L[1])})</span></strong>
+            </div>
+            <div class="sum-kpi">
+              <small class="mut"><span class="lE">Vedic Sun Sign (Sidereal)</span><span class="lT">சூரிய ராசி (நிரயன)</span></small>
+              <strong><span class="lE">${E.S[sunSignIdx]} (${E.fmtDeg(chart.L[0])})</span><span class="lT">${E.ST[sunSignIdx]} (${E.fmtDeg(chart.L[0])})</span></strong>
+            </div>
+            <div class="sum-kpi">
+              <small class="mut"><span class="lE">Birth Nakshatra &amp; Pada</span><span class="lT">ஜன்ம நட்சத்திரம் &amp; பாதம்</span></small>
+              <strong><span class="lE">${E.NK[chart.nakIdx]} · Pada ${chart.pada}</span><span class="lT">${E.NKT[chart.nakIdx]} · பாதம் ${chart.pada}</span></strong>
+            </div>
+            <div class="sum-kpi">
+              <small class="mut"><span class="lE">Atmakaraka (Soul Planet)</span><span class="lT">ஆத்மகாரகர்</span></small>
               <strong><span class="lE">${E.NM[es.ak]}</span><span class="lT">${E.NMT[es.ak]}</span></strong>
             </div>
             <div class="sum-kpi">
-              <div class="sum-kpi-ico">${svgIcon('briefcase', 'm', 'ico-acc')}</div>
               <small class="mut"><span class="lE">Amatyakaraka (Career)</span><span class="lT">அமாத்யகாரகர்</span></small>
               <strong><span class="lE">${E.NM[es.amk]}</span><span class="lT">${E.NMT[es.amk]}</span></strong>
             </div>
-            <div class="sum-kpi">
-              <div class="sum-kpi-ico">${svgIcon('cal', 'm', 'ico-good')}</div>
-              <small class="mut"><span class="lE">Active Dasha (${selYear})</span><span class="lT">நடக்கும் தசை (${selYear})</span></small>
-              <strong><span class="lE">${E.OR[dd[0]]}–${E.OR[dd[1]]}</span><span class="lT">${E.NMT[mdIdx]}–${E.NMT[adIdx]}</span></strong>
-            </div>
-            <div class="sum-kpi">
-              <div class="sum-kpi-ico">${svgIcon('gem', 'm', 'ico-gold')}</div>
-              <small class="mut"><span class="lE">Prime Gemstone</span><span class="lT">முக்கிய ரத்தினம்</span></small>
-              <strong><span class="lE">${gem.recs[0] ? gem.recs[0].gem.name : es.gemEn}</span><span class="lT">${gem.recs[0] ? gem.recs[0].gem.ta : es.gemTa}</span></strong>
-            </div>
-            <div class="sum-kpi">
-              <div class="sum-kpi-ico">${svgIcon('spark', 'm', 'ico-acc')}</div>
-              <small class="mut"><span class="lE">Birth / Destiny No.</span><span class="lT">பிறப்பு / விதி எண்</span></small>
-              <strong>${num.birthNum} / ${num.destinyNum}</strong>
-            </div>
-            <div class="sum-kpi">
-              <div class="sum-kpi-ico">${svgIcon('shield', 'm', sev.rawPresent ? 'ico-care' : 'ico-good')}</div>
-              <small class="mut"><span class="lE">Sevvaai Status</span><span class="lT">செவ்வாய் நிலை</span></small>
-              <strong><span class="lE">${sev.level}</span><span class="lT">${sev.levelTa}</span></strong>
-            </div>
           </div>
-          <div style="margin-top:14px">
-            <small class="rem-sub-lbl"><span class="lE">Active Yogas &amp; Special Combinations</span><span class="lT">ஜாதக யோகங்கள் &amp; சிறப்பு அமைப்புகள்</span></small>
-            <div class="row" style="flex-wrap:wrap;gap:7px;margin-top:6px">${yogaBadges}</div>
+          <div class="sidereal-note">
+            <strong><span class="lE">Vedic Sidereal vs. Western Tropical Note:</span><span class="lT">வேத நிரயன &amp; மேற்கத்திய ராசி வேறுபாடு:</span></strong>
+            <span class="lE">Indian Vedic astrology (Jyotisha) uses the <b>Sidereal zodiac</b> aligned to fixed stars (Ayanamsa = ${chart.ayanamsa.toFixed(2)}° for your birth date), so your Vedic Sun Sign (${E.S[sunSignIdx]}) and Moon Sign (${E.S[chart.MS]}) are shifted ~24° behind Western Tropical newspaper signs.</span>
+            <span class="lT">இந்திய வேத ஜோதிடம் நிலையான நட்சத்திரங்களை அடிப்படையாகக் கொண்ட <b>நிரயன (Sidereal)</b> முறையைப் பயன்படுத்துகிறது (அயனாம்சம் ${chart.ayanamsa.toFixed(2)}°).</span>
           </div>
         </section>
 
-        <!-- 3. Engraved Birth Charts Snapshot (D1 Rasi + D9 Navamsa) -->
-        <section class="glass">
-          <div class="srv-hero">
-            <div class="srv-hero-ico">${svgIcon('globe', 'l', 'ico-acc')}</div>
-            <div>
-              <h2 style="margin:0"><span class="lE">Birth &amp; Destiny Charts (Rasi D1 &amp; Navamsa D9)</span><span class="lT">ராசி (D1) &amp; நவாம்சம் (D9) கட்டங்கள்</span></h2>
-              <p class="mut" style="margin:2px 0 0;font-size:0.85rem"><span class="lE">Engraved cosmic charts computed via ${sysEn}.</span><span class="lT">${sysTa} முறையில் கணிக்கப்பட்ட கட்டங்கள்.</span></p>
+        <!-- 6.3 PLANETARY POSITIONS TABLE -->
+        <section class="glass" id="sum-planets">
+          <h2><span class="lE">Planetary Positions (Navagraha Nirayana Table)</span><span class="lT">நவகிரக நிலைகள் (ஸ்புட அட்டவணை)</span></h2>
+          <p class="mut" style="margin:0 0 10px;font-size:0.84rem">
+            <span class="lE">Exact sidereal sign, degree, Nakshatra, Pada, house from Lagna, motion, and traditional dignity computed directly by the engine.</span>
+            <span class="lT">ஒவ்வொரு கிரகத்தின் ராசி, பாகை, நட்சத்திரம், பாதம், வீடு, வக்ர நிலை மற்றும் பலம்.</span>
+          </p>
+          <div class="tbl-wrap">
+            <table class="jt">
+              <thead>
+                <tr>
+                  <th><span class="lE">Planet</span><span class="lT">கிரகம்</span></th>
+                  <th><span class="lE">Rasi</span><span class="lT">ராசி</span></th>
+                  <th><span class="lE">Degree</span><span class="lT">பாகை</span></th>
+                  <th><span class="lE">Nakshatra</span><span class="lT">நட்சத்திரம்</span></th>
+                  <th><span class="lE">House</span><span class="lT">வீடு</span></th>
+                  <th><span class="lE">Motion</span><span class="lT">இயக்கம்</span></th>
+                  <th><span class="lE">Dignity</span><span class="lT">நிலை</span></th>
+                </tr>
+              </thead>
+              <tbody>${planetRowsHtml}</tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 6.4 DASHA & BHUKTI (VIMSHOTTARI) -->
+        <section class="glass" id="sum-dasha">
+          <h2><span class="lE">Vimshottari Dasha &amp; Bhukti</span><span class="lT">விம்ஷோத்தரி தசை &amp; புக்தி</span></h2>
+          <div class="grid2">
+            <div class="subcard now">
+              <span class="eyebrow"><span class="lE">ACTIVE MAHADASHA (${selYear})</span><span class="lT">நடக்கும் மகா தசை (${selYear})</span></span>
+              <h3 style="margin:4px 0"><span class="lE">${E.OR[dd[0]]} Mahadasha</span><span class="lT">${E.NMT[mdIdx]} மகா தசை</span></h3>
+              <p style="font-size:0.86rem;margin:4px 0">
+                <b><span class="lE">Period:</span><span class="lT">காலம்:</span></b> ${E.ym(mdStart)} → ${E.ym(mdEnd)}<br>
+                <b><span class="lE">Remaining:</span><span class="lT">மீதமுள்ள காலம்:</span></b> <span class="lE">${mdRem.en}</span><span class="lT">${mdRem.ta}</span>
+              </p>
+              <div class="dasha-prog-wrap">
+                <div class="dasha-prog-track"><div class="dasha-prog-fill" style="width:${mdPct}%"></div></div>
+                <small class="mut">${mdPct}% <span class="lE">elapsed</span><span class="lT">நிறைவு</span></small>
+              </div>
+            </div>
+            <div class="subcard">
+              <span class="eyebrow"><span class="lE">ACTIVE ANTARDASHA (BHUKTI)</span><span class="lT">நடக்கும் அந்தர் தசை (புக்தி)</span></span>
+              <h3 style="margin:4px 0"><span class="lE">${E.OR[dd[0]]} – ${E.OR[dd[1]]}</span><span class="lT">${E.NMT[mdIdx]} – ${E.NMT[adIdx]}</span></h3>
+              <p style="font-size:0.86rem;margin:4px 0">
+                <b><span class="lE">Period:</span><span class="lT">காலம்:</span></b> ${E.ym(adStart)} → ${E.ym(adEnd)}<br>
+                <b><span class="lE">Remaining:</span><span class="lT">மீதமுள்ள காலம்:</span></b> <span class="lE">${adRem.en}</span><span class="lT">${adRem.ta}</span>
+              </p>
+              ${upcomingAds.length ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:0.82rem">
+                <b><span class="lE">Upcoming Sub-Periods:</span><span class="lT">அடுத்த புக்திகள்:</span></b>
+                <ul class="rem-ul" style="margin-top:4px">${upcomingAds.map((u) => `<li>${E.OR[u.md]}–${E.OR[u.ad]} (${E.ym(u.s)} → ${E.ym(u.e)})</li>`).join('')}</ul>
+              </div>` : ''}
             </div>
           </div>
-          <div class="grid2">
+          <details class="drawer" style="margin-top:12px">
+            <summary><span class="lE">View Complete 120-Year Mahadasha Timeline</span><span class="lT">முழு 120 ஆண்டு மகா தசை அட்டவணை</span></summary>
+            <div class="tbl-wrap" style="margin-top:8px">
+              <table class="jt">
+                <thead><tr><th><span class="lE">Mahadasha</span><span class="lT">மகா தசை</span></th><th><span class="lE">Start</span><span class="lT">தொடக்கம்</span></th><th><span class="lE">End</span><span class="lT">முடிவு</span></th><th><span class="lE">Status</span><span class="lT">நிலை</span></th></tr></thead>
+                <tbody>${chart.dashas.map((d) => {
+                  const isNow = focusT >= d.s && focusT < d.e;
+                  return `<tr style="${isNow ? 'background:var(--gold-soft);font-weight:700' : ''}">
+                    <td><span class="lE">${E.OR[d.m]}</span><span class="lT">${E.NMT[E.pi(d.m)]}</span></td>
+                    <td>${E.ym(d.s)}</td><td>${E.ym(d.e)}</td>
+                    <td>${isNow ? '<span class="badge b-gold">Active</span>' : focusT > d.e ? '<span class="mut">Completed</span>' : '<span class="mut">Upcoming</span>'}</td>
+                  </tr>`;
+                }).join('')}</tbody>
+              </table>
+            </div>
+          </details>
+          ${explainDrawer(
+            'Dasha Balance Calculation',
+            'தசா இருப்பு கணிப்பு',
+            `<span class="lE">Vimshottari Dasha starts from your Moon’s exact position in <b>${E.NK[chart.nakIdx]}</b> (${E.fmtDeg(chart.L[1])} in ${E.S[chart.MS]}), ruled by <b>${E.OR[chart.nakIdx % 9]}</b>. At birth, ${birthNakFrac}% of this Nakshatra had elapsed, leaving a starting balance of ${(chart.dashas[0].e - chart.dashas[0].s).toFixed(2)} years in ${E.OR[chart.dashas[0].m]} Mahadasha.${chart.dashaApprox ? ' <b>Note:</b> A manual Moon override is active, so Dasha dates are approximate.' : ''}</span>
+             <span class="lT">உங்கள் சந்திரன் பிறந்த நேரத்தில் <b>${E.NKT[chart.nakIdx]}</b> நட்சத்திரத்தில் ${birthNakFrac}% கடந்திருந்ததால், ${E.NMT[E.pi(chart.dashas[0].m)]} தசை இருப்பு ${(chart.dashas[0].e - chart.dashas[0].s).toFixed(2)} ஆண்டுகளாகக் கணிக்கப்பட்டது.</span>`
+          )}
+        </section>
+
+        <!-- 6.5 DIVISIONAL CHARTS (D1, D9 & D10 WITH EXPLANATIONS) -->
+        <section class="glass" id="sum-charts">
+          <h2><span class="lE">Divisional Charts (D1 Rasi · D9 Navamsa · D10 Dasamsa)</span><span class="lT">பிரிவு கட்டங்கள் (ராசி · நவாம்சம் · தசாம்சம்)</span></h2>
+          <p class="mut" style="margin:0 0 12px;font-size:0.84rem">
+            <span class="lE">South Indian layout is shown by default (toggle South/North in the Chart tab). Computed via ${sysMeta.en}.</span>
+            <span class="lT">${sysMeta.ta} முறையில் கணிக்கப்பட்ட தென்னிந்திய ஜாதகக் கட்டங்கள்.</span>
+          </p>
+          <div class="grid3">
             <div class="chart-slot">
-              <strong style="color:var(--gold);text-align:center"><span class="lE">Rasi Chart (D1 — Physical &amp; Life Path)</span><span class="lT">ராசி கட்டம் (D1 — வாழ்க்கை அமைப்பு)</span></strong>
+              <strong style="color:var(--gold);text-align:center"><span class="lE">Rasi (D1)</span><span class="lT">ராசி (D1)</span></strong>
+              <small class="mut" style="text-align:center"><span class="lE">Core birth chart: physical self, overall life path &amp; events.</span><span class="lT">அடிப்படை பிறப்பு கட்டம் &amp; முழு வாழ்க்கை அமைப்பு.</span></small>
               <div class="chart-wrap">${buildChartSvg(chart, chartStyle, 0)}</div>
             </div>
             <div class="chart-slot">
-              <strong style="color:var(--acc);text-align:center"><span class="lE">Navamsa Chart (D9 — Marriage &amp; Inner Strength)</span><span class="lT">நவாம்ச கட்டம் (D9 — திருமணம் &amp; உள்பலம்)</span></strong>
+              <strong style="color:var(--acc);text-align:center"><span class="lE">Navamsa (D9)</span><span class="lT">நவாம்சம் (D9)</span></strong>
+              <small class="mut" style="text-align:center"><span class="lE">1/9th division: marriage harmony, inner planetary strength &amp; dharma.</span><span class="lT">திருமண வாழ்க்கை &amp; கிரகங்களின் உண்மையான உள்பலம்.</span></small>
               <div class="chart-wrap">${buildChartSvg(chart, chartStyle, 2)}</div>
+            </div>
+            <div class="chart-slot">
+              <strong style="color:var(--ink);text-align:center"><span class="lE">Dasamsa (D10)</span><span class="lT">தசாம்சம் (D10)</span></strong>
+              <small class="mut" style="text-align:center"><span class="lE">1/10th division: career trajectory, profession &amp; public achievements.</span><span class="lT">தொழில், வேலை மற்றும் சமுதாய அந்தஸ்து.</span></small>
+              <div class="chart-wrap">${buildChartSvg(chart, chartStyle, 3)}</div>
             </div>
           </div>
         </section>
 
-        <!-- 4. 360-Degree Life Pillars Visual Meters & Deep-Dive Scores -->
-        <section class="glass">
-          <div class="srv-hero">
-            <div class="srv-hero-ico">${svgIcon('lotus', 'l', 'ico-good')}</div>
-            <div>
-              <h2 style="margin:0"><span class="lE">6 Life Pillars &amp; ${selYear} Outlook</span><span class="lT">6 வாழ்க்கை தூண்கள் &amp; ${selYear} பலன்கள்</span></h2>
-              <p class="mut" style="margin:2px 0 0;font-size:0.85rem"><span class="lE">Best months in ${selYear}: <b>${bestM.map((m) => E.MO[m]).join(', ')}</b></span><span class="lT">${selYear} சிறந்த மாதங்கள்: <b>${bestM.map((m) => E.MOT[m]).join(', ')}</b></span></p>
-            </div>
-          </div>
+        <!-- 6.6 CLASSICAL YOGAS & DOSHAS (ALL 11 STRUCTURED CHECKS WITH CANCELLATIONS) -->
+        <section class="glass" id="sum-yogas">
+          <h2><span class="lE">Classical Yogas &amp; Doshas Audit</span><span class="lT">பாரம்பரிய யோகங்கள் &amp; தோஷ ஆய்வு</span></h2>
+          <p class="mut" style="margin:0 0 12px;font-size:0.84rem">
+            <span class="lE">Every yoga and dosha below displays the actual planetary rule checked, applicable cancellations, and tradition context — never fear-based labels.</span>
+            <span class="lT">ஒவ்வொரு யோகம் மற்றும் தோஷத்திற்கும் கணிக்கப்பட்ட விதி மற்றும் தோஷ நிவர்த்தி விதிவிலக்குகள் தெளிவாகக் காட்டப்பட்டுள்ளன.</span>
+          </p>
+          <h3 style="margin-top:4px"><span class="lE">Benefic &amp; Structural Yogas</span><span class="lT">சுப மற்றும் சிறப்பு யோகங்கள்</span></h3>
+          <div class="grid2">${yogaCards.map(renderYogaCard).join('')}</div>
+          <h3 style="margin-top:16px"><span class="lE">Doshas &amp; Classical Exceptions</span><span class="lT">தோஷங்கள் &amp; தோஷ நிவர்த்தி விதிகள்</span></h3>
+          <div class="grid2">${doshaCards.map(renderYogaCard).join('')}</div>
+        </section>
+
+        <!-- 6.7 LIFE-AREA INSIGHTS (NON-DETERMINISTIC, LINKED TO CHART FACTORS) -->
+        <section class="glass" id="sum-life">
+          <h2><span class="lE">Life-Area Traditional Indications (${selYear})</span><span class="lT">வாழ்க்கை துறை வாரியான பலன்கள் (${selYear})</span></h2>
+          <p class="mut" style="margin:0 0 12px;font-size:0.84rem">
+            <span class="lE">Traditional indications combining your natal house lords, active Dasha (${E.OR[dd[0]]}–${E.OR[dd[1]]}), and ${selYear} transits. Best months in ${selYear}: <b>${bestM.map((m) => E.MO[m]).join(', ')}</b>.</span>
+            <span class="lT">பிறப்பு வீடுகள், நடக்கும் தசை மற்றும் ${selYear} கோச்சாரத்தின் அடிப்படையில் பாரம்பரிய குறிப்புகள். சிறந்த மாதங்கள்: <b>${bestM.map((m) => E.MOT[m]).join(', ')}</b>.</span>
+          </p>
           <div class="grid3">
             ${avg.map((v, j) => {
               const sc = Math.max(1, Math.min(5, Math.round(v)));
               const st = sc >= 4 ? 'good' : sc <= 2 ? 'care' : 'mixed';
               return `<div class="subcard sum-pillar">
                 <div class="row" style="justify-content:space-between;align-items:center">
-                  <div class="row" style="gap:10px;align-items:center">
+                  <div class="row" style="gap:9px;align-items:center">
                     <span class="sum-pillar-ico">${svgIcon(pillarIcons[j] || 'star', 'm', st === 'good' ? 'ico-good' : st === 'care' ? 'ico-care' : 'ico-gold')}</span>
                     <strong><span class="lE">${E.MT[j]}</span><span class="lT">${E.MTT[j]}</span></strong>
                   </div>
                   ${scoreGaugeSvg(sc, 5, st)}
                 </div>
-                <div style="margin-top:8px">${starRow(sc)}</div>
+                <div style="margin-top:6px">${starRow(sc)}</div>
               </div>`;
             }).join('')}
           </div>
           <div class="grid3" style="margin-top:14px">
             <div class="subcard">
-              <div class="rem-cell-h">${svgIcon('edu', 'm', 'ico-acc')} <strong><span class="lE">Education &amp; Skills</span><span class="lT">கல்வி &amp; திறன்</span></strong></div>
+              <div class="rem-cell-h">${svgIcon('edu', 'm', 'ico-acc')} <strong><span class="lE">Education &amp; Learning</span><span class="lT">கல்வி &amp; கற்றல்</span></strong></div>
               ${starRow(deep.education.stars)}
-              <p class="mut" style="font-size:0.83rem;margin-top:4px"><span class="lE">${deep.education.streams}</span><span class="lT">${deep.education.detailTa}</span></p>
+              <p class="mut" style="font-size:0.83rem;margin-top:4px"><span class="lE">Traditional indication: ${deep.education.streams}</span><span class="lT">${deep.education.detailTa}</span></p>
             </div>
             <div class="subcard">
-              <div class="rem-cell-h">${svgIcon('globe', 'm', 'ico-gold')} <strong><span class="lE">Abroad &amp; Travel</span><span class="lT">வெளிநாடு &amp; பயணம்</span></strong></div>
+              <div class="rem-cell-h">${svgIcon('globe', 'm', 'ico-gold')} <strong><span class="lE">Travel &amp; Overseas Potential</span><span class="lT">வெளிநாடு &amp; பயணம்</span></strong></div>
               ${starRow(deep.foreign.stars)}
               <p class="mut" style="font-size:0.83rem;margin-top:4px"><span class="lE">${deep.foreign.detailEn}</span><span class="lT">${deep.foreign.detailTa}</span></p>
             </div>
             <div class="subcard">
-              <div class="rem-cell-h">${svgIcon('home', 'm', 'ico-good')} <strong><span class="lE">Property &amp; Assets</span><span class="lT">வீடு &amp; சொத்து</span></strong></div>
+              <div class="rem-cell-h">${svgIcon('home', 'm', 'ico-good')} <strong><span class="lE">Property, Home &amp; Assets</span><span class="lT">வீடு &amp; சொத்து</span></strong></div>
               ${starRow(deep.property.stars)}
               <p class="mut" style="font-size:0.83rem;margin-top:4px"><span class="lE">${deep.property.detailEn}</span><span class="lT">${deep.property.detailTa}</span></p>
             </div>
           </div>
         </section>
 
-        <!-- 5. Major Peyarchi Transits Summary (Sani, Guru, Rahu-Ketu) -->
-        <section class="glass">
-          <div class="srv-hero">
-            <div class="srv-hero-ico">${svgIcon('spark', 'l', 'ico-gold')}</div>
-            <div>
-              <h2 style="margin:0"><span class="lE">Major Peyarchi Snapshot (${selYear})</span><span class="lT">முக்கிய பெயர்ச்சி சுருக்கம் (${selYear})</span></h2>
-              <p class="mut" style="margin:2px 0 0;font-size:0.85rem"><span class="lE">Personal birth-chart impact across Saturn, Jupiter &amp; Rahu–Ketu.</span><span class="lT">சனி, குரு &amp; ராகு–கேதுவின் தனிப்பட்ட ஜாதக பலன்கள்.</span></p>
-            </div>
+        <!-- 6.8 TRANSITS & PEYARCHI (SEPARATED FROM NATAL PLACEMENTS + ENGINE INGRESS DATES) -->
+        <section class="glass" id="sum-transits">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+            <h2 style="margin:0"><span class="lE">Current Transits &amp; Peyarchi (${selYear})</span><span class="lT">தற்போதைய கோச்சாரம் &amp; பெயர்ச்சி (${selYear})</span></h2>
+            <span class="badge ${inSadeSati ? 'b-mixed' : 'b-good'}"><span class="lE">Sade Sati: ${ssPhaseEn}</span><span class="lT">ஏழரை சனி: ${ssPhaseTa}</span></span>
           </div>
+          <p class="mut" style="margin:0 0 12px;font-size:0.84rem">
+            <span class="lE">Live sky transits (Gochar) evaluated relative to your natal Moon (${E.S[chart.MS]}) and Lagna (${E.S[chart.LS]}). All dates are computed dynamically by the ephemeris engine.</span>
+            <span class="lT">தற்போதைய கோச்சார கிரக நிலைகள் உங்கள் பிறப்பு ராசி (${E.ST[chart.MS]}) மற்றும் லக்னத்திற்கு (${E.ST[chart.LS]}) ஏற்ப கணிக்கப்பட்டுள்ளன.</span>
+          </p>
           <div class="grid3">
-            ${[[6, 'Sani Peyarchi', 'சனி பெயர்ச்சி', sT], [4, 'Guru Peyarchi', 'குரு பெயர்ச்சி', gT], [7, 'Rahu–Ketu', 'ராகு–கேது', rkT]].map(([pIdx, tEn, tTa, tr]) => `
+            ${[
+              [6, 'Saturn Transit (Sani)', 'சனி பெயர்ச்சி', sT, nextSani],
+              [4, 'Jupiter Transit (Guru)', 'குரு பெயர்ச்சி', gT, nextGuru],
+              [7, 'Rahu–Ketu Transit', 'ராகு–கேது பெயர்ச்சி', rkT, nextRk]
+            ].map(([pIdx, tEn, tTa, tr, nxt]) => `
               <div class="subcard">
                 <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
                   <div class="row" style="gap:10px;align-items:center">
-                    ${planetEmblemSvg(pIdx, 44)}
+                    ${planetEmblemSvg(pIdx, 40)}
                     <div>
                       <strong><span class="lE">${tEn}</span><span class="lT">${tTa}</span></strong>
-                      <div class="mut" style="font-size:0.78rem"><span class="lE">${E.S[tr.sign]} · H${tr.hMoon} Moon</span><span class="lT">${E.ST[tr.sign]} · ராசிக்கு ${tr.hMoon}ஆம் இடம்</span></div>
+                      <div class="mut" style="font-size:0.78rem"><span class="lE">Transit: ${E.S[tr.sign]} (${E.ord(tr.hMoon)} Moon · ${E.ord(tr.hLag)} Lagna)</span><span class="lT">கோச்சாரம்: ${E.ST[tr.sign]} (ராசிக்கு ${tr.hMoon})</span></div>
                     </div>
                   </div>
                   ${scoreGaugeSvg(tr.personal.score, 5, tr.personal.st)}
                 </div>
+                <div style="font-size:0.78rem;color:var(--mut);margin-bottom:6px">
+                  <span class="lE">Window: ${E.dtxt(tr.a)} → ${E.dtxt(tr.b)}</span>
+                  <span class="lT">காலம்: ${E.dtxt(tr.a)} → ${E.dtxt(tr.b)}</span>
+                  ${nxt ? `<br><span class="lE">Next shift: <b>${E.S[nxt.sign]}</b> on ${E.dtxt(nxt.a)}</span><span class="lT">அடுத்த மாற்றம்: <b>${E.ST[nxt.sign]}</b> (${E.dtxt(nxt.a)})</span>` : ''}
+                </div>
                 <div>${starRow(tr.personal.score)}</div>
-                <p style="font-size:0.84rem;margin:6px 0 0"><span class="lE"><b>${tr.personal.verdictEn}:</b> ${tr.personal.summaryEn}</span><span class="lT"><b>${tr.personal.verdictTa}:</b> ${tr.personal.summaryTa}</span></p>
+                <p style="font-size:0.83rem;margin:6px 0 0"><span class="lE"><b>${tr.personal.verdictEn}:</b> ${tr.personal.summaryEn}</span><span class="lT"><b>${tr.personal.verdictTa}:</b> ${tr.personal.summaryTa}</span></p>
               </div>`).join('')}
           </div>
+          ${explainDrawer(
+            'How Transit Impact Is Personalized',
+            'பெயர்ச்சி பலன் கணிப்பு முறை',
+            `<span class="lE">Standard Gochar checks transit distance from your natal Moon (${E.S[chart.MS]}). Jathaka 3D personalizes this further using your <b>Lagna house activation</b>, <b>personal Ashtakavarga bindus</b> in the transited sign, <b>Moorthi Nirnaya</b>, and your running <b>${E.OR[dd[0]]}–${E.OR[dd[1]]} Dasha</b>.</span>
+             <span class="lT">பொது சந்திர ராசி கோச்சாரத்துடன் உங்கள் லக்ன வீடு, அந்த ராசியின் தனிப்பட்ட அஷ்டகவர்க்க பரல்கள் மற்றும் நடக்கும் தசா-புக்தியை இணைத்து தனிப்பட்ட பலன் கணிக்கப்படுகிறது.</span>`
+          )}
         </section>
 
-        <!-- 6. Featured Temple & Sacred Life Guidance Card (L Icons + Images + Readable Bullet Points) -->
-        <section class="glass sum-last-card">
-          <div class="hero-banner hero-temple" style="margin-bottom:18px">
-            <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:14px;align-items:center">
-              <div class="row" style="gap:16px;align-items:center">
-                <div class="sum-l-badge">${svgIcon('temple', 'l', 'ico-gold')}</div>
-                <div>
-                  <span class="eyebrow"><span class="lE">✦ PRIORITY REMEDY, LUCKY GUIDE &amp; ACTION PLAN ✦</span><span class="lT">✦ முக்கிய பரிகாரம், அதிர்ஷ்டம் &amp; செயல் வழிகாட்டி ✦</span></span>
-                  <h2 style="margin:0"><span class="lE">Top Focus: ${E.NM[topRemP]} · ${topPx.dy[0]}</span><span class="lT">முக்கிய வழிபாடு: ${E.NMT[topRemP]} · ${topPx.dy[1]}</span></h2>
-                </div>
-              </div>
-              <a class="pill-btn primary" href="${templeMapUrl(topPx.tS[0][0])}" target="_blank" rel="noopener noreferrer">📍 <span class="lE">${topPx.tS[0][0]}</span><span class="lT">${topPx.tS[0][1]}</span></a>
+        <!-- 6.9 ASHTAKAVARGA (337-BINDU SAV & EXPANDABLE BAV) -->
+        <section class="glass" id="sum-ashtaka">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+            <h2 style="margin:0"><span class="lE">Ashtakavarga Strength (${savTotal} Bindus)</span><span class="lT">அஷ்டகவர்க்க பலம் (${savTotal} பரல்கள்)</span></h2>
+            <span class="badge b-good"><span class="lE">Validated 7-Planet SAV = ${savTotal}</span><span class="lT">சர்வாஷ்டகவர்க்கம் = ${savTotal}</span></span>
+          </div>
+          <p class="mut" style="margin:0 0 12px;font-size:0.84rem">
+            <span class="lE">Sarvashtakavarga (SAV) distributes 337 classical Parashara points across all 12 signs: <b>30+ bindus</b> indicate strong support during transits, <b>25–29</b> balanced results, and <b>below 25</b> call for steadier planning.</span>
+            <span class="lT">சர்வாஷ்டகவர்க்கம் 337 பரல்களை 12 ராசிகளில் பகிர்ந்து காட்டும்: <b>30+</b> மிக வலுவானது, <b>25–29</b> சமநிலை, <b>25-க்கு கீழ்</b> பொறுமை தேவை.</span>
+          </p>
+          <div class="sav-grid">${savBarsHtml}</div>
+          <details class="drawer">
+            <summary><span class="lE">View Detailed 7-Planet Bhinna Ashtakavarga (BAV) Table</span><span class="lT">7 கிரக பின்னாஷ்டகவர்க்க (BAV) அட்டவணை</span></summary>
+            ${bavTableHtml}
+          </details>
+        </section>
+
+        <!-- 6.10 TRADITIONAL RECOMMENDATIONS & CULTURAL GUIDANCE (NON-FEAR-BASED) -->
+        <section class="glass sum-last-card" id="sum-remedies">
+          <div class="sum-bullet-head" style="margin-bottom:14px">
+            <div class="sum-l-badge">${svgIcon('temple', 'l', 'ico-gold')}</div>
+            <div>
+              <h2 style="margin:0"><span class="lE">Traditional Recommendations &amp; Personal Lucky Profile</span><span class="lT">பாரம்பரிய வழிபாட்டு குறிப்புகள் &amp; அதிர்ஷ்ட விவரம்</span></h2>
+              <small class="mut"><span class="lE">Focus planet for ${selYear}: ${E.NM[topRemP]} (${topPx.dy[0]}) — offered as cultural and spiritual tradition, not a guaranteed remedy.</span><span class="lT">${selYear} முக்கிய கவனம்: ${E.NMT[topRemP]} (${topPx.dy[1]}) — பாரம்பரிய ஆன்மீக வழிகாட்டுதல்.</span></small>
             </div>
           </div>
 
-          <div class="sum-art-strip">
-            <div class="sum-art-tile">
-              <img src="./art-cosmos.jpg" alt="Celestial alignment" loading="lazy">
-              <div class="sum-art-cap">
-                <span class="lE">✦ ${E.S[chart.LS]} Lagna · ${E.S[chart.MS]} Rasi</span>
-                <span class="lT">✦ ${E.ST[chart.LS]} லக்னம் · ${E.ST[chart.MS]} ராசி</span>
-              </div>
-            </div>
-            <div class="sum-art-tile">
-              <img src="./art-temple.jpg" alt="Navagraha sacred temple" loading="lazy">
-              <div class="sum-art-cap">
-                <span class="lE">🛕 ${topPx.tS[0][0]}</span>
-                <span class="lT">🛕 ${topPx.tS[0][1]}</span>
-              </div>
-            </div>
-            <div class="sum-art-tile">
-              <img src="./art-palm.jpg" alt="Hastha Samudrika palm wisdom" loading="lazy">
-              <div class="sum-art-cap">
-                <span class="lE">✋ Hastha Samudrika &amp; Ratna Guide</span>
-                <span class="lT">✋ கை ரேகை &amp; ரத்தின வழிகாட்டி</span>
-              </div>
-            </div>
+          <div class="sidereal-note" style="margin-top:0;margin-bottom:16px">
+            <strong><span class="lE">Responsible Guidance Note:</span><span class="lT">பொறுப்பு குறிப்பு:</span></strong>
+            <span class="lE">Temple visits, prayers, charitable acts, and gemstones reflect centuries-old Indian cultural traditions for mental peace and reflection. They are not scientific guarantees, and you never need expensive rituals or urgent purchases.</span>
+            <span class="lT">கோயில் வழிபாடு, தானம் மற்றும் ரத்தின குறிப்புகள் மன அமைதிக்கான பாரம்பரிய நம்பிக்கைகள் மட்டுமே; அவை அறிவியல் உத்தரவாதங்கள் அல்ல.</span>
           </div>
 
-          <div class="grid2" style="margin-top:16px">
+          <div class="grid2">
             <div class="subcard sum-bullet-card">
               <div class="sum-bullet-head">
                 <div class="sum-l-badge">${svgIcon('lotus', 'l', 'ico-gold')}</div>
                 <div>
                   <h3 style="margin:0"><span class="lE">Personal Lucky Profile</span><span class="lT">தனிப்பட்ட அதிர்ஷ்ட விவரம்</span></h3>
-                  <small class="mut"><span class="lE">Tailored to your ${E.S[chart.LS]} Lagna &amp; Trikona lords</span><span class="lT">உங்கள் ${E.ST[chart.LS]} லக்னத்திற்கு ஏற்ற அதிர்ஷ்ட அம்சங்கள்</span></small>
+                  <small class="mut"><span class="lE">Derived from ${E.S[chart.LS]} Lagna &amp; Trikona lords</span><span class="lT">${E.ST[chart.LS]} லக்னம் &amp; திரிகோண அதிபதிகள்</span></small>
                 </div>
               </div>
               <ul class="sum-bullets">
-                <li class="lE"><b>Auspicious Days:</b> ${es.daysEn.join(', ')}</li>
+                <li class="lE"><b>Traditional Days:</b> ${es.daysEn.join(', ')}</li>
                 <li class="lE"><b>Favourable Colours:</b> ${es.coloursEn.join(' · ')}</li>
-                <li class="lE"><b>Lucky Numbers:</b> ${es.luckyNums.join(', ')} (Birth ${num.birthNum} · Destiny ${num.destinyNum})</li>
-                <li class="lE"><b>Guiding Deity:</b> ${es.deityEn}</li>
-                <li class="lE"><b>Recommended Gemstone:</b> ${gem.recs[0] ? `${gem.recs[0].gem.name} (${gem.recs[0].gem.metal}, ${gem.recs[0].gem.finger})` : es.gemEn}</li>
-                <li class="lT"><b>அதிர்ஷ்ட நாட்கள்:</b> ${es.daysTa.join(', ')}</li>
+                <li class="lE"><b>Numerology Numbers:</b> ${es.luckyNums.join(', ')} (Birth ${num.birthNum} · Destiny ${num.destinyNum})</li>
+                <li class="lE"><b>Traditional Deity:</b> ${es.deityEn}</li>
+                <li class="lE"><b>Traditional Stone Note:</b> ${gem.recs[0] ? `${gem.recs[0].gem.name} (${gem.recs[0].gem.metal}) — optional traditional choice` : es.gemEn}</li>
+                <li class="lT"><b>சாதக நாட்கள்:</b> ${es.daysTa.join(', ')}</li>
                 <li class="lT"><b>சாதக நிறங்கள்:</b> ${es.coloursTa.join(' · ')}</li>
-                <li class="lT"><b>அதிர்ஷ்ட எண்கள்:</b> ${es.luckyNums.join(', ')} (பிறப்பு ${num.birthNum} · விதி ${num.destinyNum})</li>
+                <li class="lT"><b>எண் கணிதம்:</b> ${es.luckyNums.join(', ')} (பிறப்பு ${num.birthNum} · விதி ${num.destinyNum})</li>
                 <li class="lT"><b>வழிபாட்டு தெய்வம்:</b> ${es.deityTa}</li>
-                <li class="lT"><b>பரிந்துரை ரத்தினம்:</b> ${gem.recs[0] ? `${gem.recs[0].gem.ta} (${gem.recs[0].gem.metal})` : es.gemTa}</li>
+                <li class="lT"><b>ரத்தின குறிப்பு:</b> ${gem.recs[0] ? `${gem.recs[0].gem.ta} (${gem.recs[0].gem.metal})` : es.gemTa}</li>
               </ul>
             </div>
 
@@ -1284,18 +1513,18 @@ Return ONLY valid JSON with these exact keys:
               <div class="sum-bullet-head">
                 <div class="sum-l-badge">${svgIcon('charity', 'l', 'ico-good')}</div>
                 <div>
-                  <h3 style="margin:0"><span class="lE">Actionable ${selYear} Remedy Plan</span><span class="lT">${selYear} முக்கிய பரிகார நடைமுறை</span></h3>
-                  <small class="mut"><span class="lE">Focused on ${E.NM[topRemP]} · ${topPx.dy[0]}</span><span class="lT">${E.NMT[topRemP]} வழிபாடு · ${topPx.dy[1]}</span></small>
+                  <h3 style="margin:0"><span class="lE">Mindful Practices (${selYear})</span><span class="lT">${selYear} நற்பழக்க &amp; வழிபாட்டு குறிப்புகள்</span></h3>
+                  <small class="mut"><span class="lE">Traditional focus: ${E.NM[topRemP]} · ${topPx.dy[0]}</span><span class="lT">${E.NMT[topRemP]} வழிபாடு · ${topPx.dy[1]}</span></small>
                 </div>
               </div>
               <div class="rem-mantra lE" style="margin-bottom:10px">${topPx.mt.split(' · ')[0]}</div>
               <div class="rem-mantra lT" style="margin-bottom:10px">${topPx.mt.split(' · ')[1] || topPx.mt}</div>
               <ul class="sum-bullets">
-                <li class="lE"><b>Key Precaution:</b> ${topPx.pre[0]}</li>
+                <li class="lE"><b>Practical Focus:</b> ${topPx.pre[0]}</li>
                 <li class="lE"><b>Charity (Daanam):</b> ${topPx.dn[0]}</li>
                 <li class="lE"><b>Daily Habit:</b> ${topPx.pr[0]}</li>
-                <li class="lE"><b>Sacred Temples:</b> <a href="${templeMapUrl(topPx.tS[0][0])}" target="_blank" rel="noopener noreferrer">${topPx.tS[0][0]}</a> · <a href="${templeMapUrl(topPx.tN[0][0])}" target="_blank" rel="noopener noreferrer">${topPx.tN[0][0]}</a></li>
-                <li class="lT"><b>முக்கிய கவனம்:</b> ${topPx.pre[1]}</li>
+                <li class="lE"><b>Traditional Temples:</b> <a href="${templeMapUrl(topPx.tS[0][0])}" target="_blank" rel="noopener noreferrer">${topPx.tS[0][0]}</a> · <a href="${templeMapUrl(topPx.tN[0][0])}" target="_blank" rel="noopener noreferrer">${topPx.tN[0][0]}</a></li>
+                <li class="lT"><b>நடைமுறை கவனம்:</b> ${topPx.pre[1]}</li>
                 <li class="lT"><b>தானம்:</b> ${topPx.dn[1]}</li>
                 <li class="lT"><b>நற்பழக்கம்:</b> ${topPx.pr[1]}</li>
                 <li class="lT"><b>புனித கோயில்கள்:</b> <a href="${templeMapUrl(topPx.tS[0][0])}" target="_blank" rel="noopener noreferrer">${topPx.tS[0][1]}</a> · <a href="${templeMapUrl(topPx.tN[0][0])}" target="_blank" rel="noopener noreferrer">${topPx.tN[0][1]}</a></li>

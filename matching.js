@@ -463,10 +463,12 @@ window.JMatching = (function () {
     else if (gB === 2 && gG === 0) ganaPts = 1;
     else ganaPts = 0;
 
-    // Bhakoot (7 pts): 2/12, 5/9, 6/8 lose points unless same lord/friends exception
+    // Bhakoot (7 pts): 2/12, 5/9, 6/8 lose points; note classical lord-friendship exception
     const badBhakoot = [2, 5, 6, 8, 9, 12].includes(rasiDist);
+    const bhakootException = badBhakoot && (lB === lG || maitri >= 4);
     const bhakootPts = badBhakoot ? 0 : 7;
     const nadiSame = NADI[bn] === NADI[gn];
+    const nadiException = nadiSame && ((br === gr && bn !== gn) || (bn === gn && br !== gr) || (bn === gn && bride.pada !== groom.pada));
     const nadiPts = nadiSame ? 0 : 8;
     const northTotal = varnaPts + vashyaPts + taraPts + yoniPts + maitriPts + ganaPts + bhakootPts + nadiPts;
 
@@ -477,8 +479,8 @@ window.JMatching = (function () {
       { en: 'Yoni', ta: 'யோனி', pts: yoniPts, max: 4, note: `${YONI_EN[YONI[bn]]} × ${YONI_EN[YONI[gn]]}` },
       { en: 'Graha Maitri', ta: 'கிரக மைத்ரி', pts: maitriPts, max: 5, note: `${E.NM[lB]} × ${E.NM[lG]}` },
       { en: 'Gana', ta: 'கணம்', pts: ganaPts, max: 6, note: `${GANA_EN[gB]} × ${GANA_EN[gG]}` },
-      { en: 'Bhakoot', ta: 'பகூடம்', pts: bhakootPts, max: 7, note: `${E.ord(rasiDist)} Moon sign distance${badBhakoot && maitri >= 4 ? ' (softened by lord friendship)' : ''}` },
-      { en: 'Nadi', ta: 'நாடி', pts: nadiPts, max: 8, note: `${NADI_EN[NADI[bn]]} × ${NADI_EN[NADI[gn]]}${nadiSame ? ' — Nadi Dosha' : ''}` }
+      { en: 'Bhakoot', ta: 'பகூடம்', pts: bhakootPts, max: 7, note: `${E.ord(rasiDist)} Moon sign distance${bhakootException ? ' — classical exception: Rasi lords are identical/friends' : ''}` },
+      { en: 'Nadi', ta: 'நாடி', pts: nadiPts, max: 8, note: `${NADI_EN[NADI[bn]]} × ${NADI_EN[NADI[gn]]}${nadiSame ? (nadiException ? ' — Nadi Dosha (classical Rasi/Star/Pada exception applies)' : ' — Nadi Dosha') : ''}` }
     ];
 
     /* --- SEVVAII DOSHAM & DASHA SANDHI --- */
@@ -501,29 +503,51 @@ window.JMatching = (function () {
 
     const dashaSandhi = checkDashaSandhi(bride, groom);
 
-    let overallEn, overallTa, badge;
+    // Separate, Unmixed Verdicts for South Indian 10-Porutham vs North Indian 36-Guna Ashtakoota
+    let southBadge, southOverallEn, southOverallTa;
     if (rajjuStatus === 'no' || vedhaHit) {
-      badge = 'care';
-      overallEn = 'Key Traditional Check Flagged (Rajju/Vedha) — Consult a Jyotishi';
-      overallTa = 'முக்கிய பொருத்தம் (ரஜ்ஜு/வேதை) கவனம் தேவை — ஜோதிடர் ஆலோசனை நலம்';
-    } else if (southScore >= 6.5 && northTotal >= 20 && sevOk) {
-      badge = 'good';
-      overallEn = 'Strong Compatibility Match';
-      overallTa = 'சிறந்த திருமணப் பொருத்தம்';
-    } else if (southScore >= 5 && northTotal >= 16) {
-      badge = 'mixed';
-      overallEn = 'Moderate / Workable Match';
-      overallTa = 'நடுத்தர / ஏற்கத்தக்க பொருத்தம்';
+      southBadge = 'care';
+      southOverallEn = 'South 10-Porutham: Essential Check Flagged (Rajju/Vedha) — Review with Astrologer';
+      southOverallTa = 'தச பொருத்தம்: முக்கிய பொருத்தம் (ரஜ்ஜு/வேதை) கவனம் தேவை';
+    } else if (southScore >= 6.5 && sevOk) {
+      southBadge = 'good';
+      southOverallEn = 'South 10-Porutham: Strong Traditional Match';
+      southOverallTa = 'தச பொருத்தம்: சிறந்த பாரம்பரிய பொருத்தம்';
+    } else if (southScore >= 5) {
+      southBadge = 'mixed';
+      southOverallEn = 'South 10-Porutham: Moderate / Workable Match';
+      southOverallTa = 'தச பொருத்தம்: நடுத்தர / ஏற்கத்தக்க பொருத்தம்';
     } else {
-      badge = 'care';
-      overallEn = 'Low Compatibility Score — Review Carefully';
-      overallTa = 'குறைவான பொருத்தம் — ஆழமாக பரிசீலிக்கவும்';
+      southBadge = 'care';
+      southOverallEn = 'South 10-Porutham: Low Score — Review Carefully';
+      southOverallTa = 'தச பொருத்தம்: குறைவான பொருத்தம் — ஆழமாகப் பரிசீலிக்கவும்';
     }
+
+    let northBadge, northOverallEn, northOverallTa;
+    if (northTotal >= 24 && (!nadiSame || nadiException)) {
+      northBadge = 'good';
+      northOverallEn = 'North 36-Guna: Very Good Ashtakoota Score (24+)';
+      northOverallTa = '36 குண பொருத்தம்: மிகச் சிறப்பான மதிப்பெண் (24+)';
+    } else if (northTotal >= 18) {
+      northBadge = 'mixed';
+      northOverallEn = nadiSame && !nadiException
+        ? 'North 36-Guna: Acceptable Score (18+), Nadi Dosha Flagged'
+        : 'North 36-Guna: Acceptable Traditional Score (18+)';
+      northOverallTa = '36 குண பொருத்தம்: ஏற்கத்தக்க மதிப்பெண் (18+)';
+    } else {
+      northBadge = 'care';
+      northOverallEn = 'North 36-Guna: Below 18 Gunas — Traditional Review Advised';
+      northOverallTa = '36 குண பொருத்தம்: 18-க்கு குறைவு — ஆலோசனை நலம்';
+    }
+
+    // Default overall summary aligns with South Indian primary tradition (unmixed)
+    const badge = southBadge, overallEn = southOverallEn, overallTa = southOverallTa;
 
     return {
       bride, groom,
-      poruthams, southScore,
-      ashtakoota, northTotal,
+      poruthams, southScore, southBadge, southOverallEn, southOverallTa,
+      ashtakoota, northTotal, northBadge, northOverallEn, northOverallTa,
+      nadiSame, nadiException, bhakootException,
       sevB, sevG, sevOk, sevVerdictEn, sevVerdictTa,
       dashaSandhi,
       badge, overallEn, overallTa
@@ -593,7 +617,12 @@ window.JMatching = (function () {
 
     score = Math.max(25, Math.min(98, Math.round(score)));
     const st = score >= 75 ? 'good' : score >= 55 ? 'mixed' : 'care';
-    return { c1, c2, score, st, notesEn, notesTa };
+    return {
+      c1, c2, score, st, notesEn, notesTa,
+      isHeuristic: true,
+      heuristicNoteEn: 'Indicative heuristic harmony index (not a statistical probability of relationship or business success).',
+      heuristicNoteTa: 'இது ஒரு வழிகாட்டி இணக்கக் குறியீடு மட்டுமே — உறுதியான வெற்றி நிகழ்தகவு அல்ல.'
+    };
   }
 
   function compareCharts(charts, purpose = 'marriage') {

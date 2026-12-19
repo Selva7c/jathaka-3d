@@ -59,7 +59,7 @@
   let selArea = 0;
   let cmpIds = [];
   let cmpPurpose = 'marriage';
-  let cmpMatchSys = 'both'; // 'south' | 'north' | 'both'
+  let cmpMatchSys = 'south'; // 'south' (South Indian primary) | 'north' | 'both'
   let cmpTimelineScope = 'all'; // 'all' | 'upcoming'
   let cmpActivePairIdx = 0;
   let cmpPairSwapped = false;
@@ -204,7 +204,11 @@
     return s + `<text x="200" y="192" text-anchor="middle" fill="var(--gold)" font-size="19" font-family="Fraunces,'Noto Sans Tamil',serif" font-weight="700">${title}</text><text x="200" y="214" text-anchor="middle" fill="var(--mut)" font-size="11.5">${chart.name.slice(0, 22)}</text><text x="200" y="232" text-anchor="middle" fill="var(--mut)" font-size="10">${legendTxt}</text></svg>`;
   }
 
-  /* ---------- Profile Form & Place Search ---------- */
+  /* ---------- Profile Form, Ambiguity-Safe India Place Search & Review Box ---------- */
+  let placeConfirmed = false;
+  let lastPlaceCandidates = [];
+  const GEO_CACHE_KEY = 'jathaka3d_geo_cache_v1';
+
   function initFormOptions() {
     const signOpts = '<option value="">Auto</option>' + E.S.map((n, i) => `<option value="${i}">${n} · ${E.ST[i]}</option>`).join('');
     $('#fOvL').innerHTML = signOpts;
@@ -212,31 +216,142 @@
     $('#fOvN').innerHTML = '<option value="">Auto</option>' + E.NK.map((n, i) => `<option value="${i}">${n} · ${E.NKT[i]}</option>`).join('');
   }
 
-  function applyPlaceObj(p, note = '') {
-    $('#fLat').value = Number(p.la).toFixed(4);
-    $('#fLon').value = Number(p.lo).toFixed(4);
-    $('#fTz').value = p.tz;
-    $('#placeStatus').textContent = `📍 ${E.lab(p)}: ${Number(p.la).toFixed(2)}°, ${Number(p.lo).toFixed(2)}°, UTC${p.tz >= 0 ? '+' : ''}${p.tz}${note}`;
+  function fmtIndianDate(dobStr) {
+    if (!dobStr) return '';
+    const p = dobStr.split('-').map(Number);
+    if (p.length !== 3 || !p[0] || !p[1] || !p[2]) return dobStr;
+    return `${p[2]} ${E.MO[p[1] - 1] || p[1]} ${p[0]}`;
   }
 
-  function resolvePlaceInput() {
+  function fmt12HrTime(tobStr) {
+    if (!tobStr || !tobStr.includes(':')) return '';
+    const [hh, mm] = tobStr.split(':').map(Number);
+    if (!Number.isFinite(hh) || !Number.isFinite(mm)) return '';
+    const ap = hh >= 12 ? 'PM' : 'AM';
+    const h12 = hh % 12 || 12;
+    return `${h12}:${String(mm).padStart(2, '0')} ${ap} (${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} hrs)`;
+  }
+
+  function updateBirthReviewBox() {
+    const dob = $('#fDob').value;
+    const tob = $('#fTob').value;
+    const name = $('#fName').value.trim();
+    const place = $('#fPlace').value.trim();
+    const lat = parseFloat($('#fLat').value);
+    const lon = parseFloat($('#fLon').value);
+    const tzName = ($('#fTzName') && $('#fTzName').value) || (Number.isFinite(lat) && Number.isFinite(lon) ? E.estimateTzNameFromCoords(lat, lon) : '');
+    const fallbackTz = parseFloat($('#fTz').value);
+
+    if ($('#dobPreview')) $('#dobPreview').textContent = dob ? fmtIndianDate(dob) : '';
+    if ($('#tobPreview')) $('#tobPreview').textContent = tob ? fmt12HrTime(tob) : '12-hr preview';
+    if (tob && tob.includes(':')) {
+      const hh = parseInt(tob.split(':')[0], 10);
+      if ($('#tobAmBtn')) $('#tobAmBtn').classList.toggle('active', hh < 12);
+      if ($('#tobPmBtn')) $('#tobPmBtn').classList.toggle('active', hh >= 12);
+    }
+
+    const box = $('#birthReviewBox');
+    if (!box) return;
+    if (!placeConfirmed || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+      box.classList.add('hid');
+      return;
+    }
+
+    const tzInfo = E.resolveHistoricalTz(tzName, dob || '2000-01-01', tob || '12:00', Number.isFinite(fallbackTz) ? fallbackTz : 5.5);
+    $('#fTz').value = tzInfo.offset;
+    box.classList.remove('hid');
+    $('#birthReviewGrid').innerHTML = `
+      <div class="birth-review-item"><small>${S2('Name', 'பெயர்')}</small><strong>${name || '—'}</strong></div>
+      <div class="birth-review-item"><small>${S2('Date of Birth', 'பிறந்த தேதி')}</small><strong>${dob ? fmtIndianDate(dob) : '—'}</strong></div>
+      <div class="birth-review-item"><small>${S2('Time of Birth', 'பிறந்த நேரம்')}</small><strong>${tob ? fmt12HrTime(tob) : '—'}</strong></div>
+      <div class="birth-review-item"><small>${S2('Confirmed Place', 'உறுதியான ஊர்')}</small><strong>${place}</strong></div>
+      <div class="birth-review-item"><small>${S2('Resolved Timezone', 'நேர மண்டலம்')}</small><strong>${tzInfo.label}</strong></div>
+    `;
+    const histEl = $('#reviewHistTzNote');
+    if (histEl) {
+      if (tzInfo.isHistorical && tzInfo.note) {
+        histEl.textContent = `Historical Timezone Applied: ${tzInfo.note}`;
+        histEl.classList.remove('hid');
+      } else {
+        histEl.textContent = '';
+        histEl.classList.add('hid');
+      }
+    }
+  }
+
+  function applyPlaceObj(p, note = '') {
+    const tzName = p.tzName || E.estimateTzNameFromCoords(Number(p.la), Number(p.lo));
+    const dob = $('#fDob').value || '2000-01-01';
+    const tob = $('#fTob').value || '12:00';
+    const tzInfo = E.resolveHistoricalTz(tzName, dob, tob, p.tz);
+    $('#fLat').value = Number(p.la).toFixed(4);
+    $('#fLon').value = Number(p.lo).toFixed(4);
+    $('#fTz').value = tzInfo.offset;
+    if ($('#fTzName')) $('#fTzName').value = tzInfo.tzName || tzName || '';
+    placeConfirmed = true;
+    $('#placeStatus').innerHTML = `<div class="place-confirmed-pill">✓ ${E.lab(p)} · ${tzInfo.label}${note}</div>`;
+    $('#sgx').innerHTML = '';
+    lastPlaceCandidates = [];
+    updateBirthReviewBox();
+  }
+
+  function renderPlaceCandidates(cands, headingNote = '') {
+    lastPlaceCandidates = cands;
+    if (!cands.length) {
+      $('#sgx').innerHTML = '';
+      return;
+    }
+    const header = headingNote ? `<div class="mut" style="font-size:0.78rem;padding:2px 6px">${headingNote}</div>` : '';
+    $('#sgx').innerHTML = `<div class="place-cand-list" role="listbox" aria-label="Matching places">${header}${cands.map((p, idx) => `
+      <button type="button" class="place-cand-btn" data-cand="${idx}" role="option">
+        <div>
+          <div class="place-cand-main">${p.n}${p.g ? `, ${p.g}` : ''}</div>
+          <div class="place-cand-sub">${p.country || (p.ab ? 'International' : 'India')} · ${p.tzName || 'UTC' + (p.tz >= 0 ? '+' : '') + p.tz}</div>
+        </div>
+        <span class="badge b-info">${Number(p.la).toFixed(2)}°, ${Number(p.lo).toFixed(2)}°</span>
+      </button>`).join('')}</div>`;
+  }
+
+  function resolvePlaceInput(explicitSearch = false) {
     const q = $('#fPlace').value.trim();
     if (!q) return false;
     const c = E.parseCoord(q);
     if (c) {
+      const tzName = E.estimateTzNameFromCoords(c[0], c[1]);
       const tz = E.estimateTzFromCoords(c[0], c[1]);
-      applyPlaceObj({ n: 'Custom coordinates', g: '', la: c[0], lo: c[1], tz }, ' (UTC offset auto-estimated — verify if DST applied)');
-      $('#sgx').innerHTML = '';
+      applyPlaceObj({ n: 'Custom Coordinates', g: `${c[0].toFixed(2)}, ${c[1].toFixed(2)}`, country: tzName === 'Asia/Kolkata' ? 'India' : 'Custom', la: c[0], lo: c[1], tz, tzName }, ' (Coordinates confirmed)');
       return true;
     }
-    const hit = E.findPlace(q);
-    if (hit) {
-      $('#fPlace').value = E.lab(hit);
-      applyPlaceObj(hit);
-      $('#sgx').innerHTML = '';
+    const hits = E.searchPlaces(q, 10);
+    if (hits.length === 1) {
+      $('#fPlace').value = E.lab(hits[0]);
+      applyPlaceObj(hits[0]);
       return true;
     }
-    $('#placeStatus').textContent = 'Not in built-in list — pick your nearest town (~30 km changes Lagna by <1°) or paste Latitude, Longitude.';
+    if (hits.length > 1) {
+      // Check if multiple places share the same town/city name — NEVER silently pick the first!
+      const topName = hits[0].n.toLowerCase();
+      const sameNameCount = hits.filter((h) => h.n.toLowerCase() === topName).length;
+      if (sameNameCount >= 2 || explicitSearch) {
+        renderPlaceCandidates(hits, sameNameCount >= 2
+          ? `Multiple places named "${hits[0].n}" found — please select the exact state / district:`
+          : 'Select your exact birthplace from the matches below:');
+        $('#placeStatus').innerHTML = `<div class="place-warn-pill">${S2('Please choose the exact town & state from the list above.', 'மேலே உள்ள பட்டியலில் சரியான ஊர் மற்றும் மாநிலத்தைத் தேர்ந்தெடுக்கவும்.')}</div>`;
+        return false;
+      }
+      // Single exact name match when user explicitly pressed Find/Submit with state specified
+      const fullNorm = q.toLowerCase();
+      const exactFull = hits.find((h) => E.lab(h).toLowerCase() === fullNorm);
+      if (exactFull) {
+        $('#fPlace').value = E.lab(exactFull);
+        applyPlaceObj(exactFull);
+        return true;
+      }
+      renderPlaceCandidates(hits, 'Select your exact birthplace:');
+      $('#placeStatus').innerHTML = `<div class="place-warn-pill">${S2('Please click your exact birthplace from the list above.', 'மேலே உள்ள பட்டியலில் உங்கள் பிறந்த ஊரைத் தட்டவும்.')}</div>`;
+      return false;
+    }
+    $('#placeStatus').innerHTML = `<div class="place-warn-pill">${S2('Place not in offline South/All-India list — click Search to look up online, or pick your nearest taluk/district town.', 'ஆஃப்லைன் பட்டியலில் இல்லை — Search தட்டி இணையத்தில் தேடவும் அல்லது அருகிலுள்ள நகரத்தைத் தேர்ந்தெடுக்கவும்.')}</div>`;
     return false;
   }
 
@@ -246,26 +361,38 @@
     $('#delProfBtn').classList.toggle('hid', !prof);
     $('#formErr').textContent = '';
     $('#sgx').innerHTML = '';
-    $('#placeStatus').textContent = '';
+    $('#placeStatus').innerHTML = '';
+    lastPlaceCandidates = [];
     if (prof) {
       $('#formTitle').innerHTML = S2('Edit Profile: ' + prof.name, 'திருத்து: ' + prof.name);
       $('#fId').value = prof.id;
       $('#fName').value = prof.name;
-      $('#fGender').value = prof.gender || 'male';
+      $('#fGender').value = prof.gender || 'unspecified';
       $('#fDob').value = prof.dob;
       $('#fTob').value = prof.tob;
       $('#fPlace').value = prof.place;
       $('#fLat').value = prof.lat;
       $('#fLon').value = prof.lon;
       $('#fTz').value = prof.tz;
+      if ($('#fTzName')) $('#fTzName').value = prof.tzName || E.estimateTzNameFromCoords(Number(prof.lat), Number(prof.lon)) || 'Asia/Kolkata';
       $('#fOvL').value = prof.overrideLagna ?? '';
       $('#fOvR').value = prof.overrideRasi ?? '';
       $('#fOvN').value = prof.overrideNak ?? '';
+      placeConfirmed = Boolean(Number.isFinite(Number(prof.lat)) && Number.isFinite(Number(prof.lon)));
+      if (placeConfirmed) {
+        const tzInfo = E.resolveHistoricalTz($('#fTzName').value, prof.dob, prof.tob, prof.tz);
+        $('#placeStatus').innerHTML = `<div class="place-confirmed-pill">✓ ${prof.place} · ${tzInfo.label}</div>`;
+      }
+      updateBirthReviewBox();
     } else {
       $('#formTitle').innerHTML = S2('Add Birth Details', 'புதிய ஜாதக விவரம்');
       $('#birthForm').reset();
       $('#fId').value = '';
+      $('#fGender').value = 'unspecified';
       $('#fTz').value = '5.5';
+      if ($('#fTzName')) $('#fTzName').value = 'Asia/Kolkata';
+      placeConfirmed = false;
+      updateBirthReviewBox();
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -1891,29 +2018,38 @@
             </div>
             <div class="row" style="gap:8px;flex-wrap:wrap">
               <button type="button" class="pill-btn" id="swapActivePairBtn">⇄ ${S2('Swap Bride & Groom', 'பெண் / ஆண் மாற்று')}</button>
-              ${badgeHtml(m.badge, m.overallEn, m.overallTa)}
+              ${cmpMatchSys === 'north'
+                ? badgeHtml(m.northBadge, m.northOverallEn, m.northOverallTa)
+                : badgeHtml(m.southBadge, m.southOverallEn, m.southOverallTa)}
             </div>
+          </div>
+
+          <div class="sidereal-note" style="margin-top:0;margin-bottom:12px">
+            <strong>${S2('Distinct Tradition Rules:', 'தனித்தனி மரபு விதிகள்:')}</strong>
+            ${S2('South Indian Tamil 10-Porutham (primary) and North Indian 36-Guna Ashtakoota are evaluated independently below without mixing their scoring systems.', 'தென்னிந்திய தமிழ் தச பொருத்தம் (முதன்மை) மற்றும் வட இந்திய 36 குண பொருத்தம் இரண்டும் கலக்கப்படாமல் தனித்தனியாகக் கணிக்கப்படுகின்றன.')}
           </div>
 
           <div class="grid2" style="margin-bottom:12px">
             <div class="subcard" style="text-align:center">
-              <strong>${S2('South Indian 10-Porutham', 'தென்னிந்திய தச பொருத்தம்')}</strong>
+              <strong>${S2('South Indian 10-Porutham (Primary)', 'தென்னிந்திய தச பொருத்தம் (முதன்மை)')}</strong>
               <div style="font:700 2rem Fraunces,serif;color:var(--gold)">${m.southScore} / 10</div>
-              <small class="mut">Rajju &amp; Vedha checked strictly</small>
+              <div style="margin:6px 0">${badgeHtml(m.southBadge, m.southOverallEn, m.southOverallTa)}</div>
+              <small class="mut">${S2('Rajju & Vedha checked strictly', 'ரஜ்ஜு மற்றும் வேதை முக்கியமாகப் பார்க்கப்படும்')}</small>
             </div>
             <div class="subcard" style="text-align:center">
-              <strong>${S2('North Indian Ashtakoota', 'வட இந்திய 36 குண பொருத்தம்')}</strong>
+              <strong>${S2('North Indian Ashtakoota (Separate)', 'வட இந்திய 36 குண பொருத்தம் (தனி முறை)')}</strong>
               <div style="font:700 2rem Fraunces,serif;color:var(--acc)">${m.northTotal} / 36</div>
-              <small class="mut">${m.northTotal >= 24 ? 'Very Good (24+)' : m.northTotal >= 18 ? 'Acceptable (18+)' : 'Below 18 — Review'}</small>
+              <div style="margin:6px 0">${badgeHtml(m.northBadge, m.northOverallEn, m.northOverallTa)}</div>
+              <small class="mut">${m.nadiSame ? (m.nadiException ? 'Nadi Dosha exception noted' : 'Nadi Dosha flagged') : 'Nadi clear (8/8)'}</small>
             </div>
           </div>
 
           <div class="row" style="justify-content:space-between;flex-wrap:wrap;margin-bottom:8px">
-            <strong>${S2('Matching System View', 'பொருத்த முறை')}</strong>
+            <strong>${S2('Select Tradition View', 'பொருத்த முறையைத் தேர்ந்தெடு')}</strong>
             <div class="seg" id="matchSysSeg">
-              <button type="button" data-ms="south" class="${cmpMatchSys === 'south' ? 'on' : ''}">South 10-Porutham</button>
-              <button type="button" data-ms="north" class="${cmpMatchSys === 'north' ? 'on' : ''}">North 36-Guna</button>
-              <button type="button" data-ms="both" class="${cmpMatchSys === 'both' ? 'on' : ''}">Both</button>
+              <button type="button" data-ms="south" class="${cmpMatchSys === 'south' ? 'on' : ''}">${S2('South 10-Porutham', 'தச பொருத்தம் (10)')}</button>
+              <button type="button" data-ms="north" class="${cmpMatchSys === 'north' ? 'on' : ''}">${S2('North 36-Guna', '36 குணம்')}</button>
+              <button type="button" data-ms="both" class="${cmpMatchSys === 'both' ? 'on' : ''}">${S2('Compare Both', 'இரண்டும்')}</button>
             </div>
           </div>
 
@@ -2007,14 +2143,17 @@
       html += `
         <section class="glass">
           <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
-            <h2>🤝 ${S2(`All ${res.pairs.length} Pairwise ${cmpPurpose.toUpperCase()} Combinations (${n} Charts)`, `${n} ஜாதக இணை இணக்க அட்டவணை (${res.pairs.length} இணைகள்)`)}</h2>
-            <span class="badge b-gold">Avg Synergy: ${res.avgPairScore}%</span>
+            <h2>${S2(`All ${res.pairs.length} Pairwise ${cmpPurpose.toUpperCase()} Synergy Checks (${n} Charts)`, `${n} ஜாதக இணை இணக்க அட்டவணை (${res.pairs.length} இணைகள்)`)}</h2>
+            <span class="badge b-gold">Heuristic Index Avg: ${res.avgPairScore}/100</span>
           </div>
+          <p class="mut" style="font-size:0.82rem;margin:4px 0 8px">
+            ${S2('Transparency note: The Pairwise Synergy Index (0–100) is an indicative heuristic combining Moon-sign geometry, sign-lord friendship, and Lagna links. It is not a statistical probability of marriage or business success.', 'குறிப்பு: இணை இணக்க மதிப்பெண் என்பது சந்திர ராசி மற்றும் லக்ன அடிப்படையிலான எளிய ஒப்பீட்டுக் குறியீடு மட்டுமே; இது வாழ்க்கை வெற்றியின் நிகழ்தகவு அல்ல.')}
+          </p>
           <div class="grid2" style="margin-top:10px">
             ${res.pairs.map((pr) => `<div class="subcard">
               <div class="row" style="justify-content:space-between">
                 <strong>${pr.c1.name} ↔ ${pr.c2.name}</strong>
-                ${badgeHtml(pr.st, pr.score + '%', pr.score + '%')}
+                ${badgeHtml(pr.st, 'Index ' + pr.score + '/100', 'குறியீடு ' + pr.score + '/100')}
               </div>
               <p class="mut">${E.S[pr.c1.MS]} × ${E.S[pr.c2.MS]}</p>
               ${L2(`<ul style="padding-left:18px;margin:4px 0">${pr.notesEn.map((x) => `<li>${x}</li>`).join('')}</ul>`,
@@ -2096,8 +2235,42 @@
   const rnd = (() => { let s = 7; return (a, b) => { s = (s * 16807) % 2147483647; return Math.round(a + (b - a) * (s / 2147483647)); }; })();
   const BODY = [['sat',125,'oklch(.5 .07 250)','Sa'],['jup',160,'oklch(.72 .15 85)','Ju'],['rah',92,'oklch(.4 .12 300)','Ra'],['ket',92,'oklch(.58 .15 40)','Ke']];
 
+  let raf3D = 0;
+  function apply3DTransforms() {
+    if ($('#sc')) {
+      $('#sc').style.setProperty('--rx', rx + 'deg');
+      $('#sc').style.setProperty('--ry', ry + 'deg');
+      $('#cy').style.setProperty('--w', wA + 'deg');
+      $('#cy2').style.setProperty('--w', wB + 'deg');
+      $('#dp').style.setProperty('--d', dD + 'deg');
+    }
+  }
+  function loop3D() {
+    raf3D = 0;
+    if (currentTab !== '3d' || document.hidden) return;
+    if (!rm) {
+      if (!drag) ry += 0.12;
+      if (hD && !hD()) wA += 0.12;
+      if (hD2 && !hD2()) wB += 0.12;
+      if (dDr && !dDr()) dD += 0.05;
+    }
+    apply3DTransforms();
+    if (!rm || drag || (hD && hD()) || (hD2 && hD2()) || (dDr && dDr())) {
+      raf3D = requestAnimationFrame(loop3D);
+    }
+  }
+  function sync3DLoop() {
+    if (currentTab === '3d' && !document.hidden && animStarted) {
+      apply3DTransforms();
+      if (!raf3D && !rm) raf3D = requestAnimationFrame(loop3D);
+    } else if (raf3D) {
+      cancelAnimationFrame(raf3D);
+      raf3D = 0;
+    }
+  }
+
   function setup3DInteractions() {
-    if (animStarted) return;
+    if (animStarted) { sync3DLoop(); return; }
     animStarted = true;
     const st = $('#st'), hw = $('#hw'), hw2 = $('#hw2'), dn = $('#dn');
     const ro = new ResizeObserver(() => {
@@ -2109,13 +2282,13 @@
     [st, dn, hw, hw2].forEach((x) => ro.observe(x));
 
     st.onpointerdown = (e) => { drag = 1; lx = e.clientX; ly = e.clientY; st.setPointerCapture(e.pointerId); };
-    st.onpointermove = (e) => { if (!drag) return; ry += (e.clientX - lx) * 0.5; rx = Math.min(-15, Math.max(-85, rx - (e.clientY - ly) * 0.3)); lx = e.clientX; ly = e.clientY; };
+    st.onpointermove = (e) => { if (!drag) return; ry += (e.clientX - lx) * 0.5; rx = Math.min(-15, Math.max(-85, rx - (e.clientY - ly) * 0.3)); lx = e.clientX; ly = e.clientY; apply3DTransforms(); };
     st.onpointerup = st.onpointercancel = () => { drag = 0; };
 
     const spin = (el, sl, mvf, tap) => {
       let dr = 0, x0 = 0, mv = 0, t = null;
       el.addEventListener('pointerdown', (e) => { dr = 1; x0 = e.clientX; mv = 0; t = e.target.closest(sl); el.setPointerCapture(e.pointerId); });
-      el.addEventListener('pointermove', (e) => { if (!dr) return; const d = e.clientX - x0; x0 = e.clientX; mv += Math.abs(d); mvf(d); });
+      el.addEventListener('pointermove', (e) => { if (!dr) return; const d = e.clientX - x0; x0 = e.clientX; mv += Math.abs(d); mvf(d); apply3DTransforms(); });
       el.addEventListener('pointerup', () => { if (!dr) return; dr = 0; if (mv < 6 && t) tap(t); });
       el.addEventListener('pointercancel', () => { dr = 0; });
       return () => dr;
@@ -2124,22 +2297,8 @@
     hD2 = spin(hw2, '.hp', (d) => { wB += d * 0.4; }, (t) => selectGraha3D(+t.dataset.h));
     dDr = spin(dn, '.dli', (d) => { dD += d * 0.4; }, (t) => selectDasha3D(+t.dataset.k));
 
-    (function loop() {
-      if (currentTab === '3d' && !rm) {
-        if (!drag) ry += 0.12;
-        if (!hD()) wA += 0.12;
-        if (!hD2()) wB += 0.12;
-        if (!dDr()) dD += 0.05;
-      }
-      if ($('#sc')) {
-        $('#sc').style.setProperty('--rx', rx + 'deg');
-        $('#sc').style.setProperty('--ry', ry + 'deg');
-        $('#cy').style.setProperty('--w', wA + 'deg');
-        $('#cy2').style.setProperty('--w', wB + 'deg');
-        $('#dp').style.setProperty('--d', dD + 'deg');
-      }
-      requestAnimationFrame(loop);
-    })();
+    document.addEventListener('visibilitychange', sync3DLoop);
+    sync3DLoop();
   }
 
   function render3DTab() {
@@ -2297,6 +2456,7 @@
         const b = e.target.closest('button[data-sys]'); if (!b) return;
         E.setSystem(b.dataset.sys);
         $$('#systemSeg button').forEach((x) => x.classList.toggle('on', x.dataset.sys === b.dataset.sys));
+        if ($('#sysApproxBanner')) $('#sysApproxBanner').classList.toggle('hid', b.dataset.sys !== 'vakkiyam');
         if (activeId) selectProfile(activeId);
         syncPdfSys();
       };
@@ -2680,6 +2840,45 @@
       if (coverEl) coverEl.insertAdjacentHTML('afterend', tocHtml);
       else bookletEl.insertAdjacentHTML('afterbegin', tocHtml);
     }
+
+    // Add consistent page numbers to every printable booklet page
+    const allPages = [...bookletEl.querySelectorAll('.pb-page')];
+    const totalP = allPages.length;
+    allPages.forEach((pg, idx) => {
+      if (pg.id === 'pb-cover') return;
+      pg.insertAdjacentHTML('beforeend', `<div class="pb-page-foot"><span>Jathaka 3D · ${c.name} · ${sysEnFull}</span><span>Page ${idx + 1} of ${totalP}</span></div>`);
+    });
+  }
+
+  /* ========================================================================
+     LAZY LOADER FOR PDF LIBRARIES (Loaded ONLY when Share PDF is clicked!)
+     ======================================================================== */
+  let pdfLibsPromise = null;
+  function loadExternalScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error('Failed to load ' + src));
+      document.head.appendChild(s);
+    });
+  }
+  function ensurePdfLibs() {
+    if (typeof window.html2canvas === 'function' && window.jspdf && window.jspdf.jsPDF) {
+      return Promise.resolve();
+    }
+    if (!pdfLibsPromise) {
+      pdfLibsPromise = Promise.all([
+        typeof window.html2canvas === 'function'
+          ? Promise.resolve()
+          : loadExternalScript('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'),
+        window.jspdf && window.jspdf.jsPDF
+          ? Promise.resolve()
+          : loadExternalScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js')
+      ]).catch((err) => { pdfLibsPromise = null; throw err; });
+    }
+    return pdfLibsPromise;
   }
 
   /* ========================================================================
@@ -2723,12 +2922,18 @@
     progBar.style.width = '0%';
 
     if (typeof window.html2canvas !== 'function' || !window.jspdf || !window.jspdf.jsPDF) {
-      progWrap.classList.add('hid');
-      statusEl.innerHTML = S2(
-        'PDF generator libraries require an internet connection to load. You can still use 🖨️ PDF Booklet → Save as PDF completely offline!',
-        'PDF பகிர்வு நூலகம் இணைய இணைப்பு தேவைப்படுகிறது. ஆஃப்லைனில் 🖨️ PDF புத்தகம் → Save as PDF பயன்படுத்தவும்.'
-      );
-      return;
+      statusEl.textContent = isPureTamil() ? 'PDF பகிர்வு கருவிகளை ஏற்றுகிறது...' : 'Loading PDF export libraries on demand...';
+      try {
+        await ensurePdfLibs();
+      } catch (_) {
+        progWrap.classList.add('hid');
+        statusEl.innerHTML = S2(
+          'PDF share libraries require an internet connection to load on demand. You can still use PDF Booklet → Save as PDF completely offline!',
+          'PDF பகிர்வு நூலகம் இணைய இணைப்பு தேவைப்படுகிறது. ஆஃப்லைனில் PDF புத்தகம் → Save as PDF பயன்படுத்தவும்.'
+        );
+        return;
+      }
+      if (token !== shareCancelToken) return;
     }
 
     buildPrintBooklet(selectedSet);
@@ -2854,6 +3059,7 @@
     if (activeChart && (dirtyTabs.has(tab) || tab === '3d')) {
       renderTabNow(tab);
     }
+    sync3DLoop();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -3152,10 +3358,11 @@
   }
 
   function bindEvents() {
-    // Sync Panchangam System Switcher (Thirukanitha vs Vakkiyam)
+    // Sync Panchangam System Switcher (Thirukanitha vs Vakkiyam) + Honest Approximation Notice
     const syncSysSeg = () => {
       const curSys = E.getSystem();
       $$('#systemSeg button').forEach((x) => x.classList.toggle('on', x.dataset.sys === curSys));
+      if ($('#sysApproxBanner')) $('#sysApproxBanner').classList.toggle('hid', curSys !== 'vakkiyam');
     };
     syncSysSeg();
     if ($('#systemSeg')) {
@@ -3243,7 +3450,7 @@
       try {
         const l = localStorage.getItem('jathaka3d_lang');
         const m = localStorage.getItem('jathaka3d_mode');
-        const th = localStorage.getItem('jathaka3d_theme');
+        const th = localStorage.getItem('jathaka3d_theme_v2');
         if (l && ['en', 'ta', 'both'].includes(l)) {
           document.body.dataset.l = l;
           $$('#langSeg button').forEach((x) => x.classList.toggle('on', x.dataset.l === l));
@@ -3279,7 +3486,7 @@
     $('#themeBtn').onclick = () => {
       const root = document.documentElement;
       root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-      try { localStorage.setItem('jathaka3d_theme', root.dataset.theme); } catch (_) {}
+      try { localStorage.setItem('jathaka3d_theme_v2', root.dataset.theme); } catch (_) {}
     };
     $('#sharePdfBtn').onclick = () => openPdfModal('share');
     $('#closeShareModal').onclick = closeShareModal;
@@ -3368,82 +3575,155 @@
       renderServicesTab();
     };
 
-    // Place autocomplete + automatic coordinate sync & online Nominatim fallback
-    let placeDirty = false;
-    async function resolvePlaceWithFallback() {
-      if (resolvePlaceInput()) { placeDirty = false; return true; }
+    // Guided Birth Form: Ambiguity-Safe India Place Search, Online Nominatim Cache & Review Card
+    function getGeoCache() {
+      try { return JSON.parse(localStorage.getItem(GEO_CACHE_KEY) || '{}'); } catch (_) { return {}; }
+    }
+    function setGeoCache(qKey, arr) {
+      try {
+        const c = getGeoCache();
+        c[qKey] = arr;
+        const keys = Object.keys(c);
+        if (keys.length > 40) delete c[keys[0]];
+        localStorage.setItem(GEO_CACHE_KEY, JSON.stringify(c));
+      } catch (_) {}
+    }
+
+    async function searchPlaceOnline(q) {
+      const key = q.toLowerCase();
+      const cached = getGeoCache()[key];
+      if (Array.isArray(cached) && cached.length) return cached;
+      // Prioritize India results while still allowing international cities
+      const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&q=${encodeURIComponent(q)}`;
+      const res = await fetch(url);
+      if (!res.ok) return [];
+      const data = await res.json();
+      if (!Array.isArray(data) || !data.length) return [];
+      const mapped = data.map((item) => {
+        const la = parseFloat(item.lat), lo = parseFloat(item.lon);
+        const ad = item.address || {};
+        const town = ad.city || ad.town || ad.village || ad.suburb || ad.county || (item.display_name || q).split(',')[0];
+        const state = ad.state || ad.state_district || ad.region || '';
+        const country = ad.country || '';
+        const tzName = E.estimateTzNameFromCoords(la, lo);
+        const tz = E.estimateTzFromCoords(la, lo);
+        return { n: town, g: state, country, la, lo, tz, tzName, ab: country !== 'India' };
+      });
+      setGeoCache(key, mapped);
+      return mapped;
+    }
+
+    async function resolvePlaceWithFallback(explicitSearch = false) {
+      if (resolvePlaceInput(explicitSearch)) return true;
       const q = $('#fPlace').value.trim();
       if (!q || q.length < 2) return false;
+      // If local candidates are already displayed for disambiguation, do NOT overwrite with silent auto-select
+      if (lastPlaceCandidates.length > 1 && !explicitSearch) return false;
       try {
-        $('#placeStatus').textContent = '🔍 Searching online map for coordinates...';
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data[0]) {
-            const la = parseFloat(data[0].lat), lo = parseFloat(data[0].lon);
-            const tz = E.estimateTzFromCoords(la, lo);
-            applyPlaceObj({ n: q, g: '', la, lo, tz }, ' (Resolved online — verify UTC offset)');
-            placeDirty = false;
-            return true;
-          }
+        $('#placeStatus').innerHTML = `<div class="place-warn-pill">${S2('Searching online map for matching towns & villages...', 'இணைய வரைபடத்தில் ஊரைத் தேடுகிறது...')}</div>`;
+        const onlineHits = await searchPlaceOnline(q);
+        if (onlineHits.length === 1 && !explicitSearch) {
+          $('#fPlace').value = E.lab(onlineHits[0]);
+          applyPlaceObj(onlineHits[0], ' (Online geocode)');
+          return true;
+        }
+        if (onlineHits.length >= 1) {
+          renderPlaceCandidates(onlineHits, 'Online matches — select your exact birthplace (town, district & state):');
+          $('#placeStatus').innerHTML = `<div class="place-warn-pill">${S2('Please click your exact birthplace from the search results above.', 'மேலே உள்ள தேடல் முடிவுகளில் உங்கள் ஊரைத் தேர்ந்தெடுக்கவும்.')}</div>`;
+          return false;
         }
       } catch (_) {}
       return false;
     }
 
+    // Live DOB, TOB (AM/PM sync), and Name preview updates
+    $('#fName').oninput = updateBirthReviewBox;
+    $('#fDob').onchange = updateBirthReviewBox;
+    $('#fTob').oninput = updateBirthReviewBox;
+    $('#fTob').onchange = updateBirthReviewBox;
+    if ($('#tobAmBtn')) {
+      $('#tobAmBtn').onclick = () => {
+        const v = $('#fTob').value || '09:00';
+        let [h, m] = v.split(':').map(Number);
+        if (h >= 12) h -= 12;
+        $('#fTob').value = `${String(h).padStart(2, '0')}:${String(m || 0).padStart(2, '0')}`;
+        updateBirthReviewBox();
+      };
+    }
+    if ($('#tobPmBtn')) {
+      $('#tobPmBtn').onclick = () => {
+        const v = $('#fTob').value || '13:00';
+        let [h, m] = v.split(':').map(Number);
+        if (h < 12) h += 12;
+        $('#fTob').value = `${String(h).padStart(2, '0')}:${String(m || 0).padStart(2, '0')}`;
+        updateBirthReviewBox();
+      };
+    }
+
+    // Ambiguity-safe Place Input: NEVER silently selects on blur!
     $('#fPlace').oninput = () => {
-      placeDirty = true;
+      placeConfirmed = false;
       $('#fLat').value = '';
       $('#fLon').value = '';
-      const v = $('#fPlace').value.trim().toLowerCase();
-      if (!v) { $('#sgx').innerHTML = ''; return; }
-      const hits = E.PL.filter((p) => p.n.toLowerCase().startsWith(v))
-        .concat(E.PL.filter((p) => !p.n.toLowerCase().startsWith(v) && (p.n + ' ' + p.g).toLowerCase().includes(v)))
-        .slice(0, 6);
-      $('#sgx').innerHTML = hits.map((p) => `<button type="button" data-i="${E.PL.indexOf(p)}">${E.lab(p)}</button>`).join('');
-    };
-    $('#fPlace').onblur = () => {
-      if (placeDirty && $('#fPlace').value.trim() && (!$('#fLat').value || !$('#fLon').value)) {
-        resolvePlaceInput();
+      $('#formErr').textContent = '';
+      updateBirthReviewBox();
+      const q = $('#fPlace').value.trim();
+      if (!q) { $('#sgx').innerHTML = ''; $('#placeStatus').innerHTML = ''; lastPlaceCandidates = []; return; }
+      const hits = E.searchPlaces(q, 8);
+      if (hits.length) {
+        const topName = hits[0].n.toLowerCase();
+        const sameName = hits.filter((h) => h.n.toLowerCase() === topName).length;
+        renderPlaceCandidates(hits, sameName >= 2
+          ? `Multiple places named "${hits[0].n}" exist — pick the exact state:`
+          : 'Matching places (South India prioritized) — tap to confirm:');
+        $('#placeStatus').innerHTML = '';
+      } else {
+        $('#sgx').innerHTML = '';
+        lastPlaceCandidates = [];
+        $('#placeStatus').innerHTML = `<div class="place-warn-pill">${S2('No offline match yet — tap Search to look up any Indian village/town online.', 'ஆஃப்லைனில் இல்லை — Search தட்டி எந்த ஊரையும் இணையத்தில் தேடவும்.')}</div>`;
       }
     };
     $('#sgx').onclick = (e) => {
-      const b = e.target.closest('button'); if (!b) return;
-      const p = E.PL[+b.dataset.i];
+      const b = e.target.closest('button[data-cand]'); if (!b) return;
+      const p = lastPlaceCandidates[+b.dataset.cand];
+      if (!p) return;
       $('#fPlace').value = E.lab(p);
       applyPlaceObj(p);
-      placeDirty = false;
-      $('#sgx').innerHTML = '';
     };
-    $('#findPlaceBtn').onclick = () => { resolvePlaceWithFallback(); };
+    $('#findPlaceBtn').onclick = () => { resolvePlaceWithFallback(true); };
 
     // Form submit & delete
     $('#birthForm').onsubmit = async (e) => {
       e.preventDefault();
-      if (placeDirty || $('#fLat').value === '' || $('#fLon').value === '') {
-        const ok = await resolvePlaceWithFallback();
-        if (!ok && ($('#fLat').value === '' || $('#fLon').value === '')) {
-          $('#formErr').textContent = 'Please select a town suggestion or enter Latitude and Longitude.';
+      $('#formErr').textContent = '';
+      if (!placeConfirmed || $('#fLat').value === '' || $('#fLon').value === '') {
+        const ok = await resolvePlaceWithFallback(false);
+        if (!ok || !placeConfirmed) {
+          $('#formErr').textContent = isPureTamil()
+            ? 'பட்டியலில் இருந்து உங்கள் சரியான பிறந்த ஊரைத் தேர்ந்தெடுக்கவும்.'
+            : 'Please select and confirm your exact birthplace from the candidate list before calculating.';
           return;
         }
       }
       const id = $('#fId').value || ('p_' + Date.now());
+      const tzName = ($('#fTzName') && $('#fTzName').value) || E.estimateTzNameFromCoords(parseFloat($('#fLat').value), parseFloat($('#fLon').value));
       const prof = {
         id,
         name: $('#fName').value.trim(),
-        gender: $('#fGender').value,
+        gender: $('#fGender').value || 'unspecified',
         dob: $('#fDob').value,
         tob: $('#fTob').value,
         place: $('#fPlace').value.trim(),
         lat: parseFloat($('#fLat').value),
         lon: parseFloat($('#fLon').value),
         tz: parseFloat($('#fTz').value),
+        tzName,
         overrideLagna: $('#fOvL').value,
         overrideRasi: $('#fOvR').value,
         overrideNak: $('#fOvN').value
       };
       if (!prof.name || !prof.dob || !prof.tob || isNaN(prof.lat) || isNaN(prof.lon)) {
-        $('#formErr').textContent = 'Please complete Name, Date, Time, and Coordinates.';
+        $('#formErr').textContent = 'Please complete Name, Date of Birth, Time of Birth, and confirm a Place of Birth.';
         return;
       }
       const idx = profiles.findIndex((x) => x.id === id);

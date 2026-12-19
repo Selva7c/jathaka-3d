@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Jathaka 3D — Vedic Charts, Peyarchi, Porutham &amp; PDF Booklet</title>
-  <meta name="theme-color" content="#111b33">
+  <meta name="theme-color" content="#132240">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
@@ -157,10 +157,21 @@
           <button type="button" data-m="0">Jyotish</button>
           <button type="button" data-m="2" class="on">Both</button>
         </div>
-        <button type="button" class="pill-btn" id="themeBtn" title="Toggle Dark/Light">🌓</button>
-        <button type="button" class="pill-btn primary pdf-compact" id="sharePdfBtn">📤 <span class="lE">Share PDF</span><span class="lT">PDF பகிர்</span></button>
-        <button type="button" class="pill-btn primary pdf-compact" id="pdfBtn">🖨️ <span class="lE">PDF Booklet</span><span class="lT">PDF புத்தகம்</span></button>
-        <button type="button" class="pill-btn danger-btn pdf-compact" id="topSignOutBtn" title="Sign Out">🚪 <span class="lE">Sign Out</span><span class="lT">வெளியேறு</span></button>
+        <button type="button" class="pill-btn" id="themeBtn" title="Toggle Light / Dark Cosmic Navy" aria-label="Toggle Light or Dark Theme">
+          <svg class="ico ico-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+        <button type="button" class="pill-btn primary pdf-compact" id="sharePdfBtn">
+          <svg class="ico ico-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          <span class="lE">Share PDF</span><span class="lT">PDF பகிர்</span>
+        </button>
+        <button type="button" class="pill-btn primary pdf-compact" id="pdfBtn">
+          <svg class="ico ico-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          <span class="lE">PDF Booklet</span><span class="lT">PDF புத்தகம்</span>
+        </button>
+        <button type="button" class="pill-btn danger-btn pdf-compact" id="topSignOutBtn" title="Sign Out">
+          <svg class="ico ico-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span class="lE">Sign Out</span><span class="lT">வெளியேறு</span>
+        </button>
       </div>
     </div>
   </header>
@@ -180,18 +191,37 @@
         <div class="sys-switch-wrap">
           <span class="dock-lbl" style="font-size:0.7rem"><span class="lE">Calculation Method</span><span class="lT">கணிப்பு முறை</span></span>
           <div class="seg" id="systemSeg" role="group" aria-label="Panchangam calculation method">
-            <button type="button" data-sys="thirukanitha" class="on">✦ <span class="lE">Thirukanitha</span><span class="lT">திருக்கணிதம்</span></button>
-            <button type="button" data-sys="vakkiyam">📜 <span class="lE">Vakkiyam</span><span class="lT">வாக்கியம்</span></button>
+            <button type="button" data-sys="thirukanitha" class="on"><span class="lE">Thirukanitha</span><span class="lT">திருக்கணிதம்</span></button>
+            <button type="button" data-sys="vakkiyam"><span class="lE">Vakkiyam (Approx.)</span><span class="lT">வாக்கியம் (தோராயம்)</span></button>
           </div>
         </div>
         <div class="user-bar-mini" id="userMiniBar">
-          <span class="badge b-gold" id="userBadgeLbl">👤 Guest</span>
-          <button type="button" class="pill-btn hid" id="openAdminBtn" style="padding:5px 11px;font-size:0.78rem" title="Open Admin Tracking &amp; Analytics Page">🛡️ <span class="lE">Admin Dashboard</span><span class="lT">நிர்வாகம்</span></button>
-          <button type="button" class="pill-btn" id="openTrackerBtn" style="padding:5px 11px;font-size:0.78rem" title="User Login Location Tracking &amp; Measurement">📍 <span class="lE">Tracking</span><span class="lT">இடப் பதிவு</span></button>
-          <button type="button" class="pill-btn" id="signOutBtn" style="padding:5px 11px;font-size:0.78rem" title="Switch User or Sign Out">🔑 <span class="lE">Switch User</span><span class="lT">பயனர் மாற்று</span></button>
+          <span class="badge b-gold" id="userBadgeLbl">Guest</span>
+          <button type="button" class="pill-btn hid" id="openAdminBtn" style="padding:5px 11px;min-height:34px;font-size:0.78rem" title="Open Admin Tracking &amp; Analytics Page">
+            <svg class="ico ico-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span class="lE">Admin</span><span class="lT">நிர்வாகம்</span>
+          </button>
+          <button type="button" class="pill-btn" id="openTrackerBtn" style="padding:5px 11px;min-height:34px;font-size:0.78rem" title="User Login Location Tracking &amp; Measurement">
+            <svg class="ico ico-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span class="lE">Tracking</span><span class="lT">இடப் பதிவு</span>
+          </button>
+          <button type="button" class="pill-btn" id="signOutBtn" style="padding:5px 11px;min-height:34px;font-size:0.78rem" title="Switch User or Sign Out">
+            <svg class="ico ico-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+            <span class="lE">Switch User</span><span class="lT">பயனர் மாற்று</span>
+          </button>
         </div>
       </div>
     </section>
+
+    <!-- Honest Calculation Transparency Banner (Displayed when Experimental Vakkiyam Mode is Active) -->
+    <div id="sysApproxBanner" class="sys-approx-banner hid" role="status">
+      <svg class="ico ico-m" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <div>
+        <strong><span class="lE">Vakkiyam Mode (Experimental / Approximate):</span><span class="lT">வாக்கியம் முறை (தோராய கணிப்பு):</span></strong>
+        <span class="lE">Uses Surya Siddhanta Ayanamsa (54″/yr) with temple-almanac transit offsets. This is not a full classical tabular Chandra Vakya Siddhanta engine — verify critical muhurthams against a printed Vakya Panchangam, or switch to Thirukanitha (Lahiri) for exact astronomical positions.</span>
+        <span class="lT">சூரிய சித்தாந்த அயனாம்சம் மற்றும் கோயில் பெயர்ச்சி திருத்தங்களைக் கொண்ட தோராய முறை. முக்கிய முகூர்த்தங்களுக்கு அச்சிடப்பட்ட வாக்கிய பஞ்சாங்கத்துடன் சரிபார்க்கவும்.</span>
+      </div>
+    </div>
 
     <!-- Saved Family Profiles Bar (Always Accessible) -->
     <section class="glass prof-bar" id="profSection">
@@ -210,66 +240,111 @@
       </div>
     </section>
 
-    <!-- Birth Details Form Modal / Panel -->
+    <!-- Guided Birth Details Form (Only 4 Essential Fields: Name, DOB, TOB, Place) -->
     <section class="glass" id="formPanel">
-      <div class="row" style="justify-content:space-between;margin-bottom:10px">
-        <h2 id="formTitle">
-          <span class="lE">Enter Birth Details</span>
-          <span class="lT">பிறப்பு விவரங்களை உள்ளிடவும்</span>
-        </h2>
-        <button type="button" class="pill-btn hid" id="cancelFormBtn">✕ Close</button>
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <div>
+          <h2 id="formTitle" style="margin-bottom:2px">
+            <span class="lE">Enter Birth Details</span>
+            <span class="lT">பிறப்பு விவரங்களை உள்ளிடவும்</span>
+          </h2>
+          <p class="mut" style="margin:0;font-size:0.84rem">
+            <span class="lE">Enter Name, Date, Time, and Birthplace. Coordinates and Indian / historical time zones are resolved automatically.</span>
+            <span class="lT">பெயர், பிறந்த தேதி, நேரம் மற்றும் ஊரை மட்டும் உள்ளிடவும். அட்சரேகை, தீர்க்கரேகை மற்றும் நேர மண்டலம் தானாகக் கணிக்கப்படும்.</span>
+          </p>
+        </div>
+        <button type="button" class="pill-btn hid" id="cancelFormBtn">✕ <span class="lE">Close</span><span class="lT">மூடு</span></button>
       </div>
-      <form class="fm" id="birthForm" autocomplete="off">
+      <form class="fm" id="birthForm" autocomplete="off" style="margin-top:14px">
         <input type="hidden" id="fId">
+        <input type="hidden" id="fTzName" value="Asia/Kolkata">
         <label>
-          <span><span class="lE">Name *</span> <span class="lT">பெயர் *</span></span>
-          <input id="fName" required placeholder="e.g. Karthik / Priya">
+          <span><span class="lE">1. Full Name *</span> <span class="lT">1. பெயர் *</span></span>
+          <input id="fName" required placeholder="e.g. Karthik / SelvaKumar / பிரியா">
         </label>
         <label>
-          <span><span class="lE">Role / Gender</span> <span class="lT">பாலினம்</span></span>
-          <select id="fGender">
-            <option value="male">Male / ஆண்</option>
-            <option value="female">Female / பெண்</option>
-            <option value="other">Other / மற்றவை</option>
-          </select>
-        </label>
-        <label>
-          <span><span class="lE">Date of Birth *</span> <span class="lT">பிறந்த தேதி *</span></span>
+          <span><span class="lE">2. Date of Birth *</span> <span class="lT">2. பிறந்த தேதி *</span></span>
           <input id="fDob" type="date" required>
+          <small id="dobPreview" style="color:var(--acc);font-weight:600"></small>
         </label>
         <label>
-          <span><span class="lE">Time of Birth *</span> <span class="lT">பிறந்த நேரம் *</span></span>
+          <span><span class="lE">3. Time of Birth *</span> <span class="lT">3. பிறந்த நேரம் *</span></span>
           <input id="fTob" type="time" required>
-          <small>Exact time ensures accurate Lagna, D9 &amp; Dasha dates.</small>
+          <div class="tob-ampm-row">
+            <span class="tob-ampm-badge" id="tobPreview">12-hr preview</span>
+            <button type="button" class="pill-btn" id="tobAmBtn" style="min-height:28px;padding:2px 9px;font-size:0.74rem">AM</button>
+            <button type="button" class="pill-btn" id="tobPmBtn" style="min-height:28px;padding:2px 9px;font-size:0.74rem">PM</button>
+          </div>
         </label>
         <div class="full">
-          <label>
-            <span><span class="lE">Place of Birth * (Town, City, or paste Lat, Lon / Google Maps link)</span> <span class="lT">பிறந்த ஊர் *</span></span>
+          <label for="fPlace">
+            <span><span class="lE">4. Place of Birth * (Town, Taluk, District or City — English or தமிழ்)</span> <span class="lT">4. பிறந்த ஊர் * (நகரம் / வட்டம் / மாவட்டம்)</span></span>
           </label>
-          <div class="row" style="margin-top:4px">
-            <input id="fPlace" required placeholder="e.g. Sathyamangalam, Tiruppur, Chennai, or 11.50, 77.24">
-            <button type="button" class="pill-btn active" id="findPlaceBtn">📍 Find</button>
+          <div class="row" style="margin-top:5px">
+            <input id="fPlace" required placeholder="e.g. Madurai, Tiruppur, Salem, Kochi, சென்னை, கோவை">
+            <button type="button" class="pill-btn active" id="findPlaceBtn">
+              <svg class="ico ico-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <span class="lE">Search</span><span class="lT">தேடு</span>
+            </button>
           </div>
           <div id="sgx"></div>
-          <p class="mut" id="placeStatus" style="margin-top:4px;font-size:0.82rem"></p>
+          <div id="placeStatus"></div>
         </div>
-        <div class="g3">
-          <label>Latitude<input id="fLat" type="number" step="0.0001" required></label>
-          <label>Longitude<input id="fLon" type="number" step="0.0001" required></label>
-          <label>UTC Offset<input id="fTz" type="number" step="0.25" value="5.5" required></label>
+
+        <!-- Pre-Calculation Review Box (Shows Confirmed Place & Resolved Civil Timezone Before Calculating) -->
+        <div class="full birth-review-card hid" id="birthReviewBox">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
+            <strong style="font-size:0.86rem;color:var(--acc)">
+              <span class="lE">Review Birth Details Before Calculation</span>
+              <span class="lT">கணிப்பதற்கு முன் விவரங்களை சரிபார்க்கவும்</span>
+            </strong>
+            <span class="badge b-good" id="reviewReadyBadge"><span class="lE">Verified Location &amp; Timezone</span><span class="lT">இடம் &amp; நேர மண்டலம் உறுதி</span></span>
+          </div>
+          <div class="birth-review-grid" id="birthReviewGrid"></div>
+          <p class="mut hid" id="reviewHistTzNote" style="margin:8px 0 0;font-size:0.8rem;color:var(--mixed);font-weight:600"></p>
         </div>
+
+        <details class="drawer full" id="advCoordDrawer">
+          <summary>
+            <svg class="ico ico-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span class="lE">Optional: Gender (for Marriage Matching) &amp; Advanced Coordinates / Timezone</span>
+            <span class="lT">விருப்பம்: பாலினம் &amp; அட்சரேகை / நேர மண்டலம்</span>
+          </summary>
+          <div class="fm" style="margin-top:10px">
+            <label>
+              <span><span class="lE">Gender (Optional)</span> <span class="lT">பாலினம் (விருப்பம்)</span></span>
+              <select id="fGender">
+                <option value="unspecified">Prefer not to say / குறிப்பிடவில்லை</option>
+                <option value="male">Male / ஆண்</option>
+                <option value="female">Female / பெண்</option>
+                <option value="other">Other / மற்றவை</option>
+              </select>
+            </label>
+            <label>Latitude<input id="fLat" type="number" step="0.0001" required></label>
+            <label>Longitude<input id="fLon" type="number" step="0.0001" required></label>
+            <label>UTC Offset (hrs)<input id="fTz" type="number" step="0.01" value="5.5" required></label>
+          </div>
+          <p class="mut" style="margin-top:6px;font-size:0.78rem">
+            <span class="lE">Tip: Ordinary users do not need to edit these values. Coordinates and historical time zones (such as Asia/Kolkata UTC+05:30 or 1942–45 War Time) are filled automatically from your selected birthplace.</span>
+            <span class="lT">குறிப்பு: பிறந்த ஊரைத் தேர்ந்தெடுத்தவுடன் அட்சரேகை, தீர்க்கரேகை மற்றும் நேர மண்டலம் தானாக நிரப்பப்படும்.</span>
+          </p>
+        </details>
+
         <details class="drawer full">
-          <summary><span class="lE">Optional: Manual Lagna / Rasi / Nakshatra override</span> <span class="lT">விருப்பம்: லக்னம் / ராசி / நட்சத்திரம்</span></summary>
+          <summary><span class="lE">Optional: Manual Lagna / Rasi / Nakshatra override</span> <span class="lT">விருப்பம்: லக்னம் / ராசி / நட்சத்திரம் திருத்தம்</span></summary>
           <div class="g3" style="margin-top:8px">
             <label>Lagna<select id="fOvL"></select></label>
             <label>Rasi (Moon)<select id="fOvR"></select></label>
             <label>Nakshatra<select id="fOvN"></select></label>
           </div>
-          <p class="mut" style="margin-top:6px;font-size:0.8rem">Note: Overriding Moon Rasi/Nakshatra sets the Moon to the midpoint, making Dasha dates approximate.</p>
+          <p class="mut" style="margin-top:6px;font-size:0.8rem">
+            <span class="lE">Transparency note: Overriding Moon Rasi or Nakshatra places the Moon at the midpoint of the selected division, so Dasha dates and planetary degrees will be marked as approximate.</span>
+            <span class="lT">குறிப்பு: ராசி அல்லது நட்சத்திரத்தை மாற்றினால் தசா தேதிகள் தோராயமானவை எனக் குறிக்கப்படும்.</span>
+          </p>
         </details>
-        <div class="full row" style="justify-content:flex-end;gap:10px">
-          <button type="button" class="pill-btn hid" id="delProfBtn" style="color:var(--care);border-color:var(--care)">🗑️ Delete Profile</button>
-          <button type="submit" class="pill-btn primary" style="padding:10px 22px">✨ <span class="lE">Save &amp; Build Chart</span><span class="lT">சேமித்து ஜாதகம் உருவாக்கு</span></button>
+        <div class="full row" style="justify-content:flex-end;gap:10px;flex-wrap:wrap">
+          <button type="button" class="pill-btn hid danger-btn" id="delProfBtn"><span class="lE">Delete Profile</span><span class="lT">ஜாதகம் நீக்கு</span></button>
+          <button type="submit" class="pill-btn primary" style="padding:10px 24px"><span class="lE">Calculate &amp; Save Horoscope</span><span class="lT">சேமித்து ஜாதகம் உருவாக்கு</span></button>
         </div>
         <p class="err full" id="formErr"></p>
       </form>
@@ -513,16 +588,40 @@
     </div>
   </main>
 
-  <!-- Mobile-First Bottom Navigation (Pure Tamil when Tamil selected; Admin tab shown for Admin role) -->
+  <!-- Mobile-First Bottom Navigation (Clean Lucide-Style Inline SVGs, Pure Tamil Supported) -->
   <nav class="bnav" id="bottomNav" aria-label="Main navigation">
-    <button type="button" data-tab="home" class="on"><i>🏠</i><span><span class="lE">Home</span><span class="lT">முகப்பு</span></span></button>
-    <button type="button" data-tab="summary"><i>🌟</i><span><span class="lE">Summary</span><span class="lT">சுருக்கம்</span></span></button>
-    <button type="button" data-tab="chart"><i>📜</i><span><span class="lE">Chart</span><span class="lT">கட்டம்</span></span></button>
-    <button type="button" data-tab="peyarchi"><i>🪐</i><span><span class="lE">Peyarchi</span><span class="lT">பெயர்ச்சி</span></span></button>
-    <button type="button" data-tab="services"><i>✨</i><span><span class="lE">Services</span><span class="lT">சேவைகள்</span></span></button>
-    <button type="button" data-tab="compare"><i>🤝</i><span><span class="lE">Compare</span><span class="lT">ஒப்பீடு</span></span></button>
-    <button type="button" data-tab="3d"><i>🌌</i><span><span class="lE">3D</span><span class="lT">3D</span></span></button>
-    <button type="button" data-tab="admin" id="adminNavBtn" class="hid"><i>🛡️</i><span><span class="lE">Admin</span><span class="lT">நிர்வாகம்</span></span></button>
+    <button type="button" data-tab="home" class="on">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span><span class="lE">Home</span><span class="lT">முகப்பு</span></span>
+    </button>
+    <button type="button" data-tab="summary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      <span><span class="lE">Summary</span><span class="lT">சுருக்கம்</span></span>
+    </button>
+    <button type="button" data-tab="chart">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+      <span><span class="lE">Chart</span><span class="lT">கட்டம்</span></span>
+    </button>
+    <button type="button" data-tab="peyarchi">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-22 12 12)"/></svg>
+      <span><span class="lE">Peyarchi</span><span class="lT">பெயர்ச்சி</span></span>
+    </button>
+    <button type="button" data-tab="services">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      <span><span class="lE">Services</span><span class="lT">சேவைகள்</span></span>
+    </button>
+    <button type="button" data-tab="compare">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span><span class="lE">Match</span><span class="lT">பொருத்தம்</span></span>
+    </button>
+    <button type="button" data-tab="3d">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      <span><span class="lE">3D Sky</span><span class="lT">3D வானம்</span></span>
+    </button>
+    <button type="button" data-tab="admin" id="adminNavBtn" class="hid">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span><span class="lE">Admin</span><span class="lT">நிர்வாகம்</span></span>
+    </button>
   </nav>
 
   <!-- PDF Section Selection Modal -->
@@ -608,8 +707,7 @@
   <script src="./services.js"></script>
   <script src="./auth.js"></script>
   <script src="./tracker.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <!-- html2canvas & jsPDF are lazy-loaded on demand in app.js only when Share PDF is requested -->
   <script src="./app.js"></script>
 </body>
 </html>
