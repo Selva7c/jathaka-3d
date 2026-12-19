@@ -245,8 +245,9 @@
         camera.updateProjectionMatrix();
         renderer.setSize(w, h, false);
         const wide = w >= 920;
-        mandalaGroup.position.set(wide ? 5.2 : 0, wide ? 0.2 : 3.2, wide ? -2 : -5);
-        const sc = wide ? 0.96 : 0.68;
+        // Position the glowing 3D Zodiac Mandala cleanly on the LEFT side (as requested)
+        mandalaGroup.position.set(wide ? -5.6 : 0, wide ? 1.5 : 3.4, wide ? -2.8 : -5.2);
+        const sc = wide ? 0.88 : 0.64;
         mandalaGroup.scale.set(sc, sc, sc);
       }
       layoutMandala();

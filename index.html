@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Jathaka 3D — Vedic Charts, Peyarchi, Porutham &amp; PDF Booklet</title>
-  <meta name="theme-color" content="#05060d">
+  <meta name="theme-color" content="#111b33">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
@@ -16,24 +16,86 @@
   <canvas id="cosmicCanvas" aria-hidden="true"></canvas>
   <div class="cosmic-aura" aria-hidden="true"></div>
 
-  <!-- 3D High-Rich Multi-User Login Gate (Three.js Golden Zodiac Mandala) -->
+  <!-- 3D High-Rich Multi-User Login Gate (Left: 3D Zodiac Wheel + Features | Right: Sign In Card) -->
   <div id="authScreen" class="auth-screen hid" role="dialog" aria-modal="true" aria-label="Jathaka 3D Login">
     <canvas id="loginCanvas" class="login-canvas" aria-hidden="true"></canvas>
+
+    <!-- Login Screen Top Bar with Icons + English / Tamil Switcher -->
+    <div class="auth-topbar">
+      <div class="brand">
+        <img src="./icon-192.png" alt="Jathaka 3D">
+        <div>
+          <div class="brand-t">✦ Jathaka 3D ✦</div>
+          <div class="mut" style="font-size:0.72rem;letter-spacing:0.06em;text-transform:uppercase">
+            <span class="lE">Vedic 3D Astrology Suite</span>
+            <span class="lT">வேத 3D ஜோதிட தளம்</span>
+          </div>
+        </div>
+      </div>
+      <div class="seg" id="authLangSeg" role="group" aria-label="Login Language">
+        <button type="button" data-l="en">🌐 English</button>
+        <button type="button" data-l="ta">🕉️ தமிழ்</button>
+        <button type="button" data-l="both" class="on">✨ Both</button>
+      </div>
+    </div>
+
     <div class="auth-shell">
+      <!-- LEFT SIDE: 3D Golden Zodiac Wheel Showcase + Website Features with L-Size Icons -->
+      <div class="auth-showcase">
+        <span class="eyebrow"><span class="lE">✦ WHAT JATHAKA 3D OFFERS ✦</span><span class="lT">✦ ஜாதகம் 3D சிறப்பம்சங்கள் ✦</span></span>
+        <h2><span class="lE">Read Your 3D Vedic Horoscope Today</span><span class="lT">உங்கள் 3D வேத ஜாதக பலனை இன்றே காணுங்கள்</span></h2>
+        <p class="mut" style="margin:0"><span class="lE">Complete offline-ready Vedic Astrology workspace crafted for both traditional Tamil &amp; global users.</span><span class="lT">தமிழ் மற்றும் ஆங்கிலத்தில் முழுமையான வேத ஜோதிட கணிப்புத் தளம்.</span></p>
+        <div class="auth-feat-list" id="authFeatureList">
+          <div class="auth-feat-item">
+            <div class="auth-feat-ico">
+              <svg class="ico ico-l ico-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg>
+            </div>
+            <div>
+              <strong><span class="lE">Dual Thirukanitha &amp; Vakkiyam Engine</span><span class="lT">திருக்கணிதம் &amp; வாக்கியம் கணிப்பு</span></strong>
+              <small><span class="lE">Switch seamlessly between Lahiri Drik Ganita &amp; Traditional Tamil Vakya Panchangam for D1, D9, D10 &amp; Ashtakavarga.</span><span class="lT">ராசி, நவாம்சம், தசாம்சம் &amp; அஷ்டகவர்க்கத்தை இரு முறைகளிலும் உடனடியாகக் கணிக்கலாம்.</span></small>
+            </div>
+          </div>
+          <div class="auth-feat-item">
+            <div class="auth-feat-ico">
+              <svg class="ico ico-l ico-acc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M2 12h20"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg>
+            </div>
+            <div>
+              <strong><span class="lE">100-Year Peyarchi, Sade Sati &amp; 3D Sky</span><span class="lT">100 ஆண்டு பெயர்ச்சி, ஏழரை சனி &amp; 3D வானம்</span></strong>
+              <small><span class="lE">General &amp; Personal Sani, Guru, Rahu–Ketu transits with interactive 3D Orrery, 12 Houses &amp; Dasha Rings.</span><span class="lT">பொது &amp; தனிப்பட்ட சனி, குரு, ராகு-கேது பெயர்ச்சி மற்றும் 4 வித 3D காட்சிகள்.</span></small>
+            </div>
+          </div>
+          <div class="auth-feat-item">
+            <div class="auth-feat-ico">
+              <svg class="ico ico-l ico-good" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L9 7h6l-3-5z"/><path d="M6 10h12l-1-3H7l-1 3z"/><path d="M4 21h16"/><path d="M6 21V10h12v11"/><path d="M10 21v-5a2 2 0 0 1 4 0v5"/></svg>
+            </div>
+            <div>
+              <strong><span class="lE">Period Remedies, Porutham &amp; Palm Reading</span><span class="lT">பரிகார கோயில்கள், திருமணப் பொருத்தம் &amp; கை ரேகை</span></strong>
+              <small><span class="lE">2–4 chart Marriage (10-Porutham &amp; 36-Guna), Business &amp; Family matching, Temple Maps, Numerology &amp; Smart Palm Scan.</span><span class="lT">2–4 ஜாதக ஒப்பீடு, கோயில் வரைபடம், எண் கணிதம், ரத்தினம் &amp; ஸ்மார்ட் கை ரேகை ஆய்வு.</span></small>
+            </div>
+          </div>
+          <div class="auth-feat-item">
+            <div class="auth-feat-ico">
+              <svg class="ico ico-l ico-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </div>
+            <div>
+              <strong><span class="lE">360° Executive Summary &amp; Smart Share PDF</span><span class="lT">முழு ஜாதக சுருக்கம் &amp; PDF புத்தகம் பகிர்வு</span></strong>
+              <small><span class="lE">Customizable hyperlinked A4 PDF booklet with Table of Contents, Audio Briefing &amp; instant WhatsApp/Gmail share.</span><span class="lT">உள்ளடக்க இணைப்புடன் கூடிய A4 PDF புத்தகம், ஒலி சுருக்கம் &amp; எளிய பகிர்வு.</span></small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT SIDE: Login & Account Creation Card -->
       <div class="auth-card">
         <div class="auth-brand">
           <img src="./icon-192.png" alt="Jathaka 3D">
           <div>
-            <span class="eyebrow" style="margin-bottom:2px"><span class="lE">✦ VEDIC 3D CELESTIAL PORTAL ✦</span><span class="lT">✦ வேத 3D ஜோதிட தளம் ✦</span></span>
-            <h1 class="auth-title"><span class="lE">Jathaka 3D</span><span class="lT">ஜாதகம் 3D</span></h1>
+            <span class="eyebrow" style="margin-bottom:2px"><span class="lE">✦ MEMBER ACCESS ✦</span><span class="lT">✦ உறுப்பினர் நுழைவு ✦</span></span>
+            <h1 class="auth-title"><span class="lE">Sign In</span><span class="lT">உள்நுழைவு</span></h1>
           </div>
         </div>
-        <p class="mut" style="margin:6px 0 16px;font-size:0.88rem">
-          <span class="lE">Sign in or create your personal account to access Thirukanitha &amp; Vakkiyam horoscopes, 100-year Peyarchi, and 3D sky charts.</span>
-          <span class="lT">திருக்கணித &amp; வாக்கிய ஜாதகம், 100 ஆண்டு பெயர்ச்சி மற்றும் 3D வானம் காண உள்நுழையவும்.</span>
-        </p>
 
-        <div class="seg" id="authModeSeg" style="width:100%;margin-bottom:14px">
+        <div class="seg" id="authModeSeg" style="width:100%;margin:12px 0 14px">
           <button type="button" data-am="login" class="on" style="flex:1">🔑 <span class="lE">Sign In</span><span class="lT">உள்நுழை</span></button>
           <button type="button" data-am="register" style="flex:1">✨ <span class="lE">Create Account</span><span class="lT">புதிய கணக்கு</span></button>
         </div>
@@ -45,7 +107,7 @@
           </label>
           <label>
             <span><span class="lE">Username or Email *</span><span class="lT">பயனர் பெயர் / மின்னஞ்சல் *</span></span>
-            <input id="authUserIn" type="text" required placeholder="e.g. selva@example.com">
+            <input id="authUserIn" type="text" required placeholder="e.g. admin or user">
           </label>
           <label>
             <span><span class="lE">Password *</span><span class="lT">கடவுச்சொல் *</span></span>
@@ -64,14 +126,9 @@
 
         <div id="authQuickAccounts" class="auth-quick hid"></div>
         <p class="mut" style="font-size:0.74rem;margin:12px 0 0;text-align:center">
-          📍 <span class="lE">Login location &amp; device stats are recorded privately for tracking &amp; measurement.</span>
-          <span class="lT">உள்நுழைவு இடம் மற்றும் பயன்பாட்டு விவரங்கள் அளவீட்டிற்காகப் பதிவு செய்யப்படும்.</span>
+          📍 <span class="lE">Login location &amp; device stats are tracked securely for measurement.</span>
+          <span class="lT">உள்நுழைவு இடம் &amp; பயன்பாட்டு விவரங்கள் அளவீட்டிற்காகப் பதிவு செய்யப்படும்.</span>
         </p>
-      </div>
-      <div class="auth-showcase">
-        <span class="eyebrow"><span class="lE">✦ WHAT IS YOUR DESTINY? ✦</span><span class="lT">✦ உங்கள் ஜாதக பலன் அறிய ✦</span></span>
-        <h2><span class="lE">Read Your 3D Vedic Horoscope Today</span><span class="lT">இன்றைய 3D வேத ஜாதக பலனைக் காணுங்கள்</span></h2>
-        <p class="mut"><span class="lE">Dual Thirukanitha &amp; Vakkiyam Panchangam · 100-Year Sade Sati &amp; Peyarchi · 2–4 Chart Porutham · Smart Share PDF</span><span class="lT">திருக்கணிதம் &amp; வாக்கியம் · 100 ஆண்டு பெயர்ச்சி · திருமணப் பொருத்தம் · PDF புத்தகம்</span></p>
       </div>
     </div>
   </div>
@@ -101,8 +158,9 @@
           <button type="button" data-m="2" class="on">Both</button>
         </div>
         <button type="button" class="pill-btn" id="themeBtn" title="Toggle Dark/Light">🌓</button>
-        <button type="button" class="pill-btn primary" id="sharePdfBtn">📤 <span class="lE">Share PDF</span><span class="lT">PDF பகிர்</span></button>
-        <button type="button" class="pill-btn primary" id="pdfBtn">🖨️ <span class="lE">PDF Booklet</span><span class="lT">PDF புத்தகம்</span></button>
+        <button type="button" class="pill-btn primary pdf-compact" id="sharePdfBtn">📤 <span class="lE">Share PDF</span><span class="lT">PDF பகிர்</span></button>
+        <button type="button" class="pill-btn primary pdf-compact" id="pdfBtn">🖨️ <span class="lE">PDF Booklet</span><span class="lT">PDF புத்தகம்</span></button>
+        <button type="button" class="pill-btn danger-btn pdf-compact" id="topSignOutBtn" title="Sign Out">🚪 <span class="lE">Sign Out</span><span class="lT">வெளியேறு</span></button>
       </div>
     </div>
   </header>
@@ -128,6 +186,7 @@
         </div>
         <div class="user-bar-mini" id="userMiniBar">
           <span class="badge b-gold" id="userBadgeLbl">👤 Guest</span>
+          <button type="button" class="pill-btn hid" id="openAdminBtn" style="padding:5px 11px;font-size:0.78rem" title="Open Admin Tracking &amp; Analytics Page">🛡️ <span class="lE">Admin Dashboard</span><span class="lT">நிர்வாகம்</span></button>
           <button type="button" class="pill-btn" id="openTrackerBtn" style="padding:5px 11px;font-size:0.78rem" title="User Login Location Tracking &amp; Measurement">📍 <span class="lE">Tracking</span><span class="lT">இடப் பதிவு</span></button>
           <button type="button" class="pill-btn" id="signOutBtn" style="padding:5px 11px;font-size:0.78rem" title="Switch User or Sign Out">🔑 <span class="lE">Switch User</span><span class="lT">பயனர் மாற்று</span></button>
         </div>
@@ -440,6 +499,11 @@
           <div id="learnBox"></div>
         </section>
       </div>
+
+      <!-- TAB 7: DEDICATED ADMIN PAGE (Tracking, User Management & Location Measurement — Admin Only) -->
+      <div class="tab-view hid" id="view-admin">
+        <div id="adminPageContent"></div>
+      </div>
     </div>
 
     <div class="glass mut" style="font-size:0.82rem;margin-top:16px">
@@ -449,7 +513,7 @@
     </div>
   </main>
 
-  <!-- Mobile-First Bottom Navigation (Pure Tamil when Tamil selected!) -->
+  <!-- Mobile-First Bottom Navigation (Pure Tamil when Tamil selected; Admin tab shown for Admin role) -->
   <nav class="bnav" id="bottomNav" aria-label="Main navigation">
     <button type="button" data-tab="home" class="on"><i>🏠</i><span><span class="lE">Home</span><span class="lT">முகப்பு</span></span></button>
     <button type="button" data-tab="summary"><i>🌟</i><span><span class="lE">Summary</span><span class="lT">சுருக்கம்</span></span></button>
@@ -458,6 +522,7 @@
     <button type="button" data-tab="services"><i>✨</i><span><span class="lE">Services</span><span class="lT">சேவைகள்</span></span></button>
     <button type="button" data-tab="compare"><i>🤝</i><span><span class="lE">Compare</span><span class="lT">ஒப்பீடு</span></span></button>
     <button type="button" data-tab="3d"><i>🌌</i><span><span class="lE">3D</span><span class="lT">3D</span></span></button>
+    <button type="button" data-tab="admin" id="adminNavBtn" class="hid"><i>🛡️</i><span><span class="lE">Admin</span><span class="lT">நிர்வாகம்</span></span></button>
   </nav>
 
   <!-- PDF Section Selection Modal -->
@@ -469,6 +534,16 @@
           <span class="lT">PDF அச்சிட வேண்டிய விவரங்கள்</span>
         </h2>
         <button type="button" class="pill-btn" id="pdfCloseBtn" aria-label="Close">✕</button>
+      </div>
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 12px;border-radius:12px;background:var(--gold-soft);border:1px solid var(--line);margin-bottom:10px">
+        <span style="font-size:0.84rem;font-weight:700;color:var(--gold)">
+          📜 <span class="lE">Jathaka System:</span><span class="lT">ஜாதக கணிப்பு முறை:</span>
+          <span id="pdfSysBadge" style="color:var(--ink)"></span>
+        </span>
+        <div class="seg" id="pdfSysSeg">
+          <button type="button" data-sys="thirukanitha" class="on" style="padding:3px 10px;font-size:0.78rem"><span class="lE">Thirukanitha</span><span class="lT">திருக்கணிதம்</span></button>
+          <button type="button" data-sys="vakkiyam" style="padding:3px 10px;font-size:0.78rem"><span class="lE">Vakkiyam</span><span class="lT">வாக்கியம்</span></button>
+        </div>
       </div>
       <p class="mut" style="font-size:0.84rem;margin:0 0 10px">
         <span class="lE">Choose the sections you want included. Only the checked details will be printed to your PDF booklet.</span>

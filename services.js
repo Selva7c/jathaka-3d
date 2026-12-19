@@ -1218,43 +1218,87 @@ Return ONLY valid JSON with these exact keys:
           </div>
         </section>
 
-        <!-- 6. Featured Temple Banner & Top Priority Remedy + Lucky Profile -->
-        <section class="glass">
-          <div class="hero-banner hero-temple" style="margin-bottom:16px">
-            <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:center">
-              <div class="row" style="gap:14px;align-items:center">
-                ${svgIcon('temple', 'l', 'ico-gold')}
+        <!-- 6. Featured Temple & Sacred Life Guidance Card (L Icons + Images + Readable Bullet Points) -->
+        <section class="glass sum-last-card">
+          <div class="hero-banner hero-temple" style="margin-bottom:18px">
+            <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:14px;align-items:center">
+              <div class="row" style="gap:16px;align-items:center">
+                <div class="sum-l-badge">${svgIcon('temple', 'l', 'ico-gold')}</div>
                 <div>
-                  <span class="eyebrow"><span class="lE">✦ PRIORITY REMEDY &amp; LUCKY GUIDE ✦</span><span class="lT">✦ முக்கிய பரிகாரம் &amp; அதிர்ஷ்ட வழிகாட்டி ✦</span></span>
+                  <span class="eyebrow"><span class="lE">✦ PRIORITY REMEDY, LUCKY GUIDE &amp; ACTION PLAN ✦</span><span class="lT">✦ முக்கிய பரிகாரம், அதிர்ஷ்டம் &amp; செயல் வழிகாட்டி ✦</span></span>
                   <h2 style="margin:0"><span class="lE">Top Focus: ${E.NM[topRemP]} · ${topPx.dy[0]}</span><span class="lT">முக்கிய வழிபாடு: ${E.NMT[topRemP]} · ${topPx.dy[1]}</span></h2>
                 </div>
               </div>
               <a class="pill-btn primary" href="${templeMapUrl(topPx.tS[0][0])}" target="_blank" rel="noopener noreferrer">📍 <span class="lE">${topPx.tS[0][0]}</span><span class="lT">${topPx.tS[0][1]}</span></a>
             </div>
           </div>
-          <div class="grid2">
-            <div class="subcard">
-              <div class="rem-cell-h">${svgIcon('lotus', 'm', 'ico-gold')} <strong><span class="lE">Personal Lucky Profile</span><span class="lT">தனிப்பட்ட அதிர்ஷ்ட விவரம்</span></strong></div>
-              <ul class="rem-ul">
-                <li class="lE"><b>Lucky Days:</b> ${es.daysEn.join(', ')}</li>
-                <li class="lE"><b>Lucky Colours:</b> ${es.coloursEn.join(', ')}</li>
-                <li class="lE"><b>Lucky Numbers:</b> ${es.luckyNums.join(', ')}</li>
-                <li class="lE"><b>Ishta / Guiding Deity:</b> ${es.deityEn}</li>
+
+          <div class="sum-art-strip">
+            <div class="sum-art-tile">
+              <img src="./art-cosmos.jpg" alt="Celestial alignment" loading="lazy">
+              <div class="sum-art-cap">
+                <span class="lE">✦ ${E.S[chart.LS]} Lagna · ${E.S[chart.MS]} Rasi</span>
+                <span class="lT">✦ ${E.ST[chart.LS]} லக்னம் · ${E.ST[chart.MS]} ராசி</span>
+              </div>
+            </div>
+            <div class="sum-art-tile">
+              <img src="./art-temple.jpg" alt="Navagraha sacred temple" loading="lazy">
+              <div class="sum-art-cap">
+                <span class="lE">🛕 ${topPx.tS[0][0]}</span>
+                <span class="lT">🛕 ${topPx.tS[0][1]}</span>
+              </div>
+            </div>
+            <div class="sum-art-tile">
+              <img src="./art-palm.jpg" alt="Hastha Samudrika palm wisdom" loading="lazy">
+              <div class="sum-art-cap">
+                <span class="lE">✋ Hastha Samudrika &amp; Ratna Guide</span>
+                <span class="lT">✋ கை ரேகை &amp; ரத்தின வழிகாட்டி</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid2" style="margin-top:16px">
+            <div class="subcard sum-bullet-card">
+              <div class="sum-bullet-head">
+                <div class="sum-l-badge">${svgIcon('lotus', 'l', 'ico-gold')}</div>
+                <div>
+                  <h3 style="margin:0"><span class="lE">Personal Lucky Profile</span><span class="lT">தனிப்பட்ட அதிர்ஷ்ட விவரம்</span></h3>
+                  <small class="mut"><span class="lE">Tailored to your ${E.S[chart.LS]} Lagna &amp; Trikona lords</span><span class="lT">உங்கள் ${E.ST[chart.LS]} லக்னத்திற்கு ஏற்ற அதிர்ஷ்ட அம்சங்கள்</span></small>
+                </div>
+              </div>
+              <ul class="sum-bullets">
+                <li class="lE"><b>Auspicious Days:</b> ${es.daysEn.join(', ')}</li>
+                <li class="lE"><b>Favourable Colours:</b> ${es.coloursEn.join(' · ')}</li>
+                <li class="lE"><b>Lucky Numbers:</b> ${es.luckyNums.join(', ')} (Birth ${num.birthNum} · Destiny ${num.destinyNum})</li>
+                <li class="lE"><b>Guiding Deity:</b> ${es.deityEn}</li>
+                <li class="lE"><b>Recommended Gemstone:</b> ${gem.recs[0] ? `${gem.recs[0].gem.name} (${gem.recs[0].gem.metal}, ${gem.recs[0].gem.finger})` : es.gemEn}</li>
                 <li class="lT"><b>அதிர்ஷ்ட நாட்கள்:</b> ${es.daysTa.join(', ')}</li>
-                <li class="lT"><b>அதிர்ஷ்ட நிறங்கள்:</b> ${es.coloursTa.join(', ')}</li>
-                <li class="lT"><b>அதிர்ஷ்ட எண்கள்:</b> ${es.luckyNums.join(', ')}</li>
+                <li class="lT"><b>சாதக நிறங்கள்:</b> ${es.coloursTa.join(' · ')}</li>
+                <li class="lT"><b>அதிர்ஷ்ட எண்கள்:</b> ${es.luckyNums.join(', ')} (பிறப்பு ${num.birthNum} · விதி ${num.destinyNum})</li>
                 <li class="lT"><b>வழிபாட்டு தெய்வம்:</b> ${es.deityTa}</li>
+                <li class="lT"><b>பரிந்துரை ரத்தினம்:</b> ${gem.recs[0] ? `${gem.recs[0].gem.ta} (${gem.recs[0].gem.metal})` : es.gemTa}</li>
               </ul>
             </div>
-            <div class="subcard">
-              <div class="rem-cell-h">${svgIcon('charity', 'm', 'ico-good')} <strong><span class="lE">Top Actionable Remedy (${selYear})</span><span class="lT">முக்கிய பரிகார நடைமுறை (${selYear})</span></strong></div>
-              <div class="rem-mantra lE" style="margin-bottom:8px">${topPx.mt.split(' · ')[0]}</div>
-              <div class="rem-mantra lT" style="margin-bottom:8px">${topPx.mt.split(' · ')[1] || topPx.mt}</div>
-              <ul class="rem-ul">
-                <li class="lE"><b>Precaution:</b> ${topPx.pre[0]}</li>
-                <li class="lE"><b>Daanam:</b> ${topPx.dn[0]}</li>
-                <li class="lT"><b>கவனம்:</b> ${topPx.pre[1]}</li>
+
+            <div class="subcard sum-bullet-card">
+              <div class="sum-bullet-head">
+                <div class="sum-l-badge">${svgIcon('charity', 'l', 'ico-good')}</div>
+                <div>
+                  <h3 style="margin:0"><span class="lE">Actionable ${selYear} Remedy Plan</span><span class="lT">${selYear} முக்கிய பரிகார நடைமுறை</span></h3>
+                  <small class="mut"><span class="lE">Focused on ${E.NM[topRemP]} · ${topPx.dy[0]}</span><span class="lT">${E.NMT[topRemP]} வழிபாடு · ${topPx.dy[1]}</span></small>
+                </div>
+              </div>
+              <div class="rem-mantra lE" style="margin-bottom:10px">${topPx.mt.split(' · ')[0]}</div>
+              <div class="rem-mantra lT" style="margin-bottom:10px">${topPx.mt.split(' · ')[1] || topPx.mt}</div>
+              <ul class="sum-bullets">
+                <li class="lE"><b>Key Precaution:</b> ${topPx.pre[0]}</li>
+                <li class="lE"><b>Charity (Daanam):</b> ${topPx.dn[0]}</li>
+                <li class="lE"><b>Daily Habit:</b> ${topPx.pr[0]}</li>
+                <li class="lE"><b>Sacred Temples:</b> <a href="${templeMapUrl(topPx.tS[0][0])}" target="_blank" rel="noopener noreferrer">${topPx.tS[0][0]}</a> · <a href="${templeMapUrl(topPx.tN[0][0])}" target="_blank" rel="noopener noreferrer">${topPx.tN[0][0]}</a></li>
+                <li class="lT"><b>முக்கிய கவனம்:</b> ${topPx.pre[1]}</li>
                 <li class="lT"><b>தானம்:</b> ${topPx.dn[1]}</li>
+                <li class="lT"><b>நற்பழக்கம்:</b> ${topPx.pr[1]}</li>
+                <li class="lT"><b>புனித கோயில்கள்:</b> <a href="${templeMapUrl(topPx.tS[0][0])}" target="_blank" rel="noopener noreferrer">${topPx.tS[0][1]}</a> · <a href="${templeMapUrl(topPx.tN[0][0])}" target="_blank" rel="noopener noreferrer">${topPx.tN[0][1]}</a></li>
               </ul>
             </div>
           </div>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jathaka-3d-pwa-v13';
+const CACHE_NAME = 'jathaka-3d-pwa-v14';
 const ASSETS = [
   './',
   './index.html',

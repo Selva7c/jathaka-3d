@@ -249,27 +249,76 @@ python3 -m http.server 8000
 
 ---
 
-## Repository Structure (10 Root Files)
+## Multi-User Login (`auth.js`), Password Security & Location Tracking (`tracker.js`)
+
+### 1. Default Accounts (Pre-Seeded on First Launch)
+| Role | Username | Password | Capabilities |
+| :--- | :--- | :--- | :--- |
+| **🛡️ Administrator** | `admin` | `Admin@2026` | Full Jathaka 3D access + **Dedicated Admin Page (`🛡️ Admin / நிர்வாகம்`)** with user management, location analytics, CSV/JSON export & centralized webhook configuration. |
+| **👤 Standard User** | `user` | `User@2026` | Standard Jathaka 3D access (all horoscopes, 100-year Peyarchi, Services, Compare, 3D views & PDF exports). Admin page is hidden. |
+| **✨ Self-Registration** | *(Any username/email)* | *(Min 4 chars)* | New users can register from the **Create Account** tab on the 3D Login screen. Each registered user receives isolated saved birth profiles (`jathaka3d_profiles_<userId>`). |
+| **🌌 Guest Explorer** | `guest` | *(No password)* | Instant exploration mode without creating an account. |
+
+### 2. How Passwords Are Maintained (`auth.js`)
+- **Zero Plaintext Storage:** Whenever an account is seeded, registered, or verified, `auth.js` computes a salted **SHA-256 cryptographic digest** (`jathaka3d_salt_v1:<password>`) using the browser's native **Web Crypto API (`crypto.subtle.digest('SHA-256', ...)`)** before writing to `localStorage` (`jathaka3d_users_v1`).
+- **Session Management:** Active sessions are stored separately under `jathaka3d_session_v1` (without any password or hash) and cleared immediately when clicking **🚪 Sign Out (`வெளியேறு`)** in the top-right corner.
+- **Static Hosting Transparency:** Because GitHub Pages is 100% static client-side hosting (no backend database server), user accounts and hashed credentials live locally in each user's browser `localStorage`. For true server-enforced multi-device authentication in the future, connect `auth.js` to Firebase Auth or Supabase Auth.
+
+### 3. How User Location Tracking & Measurement Works (`tracker.js`)
+```mermaid
+flowchart LR
+    L["🔑 User Login<br/>(auth.js)"] --> T["📍 tracker.js<br/>recordLogin()"]
+    T --> D["1. Instant Capture<br/>Timestamp · Device · OS<br/>Browser · Screen · Timezone<br/>Thirukanitha / Vakkiyam"]
+    T --> G["2. Async IP-Geo Enrichment<br/>ipwho.is / ipapi.co<br/>City · Region · Country · Lat/Lon"]
+    T --> GPS["3. Optional Exact GPS<br/>Browser Geolocation API<br/>Mapped to nearest town"]
+    D & G & GPS --> S["💾 Local Analytics Log<br/>jathaka3d_login_logs_v1<br/>(Up to 250 sessions)"]
+    S --> A["🛡️ Admin Dashboard Page<br/>KPIs · Maps Links · CSV / JSON Export"]
+    S -. "Optional HTTPS POST" .-> W["🌐 Centralized Webhook<br/>(Google Apps Script / Sheets / API)"]
+```
+- **Automatic Session Capture:** Every login automatically records the user's name, username, timestamp, timezone, device type (`Mobile` / `Tablet` / `Desktop`), OS, browser, screen resolution, and active Panchangam method (`திருக்கணிதம்` or `வாக்கியம்`).
+- **Location Detection (3-Tier Graceful Fallback):**
+  1. **HTTPS IP-Geolocation:** Asynchronously queries `ipwho.is` (with fallback to `ipapi.co`) to resolve City, Region, Country, and approximate Latitude/Longitude (with a 4-second timeout and silent offline fallback).
+  2. **Precise GPS Capture (Opt-in):** From the **🛡️ Admin** page, click **📍 Capture Exact GPS** to record exact browser Geolocation coordinates mapped to the nearest built-in town.
+  3. **Timezone Fallback:** Works 100% offline using `Intl.DateTimeFormat().resolvedOptions().timeZone`.
+- **Viewing & Exporting Data (Admin Page):** Sign in with `admin` / `Admin@2026` and open **🛡️ Admin (`நிர்வாகம்`)** to view KPI cards, registered user accounts, clickable Google Maps links for every recorded coordinate, and export reports as **CSV** (`Jathaka3D_User_Locations.csv`) or **JSON** (`Jathaka3D_Analytics.json`).
+- **Centralized Multi-Device Collection (Optional):** Because browser `localStorage` is per-device, you can paste any HTTPS Webhook URL (for example, a free **Google Apps Script Web App** linked to a Google Sheet) inside the Admin page's Webhook drawer — `tracker.js` will automatically `POST` every login location JSON payload there!
+
+---
+
+## Dual Panchangam Engine: Thirukanitha (`திருக்கணிதம்`) vs. Vakkiyam (`வாக்கியம்`)
+
+Switch anytime right below the top bar or inside the **Print / Share PDF** modal:
+- **✦ Thirukanitha (`திருக்கணிதம்`):** Chitra Paksha Lahiri Ayanamsa with **Delta-T (`ΔT`)** and **Nutation (`Δψ`, `Δε`)** corrections aligned to Swiss Ephemeris / Drik Ganita ingresses (e.g., Sani Meena ingress **29 Mar 2025**, Guru Mithuna **14 May 2025**, Rahu Kumbha **18 May 2025**).
+- **📜 Vakkiyam (`வாக்கியம்`):** Traditional Tamil Vakya Siddhanta Ayanamsa (`54"/yr`) and calibrated planetary shifts matching Tamil temple almanacs (e.g., Thirunallar Sani Meena ingress **6 Mar 2026**, Alangudi Guru Mithuna **11 May 2025**, Thirunageswaram Rahu Kumbha **25/26 Apr 2025**).
+
+---
+
+## Repository Structure
 
 ```text
 jathaka-3d/
-├── index.html            # Single-page PWA shell, 5 bottom-nav views, bilingual markup
-├── styles.css            # Responsive glassmorphism UI, light/dark themes, 3D & print CSS
-├── engine.js             # Vedic astronomy engine (Lahiri, ELP-2000 Moon, Sunrise, Dashas, D1-D10)
+├── index.html            # Single-page PWA shell, 3D Login Gate, 7+1 Admin tabs & Print/Share modals
+├── styles.css            # Pleasant sapphire-blue glassmorphism UI, light/dark themes, 3D & print CSS
+├── cosmic-bg.js          # Three.js 3D starfield, armillary sphere & Login Golden Zodiac Mandala
+├── auth.js               # Multi-user auth, default Admin/User seeding, SHA-256 salted password hashing
+├── tracker.js            # Login location tracking (IP-Geo/GPS/TZ), device telemetry, CSV/JSON & Webhook
+├── engine.js             # Dual Thirukanitha & Vakkiyam Vedic astronomy engine (ΔT, Nutation, D1-D10, SAV)
 ├── matching.js           # 100-Yr Peyarchi, Sade Sati, 10-Porutham, 36-Guna, Multi-Chart engine
-├── services.js           # L/M/S SVG icons, period remedies, Numerology, Lucky Dates, Varshaphala, Gemstones, Palm Reading & Audio
-├── app.js                # UI controller, localStorage profiles, SVG charts, 3D views & custom/1-page/Share PDF
+├── services.js           # L/M/S SVG icons, Complete Summary, Remedies, Numerology, Varshaphala, Palm & Audio
+├── app.js                # UI controller, lazy tab renderer, Admin page, 2-4 Combo Compare & hyperlinked PDF
 ├── manifest.webmanifest  # PWA manifest (standalone mode, theme colors, maskable icons)
-├── sw.js                 # Offline Service Worker (stale-while-revalidate cache: jathaka-3d-pwa-v6)
+├── sw.js                 # Offline Service Worker (stale-while-revalidate cache: jathaka-3d-pwa-v14)
+├── art-cosmos.jpg        # Bespoke cosmic nebula & mandala hero artwork
+├── art-temple.jpg        # Bespoke South Indian Navagraha temple banner artwork
+├── art-palm.jpg          # Bespoke Hastha Samudrika palm reading artwork
 ├── icon-192.png          # 192x192 PWA & Apple Touch icon
 ├── icon-512.png          # 512x512 maskable PWA splash icon
-└── README.md             # Project documentation, architecture diagrams & usage guide
+└── README.md             # Project documentation, credentials, security, architecture & usage guide
 ```
 
 ---
 
 ## Astronomical Accuracy & Disclaimer
 
-- Computed offline in your browser using **Chitra Paksha Lahiri Ayanamsa** (aligned to Thirukanitha / Swiss Ephemeris sign changes for Sani, Guru, and Rahu–Ketu within hours, and ELP-2000 Moon).
-- Inner planets (Sun, Mercury, Venus, Mars) can vary by up to `~0.5°–1°` near sign borders; traditional **Vakya** temple almanacs may differ from Thirukanitha dates by days or weeks.
+- Computed offline in your browser with both **Thirukanitha (Chitra Paksha Lahiri + ΔT + Nutation)** and **Traditional Tamil Vakkiyam** modes.
 - *Astrology is a traditional cultural guide — your personal judgment, efforts, and qualified medical, legal, or financial advice always come first.*

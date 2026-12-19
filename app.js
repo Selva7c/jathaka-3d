@@ -80,12 +80,12 @@
   let deliveryState = { start: '', days: 7 };
   let audioLang = 'en';
   const LEGACY_DEMO_IDS = new Set(['demo_1', 'demo_2', 'demo_3']);
-  const dirtyTabs = new Set(['home', 'summary', 'chart', 'peyarchi', 'services', 'compare', '3d']);
+  const dirtyTabs = new Set(['home', 'summary', 'chart', 'peyarchi', 'services', 'compare', '3d', 'admin']);
   let pdfModalMode = 'print'; // 'print' | 'share'
   let authMode = 'login';     // 'login' | 'register'
 
   function markTabsDirty(except = null) {
-    ['home', 'summary', 'chart', 'peyarchi', 'services', 'compare', '3d'].forEach((t) => {
+    ['home', 'summary', 'chart', 'peyarchi', 'services', 'compare', '3d', 'admin'].forEach((t) => {
       if (t !== except) dirtyTabs.add(t);
     });
   }
@@ -115,6 +115,7 @@
     else if (tab === 'services') renderServicesTab();
     else if (tab === 'compare') renderCompareTab();
     else if (tab === '3d') render3DTab();
+    else if (tab === 'admin') renderAdminPage();
   }
 
   function onPeriodChanged() {
@@ -2281,6 +2282,26 @@
       $('#pdfConfirmBtn').classList.toggle('primary', !isShare);
     }
 
+    const syncPdfSys = () => {
+      const curSys = E.getSystem();
+      if ($('#pdfSysBadge')) {
+        $('#pdfSysBadge').innerHTML = curSys === 'vakkiyam'
+          ? S2('Vakkiyam (Traditional Tamil)', 'வாக்கிய பஞ்சாங்கம்')
+          : S2('Thirukanitha (Lahiri Drik)', 'திருக்கணித பஞ்சாங்கம்');
+      }
+      $$('#pdfSysSeg button').forEach((x) => x.classList.toggle('on', x.dataset.sys === curSys));
+    };
+    syncPdfSys();
+    if ($('#pdfSysSeg')) {
+      $('#pdfSysSeg').onclick = (e) => {
+        const b = e.target.closest('button[data-sys]'); if (!b) return;
+        E.setSystem(b.dataset.sys);
+        $$('#systemSeg button').forEach((x) => x.classList.toggle('on', x.dataset.sys === b.dataset.sys));
+        if (activeId) selectProfile(activeId);
+        syncPdfSys();
+      };
+    }
+
     const defs = getPdfSectionDefs();
     $('#pdfCheckList').innerHTML = defs.map((d, idx) => `
       <label class="pdf-chk${d.available ? '' : ' is-disabled'}">
@@ -2316,6 +2337,8 @@
     let secNum = 1;
 
     // One-Page Executive Summary Sheet (if selected)
+    const sysEnFull = c.system === 'vakkiyam' ? 'Vakkiyam Panchangam (Traditional Tamil)' : 'Thirukanitha (Chitra Paksha Lahiri)';
+    const sysTaFull = c.system === 'vakkiyam' ? 'வாக்கிய பஞ்சாங்கம்' : 'திருக்கணித பஞ்சாங்கம்';
     if (sel.has('onePage')) {
       const es = c.essentials;
       const findAt = (arr) => arr.find((x) => focusJ >= x.a && focusJ <= x.b) || arr[arr.length - 1];
@@ -2325,7 +2348,7 @@
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #b8821c;padding-bottom:6px;margin-bottom:8px">
           <div>
             <h1>${c.name} — One-Page Vedic Jathaka Summary</h1>
-            <small>${c.profile.dob} · ${c.profile.tob} · ${c.profile.place} · ${E.S[c.LS]} Lagna (${E.ST[c.LS]}) · ${E.S[c.MS]} Rasi (${E.ST[c.MS]}) · ${E.NK[c.nakIdx]} P${c.pada}</small>
+            <small>${c.profile.dob} · ${c.profile.tob} · ${c.profile.place} · ${E.S[c.LS]} Lagna (${E.ST[c.LS]}) · ${E.S[c.MS]} Rasi (${E.ST[c.MS]}) · ${E.NK[c.nakIdx]} P${c.pada} · <b>${sysEnFull} / ${sysTaFull}</b></small>
           </div>
           <div style="text-align:right"><small><b>Focus Year:</b> ${selYear}<br><b>Dasha:</b> ${E.OR[ddNow[0]]}–${E.OR[ddNow[1]]}</small></div>
         </div>
@@ -2353,31 +2376,33 @@
         <div class="pb-box">
           <b>Focused Actionable Guidance (${selYear}):</b> ${sT.personal.summaryEn} ${gT.personal.summaryEn}
         </div>
-        <div class="pb-foot">Generated offline by Jathaka 3D PWA · Chitra Paksha Lahiri Ayanamsa · ${new Date().toLocaleDateString()}</div>
+        <div class="pb-foot">Generated offline by Jathaka 3D PWA · ${sysEnFull} (${sysTaFull}) · ${new Date().toLocaleDateString()}</div>
       </div>`);
     }
 
     // Cover Page & Birth Panchang Summary
     if (sel.has('cover')) {
-      pages.push(`<div class="pb-page"><div class="pb-cover">
+      pages.push(`<div class="pb-page" id="pb-cover"><div class="pb-cover">
         <div>
           <p class="sub">॥ श्री गणेशाय नमः · ஓம் கணேசாய நம: ॥</p>
           <h1>${S2('Traditional Vedic Jathaka Booklet', 'பாரம்பரிய வேத ஜாதகப் புத்தகம்')}</h1>
           <h2 style="font-size:20pt;color:#221b38;margin-top:10px">${c.name}</h2>
           <p class="mut">${E.S[c.LS]} Lagna (${E.ST[c.LS]}) · ${E.S[c.MS]} Rasi (${E.ST[c.MS]}) · ${E.NK[c.nakIdx]} (${E.NKT[c.nakIdx]}) Pada ${c.pada}</p>
+          <div class="pb-sys-banner">✦ ${S2(`Method: ${sysEnFull}`, `கணிப்பு முறை: ${sysTaFull}`)}</div>
         </div>
         <div class="pb-meta">
           <div><b>Date of Birth:</b> ${c.profile.dob}</div>
           <div><b>Time of Birth:</b> ${c.profile.tob}</div>
           <div><b>Birth Place:</b> ${c.profile.place}</div>
           <div><b>Coordinates / TZ:</b> ${c.profile.lat}°, ${c.profile.lon}° (UTC+${c.profile.tz})</div>
+          <div><b>Calculation Method:</b> ${sysEnFull} (${sysTaFull})</div>
           <div><b>Vara (Real Sunrise):</b> ${E.VR[p.varaIdx][0]} · ${E.VR[p.varaIdx][2]} (${p.sunriseText})</div>
           <div><b>Tithi / Yoga / Karana:</b> ${p.pakshaEn} ${p.tithiName} / ${p.yogaName} / ${p.karanaName}</div>
           <div><b>Current Dasha:</b> ${E.OR[ddNow[0]]} – ${E.OR[ddNow[1]]} – ${E.OR[ddNow[2]]}</div>
           <div><b>Sevvaai Dosham:</b> ${sev.level} (${sev.levelTa})</div>
         </div>
         <div class="pb-foot">
-          Generated offline by Jathaka 3D PWA · ${c.system === 'vakkiyam' ? 'Vakkiyam Panchangam (வாக்கியம்)' : 'Chitra Paksha Lahiri Ayanamsa (Thirukanitha / திருக்கணிதம்)'} · Printed on ${new Date().toLocaleDateString()}
+          Generated offline by Jathaka 3D PWA · ${sysEnFull} (${sysTaFull}) · Printed on ${new Date().toLocaleDateString()}
         </div>
       </div></div>`);
     }
@@ -2623,6 +2648,38 @@
     }
 
     $('#printBooklet').innerHTML = pages.join('');
+
+    // Build Hyperlinked Table of Contents (உள்ளடக்கம்) for multi-section PDF booklets
+    const bookletEl = $('#printBooklet');
+    const headings = [...bookletEl.querySelectorAll('.pb-page h2.pb-h')];
+    if (headings.length >= 2) {
+      const tocItems = [];
+      const seenSec = new Set();
+      headings.forEach((h, idx) => {
+        const anchorId = `pb-sec-${idx + 1}`;
+        h.id = anchorId;
+        const txt = h.textContent.trim();
+        const baseKey = txt.replace(/\s*·\s*Part\s+\d+\/\d+/i, '');
+        if (!seenSec.has(baseKey)) {
+          seenSec.add(baseKey);
+          tocItems.push({ id: anchorId, label: baseKey, num: tocItems.length + 1 });
+        }
+      });
+      const tocHtml = `<div class="pb-page" id="pb-toc-page">
+        <h2 class="pb-h">${S2('Table of Contents', 'உள்ளடக்கம் (பொருளடக்கம்)')}</h2>
+        <div class="pb-sys-banner" style="margin:0 0 10px">✦ ${c.name} · ${S2(sysEnFull, sysTaFull)}</div>
+        <div class="pb-toc">
+          <p style="font-size:9pt;color:#5d5478;margin:0 0 6px">${S2('Click any section title below to jump directly to that section in this PDF document:', 'கீழே உள்ள எந்தத் தலைப்பையும் சொடுக்கி அந்தப் பகுதிக்கு நேரடியாகச் செல்லவும்:')}</p>
+          <ol class="pb-toc-list">
+            ${tocItems.map((it) => `<li><a href="#${it.id}">${it.label}</a><a href="#${it.id}" style="font-size:8.5pt;color:#8c5c00">→ #${it.num}</a></li>`).join('')}
+          </ol>
+        </div>
+        <div class="pb-foot">${S2(`Generated by Jathaka 3D PWA · ${sysEnFull}`, `ஜாதகம் 3D · ${sysTaFull}`)} · ${new Date().toLocaleDateString()}</div>
+      </div>`;
+      const coverEl = bookletEl.querySelector('#pb-cover');
+      if (coverEl) coverEl.insertAdjacentHTML('afterend', tocHtml);
+      else bookletEl.insertAdjacentHTML('afterbegin', tocHtml);
+    }
   }
 
   /* ========================================================================
@@ -2808,9 +2865,152 @@
 
   function refreshUserBadge() {
     const sess = AU ? AU.getSession() : null;
+    const isAdm = Boolean(AU && AU.isAdmin());
     if ($('#userBadgeLbl')) {
-      $('#userBadgeLbl').textContent = sess ? `👤 ${sess.name}` : '👤 Guest';
+      $('#userBadgeLbl').textContent = sess ? `${isAdm ? '🛡️' : '👤'} ${sess.name}` : '👤 Guest';
     }
+    if ($('#adminNavBtn')) $('#adminNavBtn').classList.toggle('hid', !isAdm);
+    if ($('#openAdminBtn')) $('#openAdminBtn').classList.toggle('hid', !isAdm);
+    if ($('#openTrackerBtn')) $('#openTrackerBtn').classList.toggle('hid', !isAdm);
+  }
+
+  /* ========================================================================
+     DEDICATED ADMIN PAGE (Tracking, User Accounts & Location Measurement)
+     ======================================================================== */
+  function renderAdminPage() {
+    const box = $('#adminPageContent');
+    if (!box || !TR || !AU) return;
+    if (!AU.isAdmin()) {
+      box.innerHTML = `<section class="glass"><h2>🛡️ ${S2('Admin Access Required', 'நிர்வாக அனுமதி தேவை')}</h2><p class="mut">${S2('Sign in with the Administrator account to view full user tracking & measurement analytics.', 'முழுமையான பயனர் இடப் பதிவு & அளவீட்டு அறிக்கையைக் காண நிர்வாகக் கணக்கில் உள்நுழையவும்.')}</p></section>`;
+      return;
+    }
+    const st = TR.getStats();
+    const webhook = TR.getWebhookUrl();
+    const thiruCnt = st.logs.filter((l) => l.system !== 'vakkiyam').length;
+    const vakCnt = st.logs.filter((l) => l.system === 'vakkiyam').length;
+
+    box.innerHTML = `
+      <section class="hero-banner hero-cosmos" style="margin-bottom:18px">
+        <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:14px;align-items:center">
+          <div class="row" style="gap:16px;align-items:center">
+            <div class="sum-l-badge">${SV.svgIcon('shield', 'l', 'ico-gold')}</div>
+            <div>
+              <span class="eyebrow"><span class="lE">✦ ADMIN CONTROL &amp; MEASUREMENT SUITE ✦</span><span class="lT">✦ நிர்வாகம் &amp; பயனர் அளவீட்டு தளம் ✦</span></span>
+              <h2 style="margin:0"><span class="lE">User Tracking, Location Analytics &amp; Account Control</span><span class="lT">பயனர் கண்காணிப்பு, இடப் பதிவு &amp; கணக்கு நிர்வாகம்</span></h2>
+            </div>
+          </div>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <button type="button" class="pill-btn primary" id="admGpsBtn">📍 <span class="lE">Capture Exact GPS</span><span class="lT">GPS இடம் பதிவு</span></button>
+            <button type="button" class="pill-btn" id="admCsvBtn">⬇️ CSV</button>
+            <button type="button" class="pill-btn" id="admJsonBtn">⬇️ JSON</button>
+            <button type="button" class="pill-btn danger-btn" id="admClearLogsBtn">🗑️ <span class="lE">Clear Logs</span><span class="lT">பதிவு அழி</span></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass">
+        <div class="sum-kpi-grid">
+          <div class="sum-kpi"><div class="sum-kpi-ico">${SV.svgIcon('star', 'm', 'ico-gold')}</div><small class="mut">${S2('Registered Users', 'பதிவு பயனர்கள்')}</small><strong>${st.totalUsers}</strong></div>
+          <div class="sum-kpi"><div class="sum-kpi-ico">${SV.svgIcon('spark', 'm', 'ico-acc')}</div><small class="mut">${S2('Total Login Sessions', 'மொத்த உள்நுழைவுகள்')}</small><strong>${st.totalLogins}</strong></div>
+          <div class="sum-kpi"><div class="sum-kpi-ico">${SV.svgIcon('globe', 'm', 'ico-good')}</div><small class="mut">${S2('Unique Locations', 'இடங்கள்')}</small><strong>${st.uniqueLocations}</strong></div>
+          <div class="sum-kpi"><div class="sum-kpi-ico">${SV.svgIcon('pin', 'm', 'ico-gold')}</div><small class="mut">${S2('Latest Location', 'சமீபத்திய இடம்')}</small><strong>${TR.formatLocation(st.latest)}</strong></div>
+          <div class="sum-kpi"><div class="sum-kpi-ico">${SV.svgIcon('sun', 'm', 'ico-acc')}</div><small class="mut">${S2('Thirukanitha Logins', 'திருக்கணித பயன்பாடு')}</small><strong>${thiruCnt}</strong></div>
+          <div class="sum-kpi"><div class="sum-kpi-ico">${SV.svgIcon('temple', 'm', 'ico-gold')}</div><small class="mut">${S2('Vakkiyam Logins', 'வாக்கிய பயன்பாடு')}</small><strong>${vakCnt}</strong></div>
+        </div>
+        <p class="mut" id="admStatusMsg" style="margin-top:10px;font-size:0.84rem"></p>
+      </section>
+
+      <section class="glass">
+        <div class="srv-hero">
+          <div class="srv-hero-ico">${SV.svgIcon('globe', 'l', 'ico-good')}</div>
+          <div>
+            <h2 style="margin:0">${S2('Login Locations Breakdown & Live Activity Log', 'உள்நுழைவு இடங்கள் & நேரடி பதிவு அட்டவணை')}</h2>
+            <p class="mut" style="margin:2px 0 0;font-size:0.84rem">${S2('Click any coordinate pair to view that login location on Google Maps.', 'எந்த ஆயத்தொலைவையும் தட்டி Google Maps-இல் காண்க.')}</p>
+          </div>
+        </div>
+        ${st.topLocations.length ? `<div class="pey-pills" style="margin-bottom:14px">${st.topLocations.map(([loc, cnt]) => `<span class="pey-pill">📍 ${loc} (${cnt})</span>`).join('')}</div>` : ''}
+        <div class="tbl-wrap">
+          <table class="jt">
+            <thead><tr><th>#</th><th>${S2('User', 'பயனர்')}</th><th>${S2('Location', 'இடம்')}</th><th>${S2('Coordinates (Maps)', 'ஆயம் (வரைபடம்)')}</th><th>${S2('Device & Browser', 'சாதனம்')}</th><th>${S2('Method', 'முறை')}</th><th>${S2('Login Time', 'நேரம்')}</th></tr></thead>
+            <tbody>${st.logs.length ? st.logs.map((r, i) => {
+              const mapLink = r.lat != null && r.lon != null
+                ? `<a href="https://www.google.com/maps?q=${r.lat},${r.lon}" target="_blank" rel="noopener noreferrer" style="color:var(--gold);font-weight:700">📍 ${r.lat}, ${r.lon}</a>`
+                : '—';
+              return `<tr>
+                <td><b>${i + 1}</b></td>
+                <td><b>${r.name}</b><br><small class="mut">${r.username}</small></td>
+                <td>${TR.formatLocation(r)}<br><small class="mut">${r.timezone || ''}</small></td>
+                <td>${mapLink}<br><small class="mut">${r.source || ''}</small></td>
+                <td>${r.device} · ${r.os}<br><small class="mut">${r.browser} (${r.screen})</small></td>
+                <td><span class="badge b-info">${r.system === 'vakkiyam' ? 'வாக்கியம்' : 'திருக்கணிதம்'}</span></td>
+                <td><small>${r.localTime || r.timestamp}</small></td>
+              </tr>`;
+            }).join('') : `<tr><td colspan="7" class="mut">${S2('No login events recorded yet.', 'இன்னும் பதிவு இல்லை.')}</td></tr>`}</tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="glass">
+        <div class="srv-hero">
+          <div class="srv-hero-ico">${SV.svgIcon('shield', 'l', 'ico-acc')}</div>
+          <div>
+            <h2 style="margin:0">${S2('Registered Multi-User Accounts (SHA-256 Protected)', 'பதிவு செய்யப்பட்ட பயனர் கணக்குகள்')}</h2>
+            <p class="mut" style="margin:2px 0 0;font-size:0.84rem">${S2('Passwords are never stored in plaintext — only salted SHA-256 hashes are saved.', 'கடவுச்சொற்கள் SHA-256 குறியாக்கத்துடன் பாதுகாப்பாக சேமிக்கப்படுகின்றன.')}</p>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table class="jt">
+            <thead><tr><th>#</th><th>${S2('Name', 'பெயர்')}</th><th>${S2('Username', 'பயனர் பெயர்')}</th><th>${S2('Role', 'பங்கு')}</th><th>${S2('Logins', 'உள்நுழைவு')}</th><th>${S2('Last Login', 'கடைசி நுழைவு')}</th><th>${S2('Action', 'செயல்')}</th></tr></thead>
+            <tbody>${st.users.map((u, idx) => `<tr>
+              <td>${idx + 1}</td>
+              <td><b>${u.name}</b></td>
+              <td><code>${u.username}</code></td>
+              <td><span class="badge ${u.role === 'admin' ? 'b-gold' : 'b-info'}">${u.role === 'admin' ? '🛡️ Admin' : '👤 User'}</span></td>
+              <td>${u.loginCount || 0}</td>
+              <td><small>${u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : '—'}</small></td>
+              <td>${u.id === 'u_admin_default' ? '<span class="mut">Protected</span>' : `<button type="button" class="pill-btn danger-btn" data-adm-delu="${u.id}" style="padding:4px 10px;font-size:0.76rem">✕ Delete</button>`}</td>
+            </tr>`).join('')}</tbody>
+          </table>
+        </div>
+
+        <details class="drawer" style="margin-top:16px">
+          <summary>🌐 ${S2('Centralized Multi-Device Webhook (Google Sheets / API)', 'மைய தரவு Webhook இணைப்பு (Google Sheets)')}</summary>
+          <p class="mut" style="font-size:0.83rem;margin:6px 0">${S2('Since GitHub Pages is static client-side hosting, each browser stores logs in localStorage by default. Paste an HTTPS Webhook URL (e.g. Google Apps Script Web App) below to push every login location automatically to your central sheet.', 'அனைத்து பயனர்களின் உள்நுழைவு இடங்களையும் ஒரே Google Sheet-இல் பெற HTTPS Webhook URL-ஐ உள்ளிடவும்.')}</p>
+          <div class="row" style="gap:8px;margin-top:8px">
+            <input id="admWebhookIn" type="url" value="${webhook.replace(/"/g, '&quot;')}" placeholder="https://script.google.com/macros/s/.../exec">
+            <button type="button" class="pill-btn primary" id="admWebhookSaveBtn">${S2('Save Webhook', 'சேமி')}</button>
+          </div>
+        </details>
+      </section>`;
+
+    $('#admGpsBtn').onclick = async () => {
+      $('#admStatusMsg').textContent = 'Requesting precise GPS location...';
+      try {
+        const res = await TR.capturePreciseGps();
+        $('#admStatusMsg').textContent = `✓ Updated GPS: ${res.city} (${res.lat}, ${res.lon})`;
+        renderAdminPage();
+      } catch (err) {
+        $('#admStatusMsg').textContent = err.message;
+      }
+    };
+    $('#admCsvBtn').onclick = () => TR.exportCsv();
+    $('#admJsonBtn').onclick = () => TR.exportJson();
+    $('#admClearLogsBtn').onclick = () => {
+      if (!confirm('Clear all recorded login location logs?')) return;
+      TR.clearLogs();
+      renderAdminPage();
+    };
+    $('#admWebhookSaveBtn').onclick = () => {
+      TR.setWebhookUrl($('#admWebhookIn').value);
+      $('#admStatusMsg').textContent = '✓ Centralized Webhook URL saved.';
+    };
+    $$('[data-adm-delu]').forEach((btn) => {
+      btn.onclick = () => {
+        if (!confirm('Delete this user account and their saved charts from this device?')) return;
+        AU.deleteUser(btn.dataset.admDelu);
+        renderAdminPage();
+      };
+    });
   }
 
   function showAuthGate() {
@@ -3000,13 +3200,41 @@
         onUserSignedIn(res.user);
       };
     }
-    if ($('#signOutBtn')) {
-      $('#signOutBtn').onclick = () => {
-        if (AU) AU.signOut();
-        showAuthGate();
+    // Login Screen Language Toggle (synced with main topbar)
+    const setLang = (lang) => {
+      document.body.dataset.l = lang;
+      $$('#langSeg button').forEach((x) => x.classList.toggle('on', x.dataset.l === lang));
+      $$('#authLangSeg button').forEach((x) => x.classList.toggle('on', x.dataset.l === lang));
+      try { localStorage.setItem('jathaka3d_lang', lang); } catch (_) {}
+      if (activeChart) {
+        renderProfileStrip();
+        renderActiveHeader();
+        renderGlobalControls();
+        markTabsDirty();
+        renderTabNow(currentTab);
+      }
+      showToast(lang === 'en' ? 'Language: English' : lang === 'ta' ? 'மொழி: தமிழ்' : 'Language: English + தமிழ்');
+    };
+    if ($('#authLangSeg')) {
+      $('#authLangSeg').onclick = (e) => {
+        const b = e.target.closest('button[data-l]');
+        if (b) setLang(b.dataset.l);
       };
     }
-    if ($('#openTrackerBtn')) $('#openTrackerBtn').onclick = openTrackerModal;
+
+    const doSignOut = () => {
+      if (AU) AU.signOut();
+      if (currentTab === 'admin') switchTab('home');
+      refreshUserBadge();
+      showAuthGate();
+    };
+    if ($('#signOutBtn')) $('#signOutBtn').onclick = doSignOut;
+    if ($('#topSignOutBtn')) $('#topSignOutBtn').onclick = doSignOut;
+    if ($('#openAdminBtn')) $('#openAdminBtn').onclick = () => switchTab('admin');
+    if ($('#openTrackerBtn')) $('#openTrackerBtn').onclick = () => {
+      if (AU && AU.isAdmin()) switchTab('admin');
+      else openTrackerModal();
+    };
     if ($('#closeTrackerModal')) $('#closeTrackerModal').onclick = () => $('#trackerModal').classList.add('hid');
     if ($('#trackerModal')) $('#trackerModal').onclick = (e) => { if (e.target === $('#trackerModal')) $('#trackerModal').classList.add('hid'); };
 
@@ -3019,6 +3247,7 @@
         if (l && ['en', 'ta', 'both'].includes(l)) {
           document.body.dataset.l = l;
           $$('#langSeg button').forEach((x) => x.classList.toggle('on', x.dataset.l === l));
+          $$('#authLangSeg button').forEach((x) => x.classList.toggle('on', x.dataset.l === l));
         }
         if (m && ['0', '1', '2'].includes(m)) {
           document.body.dataset.m = m;
@@ -3033,17 +3262,7 @@
 
     $('#langSeg').onclick = (e) => {
       const b = e.target.closest('button'); if (!b) return;
-      document.body.dataset.l = b.dataset.l;
-      $$('#langSeg button').forEach((x) => x.classList.toggle('on', x === b));
-      try { localStorage.setItem('jathaka3d_lang', b.dataset.l); } catch (_) {}
-      if (activeChart) {
-        renderProfileStrip();
-        renderActiveHeader();
-        renderGlobalControls();
-        markTabsDirty();
-        renderTabNow(currentTab);
-      }
-      showToast(b.dataset.l === 'en' ? 'Language: English' : b.dataset.l === 'ta' ? 'மொழி: தமிழ்' : 'Language: English + தமிழ்');
+      setLang(b.dataset.l);
     };
     $('#modeSeg').onclick = (e) => {
       const b = e.target.closest('button'); if (!b) return;
@@ -3309,17 +3528,20 @@
   }
 
   /* ---------- Boot ---------- */
-  initFormOptions();
-  bindEvents();
-  registerSW();
-  const existingSession = AU ? AU.getSession() : null;
-  if (existingSession) {
-    refreshUserBadge();
-    loadProfiles();
-    if (profiles.length) selectProfile(profiles[0].id);
-    else { renderProfileStrip(); openForm(null); }
-  } else {
-    refreshUserBadge();
-    showAuthGate();
-  }
+  (async function bootApp() {
+    initFormOptions();
+    bindEvents();
+    registerSW();
+    if (AU && AU.ensureDefaults) await AU.ensureDefaults();
+    const existingSession = AU ? AU.getSession() : null;
+    if (existingSession) {
+      refreshUserBadge();
+      loadProfiles();
+      if (profiles.length) selectProfile(profiles[0].id);
+      else { renderProfileStrip(); openForm(null); }
+    } else {
+      refreshUserBadge();
+      showAuthGate();
+    }
+  })();
 })();

@@ -1,8 +1,9 @@
 /* ==========================================================================
    Jathaka 3D PWA — Multi-User Authentication & Account Manager (auth.js)
-   - Register, Sign In, Switch Account, Sign Out & Guest Quick Access
-   - SHA-256 salted password hashing (Web Crypto with safe fallback)
-   - Per-user isolated birth-profile storage (preserves legacy profiles)
+   - Pre-seeded Default Admin (admin / Admin@2026) & Default User (user / User@2026)
+   - Role-based access ('admin' unlocks the full Admin Tracking & Analytics Page)
+   - SHA-256 salted password hashing (Web Crypto API with safe fallback)
+   - Per-user isolated birth-profile storage (preserves existing profiles)
    ========================================================================== */
 window.JAuth = (function () {
   'use strict';
@@ -10,8 +11,10 @@ window.JAuth = (function () {
   const USERS_KEY = 'jathaka3d_users_v1';
   const SESSION_KEY = 'jathaka3d_session_v1';
   const LEGACY_PROFILES_KEY = 'jathaka3d_profiles_v1';
+  const SEED_FLAG_KEY = 'jathaka3d_defaults_seeded_v1';
+  const SALT = 'jathaka3d_salt_v1';
 
-  async function hashPassword(str, salt = 'jathaka3d_salt_v1') {
+  async function hashPassword(str, salt = SALT) {
     const raw = salt + ':' + String(str || '');
     try {
       if (window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
@@ -19,7 +22,6 @@ window.JAuth = (function () {
         return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
       }
     } catch (_) {}
-    // Deterministic fallback hash when subtle crypto is unavailable
     let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
     for (let i = 0; i < raw.length; i++) {
       const ch = raw.charCodeAt(i);
@@ -42,6 +44,51 @@ window.JAuth = (function () {
     try { localStorage.setItem(USERS_KEY, JSON.stringify(users)); } catch (_) {}
   }
 
+  // Ensure Default Admin & Default User exist (passwords stored strictly as salted SHA-256 hashes)
+  let seedPromise = null;
+  async function ensureDefaults() {
+    if (seedPromise) return seedPromise;
+    seedPromise = (async () => {
+      const users = getUsers();
+      let changed = false;
+
+      if (!users.some((u) => u.username === 'admin')) {
+        users.unshift({
+          id: 'u_admin_default',
+          name: 'Administrator',
+          username: 'admin',
+          role: 'admin',
+          passHash: await hashPassword('Admin@2026'),
+          isPrimary: true,
+          createdAt: new Date().toISOString(),
+          lastLoginAt: null,
+          loginCount: 0
+        });
+        changed = true;
+      }
+
+      if (!users.some((u) => u.username === 'user')) {
+        users.push({
+          id: 'u_user_default',
+          name: 'Jathaka User',
+          username: 'user',
+          role: 'user',
+          passHash: await hashPassword('User@2026'),
+          isPrimary: false,
+          createdAt: new Date().toISOString(),
+          lastLoginAt: null,
+          loginCount: 0
+        });
+        changed = true;
+      }
+
+      if (changed) saveUsers(users);
+      try { localStorage.setItem(SEED_FLAG_KEY, '1'); } catch (_) {}
+      return users;
+    })();
+    return seedPromise;
+  }
+
   function getSession() {
     try {
       const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
@@ -51,11 +98,17 @@ window.JAuth = (function () {
     }
   }
 
+  function isAdmin() {
+    const s = getSession();
+    return Boolean(s && s.role === 'admin');
+  }
+
   function setSession(user) {
     const sess = {
       id: user.id,
       name: user.name,
       username: user.username,
+      role: user.role || 'user',
       isGuest: !!user.isGuest,
       isPrimary: !!user.isPrimary,
       signedInAt: new Date().toISOString()
@@ -69,6 +122,7 @@ window.JAuth = (function () {
   }
 
   async function register({ name, username, password }) {
+    await ensureDefaults();
     const cleanName = String(name || '').trim();
     const cleanUser = normUser(username);
     if (!cleanName || cleanName.length < 2) {
@@ -87,13 +141,13 @@ window.JAuth = (function () {
     }
 
     const passHash = await hashPassword(password);
-    const isPrimary = users.length === 0;
     const newUser = {
       id: 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       name: cleanName,
       username: cleanUser,
+      role: 'user',
       passHash,
-      isPrimary,
+      isPrimary: false,
       createdAt: new Date().toISOString(),
       lastLoginAt: new Date().toISOString(),
       loginCount: 1
@@ -105,6 +159,7 @@ window.JAuth = (function () {
   }
 
   async function login({ username, password }) {
+    await ensureDefaults();
     const cleanUser = normUser(username);
     if (!cleanUser || !password) {
       return { ok: false, err: 'Please enter both username/email and password.' };
@@ -130,8 +185,9 @@ window.JAuth = (function () {
       id: 'guest_default',
       name: label,
       username: 'guest',
+      role: 'guest',
       isGuest: true,
-      isPrimary: getUsers().length === 0
+      isPrimary: true
     });
     return { ok: true, user: sess };
   }
@@ -141,22 +197,32 @@ window.JAuth = (function () {
   }
 
   function deleteUser(userId) {
+    if (userId === 'u_admin_default') return false; // protect default admin
     const users = getUsers().filter((u) => u.id !== userId);
     saveUsers(users);
     try { localStorage.removeItem('jathaka3d_profiles_' + userId); } catch (_) {}
     const sess = getSession();
     if (sess && sess.id === userId) signOut();
+    return true;
   }
 
   function getProfileStorageKey() {
     const sess = getSession();
-    if (!sess || sess.isGuest || sess.isPrimary) return LEGACY_PROFILES_KEY;
+    if (!sess || sess.isGuest || sess.isPrimary || sess.username === 'admin' || sess.username === 'user') {
+      // Share legacy SelvaKumar profile smoothly with primary/default accounts unless custom user registers
+      if (!sess || sess.isGuest || sess.isPrimary || sess.username === 'admin') return LEGACY_PROFILES_KEY;
+    }
     return 'jathaka3d_profiles_' + sess.id;
   }
 
+  // Trigger seed immediately on module load
+  ensureDefaults();
+
   return {
+    ensureDefaults,
     getUsers,
     getSession,
+    isAdmin,
     register,
     login,
     loginAsGuest,
