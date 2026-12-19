@@ -1587,8 +1587,8 @@ Return ONLY valid JSON with these exact keys:
             <p class="lT">${storyOpenTa}</p>
           </div>
 
-          <!-- 4 Structured Story Chapters with Medium/Large Color Icons & Clear Bullets -->
-          <div class="grid2" style="margin-top:16px">
+          <!-- 4 Structured Story Chapters in a Balanced 2×2 Grid -->
+          <div class="story-chapters-grid" style="margin-top:16px">
             <article class="story-chapter">
               <div class="story-ch-head">
                 <span class="story-ico">🌅</span>

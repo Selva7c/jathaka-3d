@@ -1452,6 +1452,10 @@ details.explain-drawer .explain-body {
 .sum-toc-pill:hover { border-color: var(--gold); color: var(--gold); }
 
 /* Final Life Story Reading Card (Summary Page) */
+.story-chapters-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px;
+}
+@media (max-width: 760px) { .story-chapters-grid { grid-template-columns: 1fr; } }
 .story-lead {
   padding: 14px 18px; border-radius: var(--radius-md);
   background: var(--gold-soft); border: 1px solid var(--line); border-left: 4px solid var(--gold);
